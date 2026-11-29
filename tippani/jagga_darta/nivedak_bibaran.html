@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>निवेदक विवरण (Nivedak Bibaran)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-dark: #1e3a8a;
+      --primary-light: #dbeafe;
+      --accent: #0f766e;
+      --success: #15803d;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans Devanagari', 'Kalimati', 'Mangal', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .topbar {
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .topbar h1 { font-size: 16px; font-weight: 700; }
+
+    .layout {
+      max-width: 1400px;
+      margin: 14px auto;
+      padding: 0 12px 30px;
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+
+    .section-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      border-bottom: 2px solid var(--primary-light);
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sync-box {
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 14px;
+    }
+
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .col { flex: 1; min-width: 160px; }
+
+    label { display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+
+    input[type="text"], select, textarea {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(30,64,175,0.12);
+    }
+
+    .btn {
+      padding: 7px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 4px 9px; font-size: 12px; }
+
+    .applicant-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .applicant-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .output-box {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-radius: 6px;
+      padding: 14px;
+      margin-bottom: 14px;
+      text-align: justify;
+      font-size: 15px;
+      line-height: 1.8;
+    }
+
+    .output-box.secondary {
+      background: #f0fdf4;
+      border-color: #86efac;
+    }
+
+    .docs-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .doc-chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.25s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar" id="topBar">
+    <h1>📝 निवेदक विवरण जेनेरेटर (सूचना / सर्जमिनको लागि)</h1>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-outline btn-sm" onclick="location.href='index.html'">⬅️ डाटा इन्ट्रीमा जानुहोस्</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- LEFT: INPUT & RELATION CONTROLS -->
+    <div class="card">
+      <div class="sync-box" id="syncBox">
+        <label style="color:var(--primary-dark);">📂 मुख्य डाटा इन्ट्री फाइल छान्नुहोस् (Unique ID):</label>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <select id="recordSelect" style="flex:1;" onchange="onSelectRecord(this.value)"></select>
+          <button type="button" class="btn btn-success btn-sm" onclick="reloadActiveRecord()">🔄 ताजा डाटा तान्नुहोस्</button>
+        </div>
+        <div id="syncStatus" style="font-size:12px; color:var(--primary); margin-top:4px;"></div>
+      </div>
+
+      <div class="section-title">
+        <span>१. निवेदकको विवरण र नाता विकल्प</span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="addBlankApplicant()">+ निवेदक थप्नुहोस्</button>
+      </div>
+      <div id="applicantsControlList"></div>
+
+      <div class="section-title" style="margin-top:16px;">
+        <span>२. फिल्डबुक, जग्गा, लगत र सिफारिस</span>
+      </div>
+
+      <div class="row">
+        <div class="col">
+          <label>फिल्डबुकमा कायम भएको जग्गाधनीको नाम</label>
+          <input type="text" id="fbOwnerInput" oninput="regenerateText()" placeholder="फिल्डबुकको जग्गाधनी" />
+        </div>
+        <div class="col">
+          <label>दर्ताको किसिम</label>
+          <select id="dartaTypeSelect" onchange="regenerateText()">
+            <option value="दर्ता">दर्ता</option>
+            <option value="दर्ता नामसारी">दर्ता नामसारी</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col">
+          <label>जग्गाको विवरण (स्वतः आउने वा सच्याउन मिल्ने)</label>
+          <textarea id="landSummaryInput" rows="2" oninput="regenerateText()"></textarea>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col">
+          <label>साविक लगत नं. (खाली भए 'साविक लगतबाट' बन्छ)</label>
+          <input type="text" id="lagatNoInput" oninput="regenerateText()" placeholder="लगत नं." />
+        </div>
+        <div class="col">
+          <label>लगतको नाम (जग्गाको नाम)</label>
+          <input type="text" id="lagatNameInput" oninput="regenerateText()" placeholder="जस्तैः सेरा खेत / पाखो बारी" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col">
+          <label>सिफारिस गर्ने स्थानीय तह</label>
+          <input type="text" id="sifLocalInput" oninput="regenerateText()" />
+        </div>
+        <div class="col" style="max-width:90px;">
+          <label>वडा नं.</label>
+          <input type="text" id="sifWardInput" oninput="regenerateText()" />
+        </div>
+        <div class="col" style="max-width:120px;">
+          <label>च.नं.</label>
+          <input type="text" id="sifChNoInput" oninput="regenerateText()" />
+        </div>
+        <div class="col" style="max-width:130px;">
+          <label>मिति</label>
+          <input type="text" id="sifDateInput" oninput="regenerateText()" />
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:14px;">
+        <span>३. संलग्न कागजातहरू (Nivedak Paxi Bibaran को लागि)</span>
+      </div>
+      <div class="docs-wrap" id="docsContainer"></div>
+      <div class="row" style="margin-top:8px;">
+        <div class="col">
+          <input type="text" id="customDocName" placeholder="अन्य कागजात थप्नुहोस्..." onkeydown="if(event.key==='Enter') addCustomDocItem()" />
+        </div>
+        <div>
+          <button type="button" class="btn btn-outline" onclick="addCustomDocItem()">+ थप्नुहोस्</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: GENERATED OUTPUT -->
+    <div class="card">
+      <div class="section-title">
+        <span>१. निवेदक विवरण (Nivedak Bibaran)</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="regenerateText(true)">🔄 रि-जेनेरेट</button>
+          <button type="button" class="btn btn-accent btn-sm" onclick="copyBox('nivedakBibaranOut')">📋 कपी</button>
+        </div>
+      </div>
+
+      <div class="output-box" id="nivedakBibaranPreview"></div>
+      <label>आवश्यक परे यहाँ सिधै सच्याउन सक्नुहुन्छ (Editable):</label>
+      <textarea id="nivedakBibaranOut" rows="6" oninput="syncManualEdits()"></textarea>
+
+      <div class="section-title" style="margin-top:18px;">
+        <span>२. निवेदक पछिको विवरण (Nivedak Paxi Bibaran)</span>
+        <button type="button" class="btn btn-accent btn-sm" onclick="copyBox('nivedakPaxiOut')">📋 कपी</button>
+      </div>
+
+      <div class="output-box secondary" id="nivedakPaxiPreview"></div>
+      <label>आवश्यक परे यहाँ सिधै सच्याउन सक्नुहुन्छ (Editable):</label>
+      <textarea id="nivedakPaxiOut" rows="2" oninput="syncManualEdits()"></textarea>
+
+      <div class="section-title" style="margin-top:18px;">
+        <span>३. जोडेर हेर्दा देखिने रूप (उदाहरण)</span>
+      </div>
+      <div style="background:#f8fafc; border:1px dashed var(--border); padding:12px; border-radius:6px; text-align:justify; font-size:14px;" id="combinedSample"></div>
+
+      <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-success" onclick="saveGeneratedToRecord()">💾 मुख्य फाइलमा सेभ गर्नुहोस् (अन्य ट्याबमा प्रयोग गर्न)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
+    const ACTIVE_RECORD_KEY = "bhumi_active_record_id";
+    const nepDigits = ['०','१','२','३','४','५','६','७','८','९'];
+
+    function toNepaliDigits(str) {
+      return String(str || "").replace(/[0-9]/g, d => nepDigits[Number(d)]);
+    }
+
+    function joinWithRa(arr) {
+      const clean = (arr || []).map(s => String(s || "").trim()).filter(Boolean);
+      if (clean.length === 0) return "";
+      if (clean.length === 1) return clean[0];
+      return clean.slice(0, -1).join(", ") + " र " + clean[clean.length - 1];
+    }
+
+    function escapeHtml(text) {
+      return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    let currentRecord = null;
+    let stateApplicants = [];
+    let stateDocs = [
+      { name: "फिल्डबुक", checked: true },
+      { name: "हकभोगको सिफारिस", checked: true },
+      { name: "१ नं. अनुसुची", checked: false },
+      { name: "२ नं. अनुसुची", checked: false },
+      { name: "रैतानी लगत", checked: false },
+      { name: "नाता प्रमाणित", checked: false },
+      { name: "मृत्युदर्ता", checked: false },
+      { name: "साविक तिरो", checked: false }
+    ];
+
+    // Map relation option to exact Nepali words
+    // छोरा/नाती -> नाती / छोरा
+    // छोरी/नातिनी -> नातिनी / छोरी
+    // बुहारी/श्रीमती -> बुहारी / श्रीमती
+    function normalizeRelationChoice(rel) {
+      if (!rel) return "छोरा/नाती";
+      if (rel.includes("छोरी") || rel.includes("नातीनी") || rel.includes("नातिनी")) return "छोरी/नातिनी";
+      if (rel.includes("पत्नी") || rel.includes("बुहारी") || rel.includes("श्रीमती")) return "बुहारी/श्रीमती";
+      return "छोरा/नाती";
+    }
+
+    function getRelationWords(choice) {
+      if (choice === "छोरी/नातिनी") return { grand: "नातिनी", parent: "छोरी" };
+      if (choice === "बुहारी/श्रीमती") return { grand: "बुहारी", parent: "श्रीमती" };
+      return { grand: "नाती", parent: "छोरा" };
+    }
+
+    // Format Land Description:
+    // साविक ....... गा.वि.स. वडा नं...... को कि.नं...... (क्षे.फ.  or …. वर्ग मि.)
+    function buildLandSummary(lands) {
+      if (!lands || lands.length === 0) return "....... गा.वि.स. वडा नं. ... को कि.नं. ... (क्षे.फ. ...)";
+
+      // (साविक गा.वि.स. + वडा नं.) अनुसार समूह बनाउने (क्रम नबिगारी)
+      const groups = [];
+      const groupMap = {};
+      lands.forEach(l => {
+        const sabik = (l.sabik || ".......").trim();
+        const ward = (l.ward || "...").trim();
+        const kitta = (l.kitta || "...").trim();
+
+        let areaStr = "";
+        if (l.areaUnit === "वर्ग मि.") {
+          areaStr = `क्षे.फ. ${l.sqm || "०"} वर्ग मि.`;
+        } else {
+          areaStr = `क्षे.फ. ${l.ropani || "०"}-${l.aana || "०"}-${l.paisa || "०"}-${l.dam || "०"}`;
+        }
+
+        const key = `${sabik}__${ward}`;
+        if (!groupMap[key]) {
+          groupMap[key] = { sabik, ward, items: [] };
+          groups.push(groupMap[key]);
+        }
+        groupMap[key].items.push({ kitta, areaStr });
+      });
+
+      let result = "";
+      let prevSabik = "";
+
+      groups.forEach((g, gIdx) => {
+        const isLastGroup = (gIdx === groups.length - 1);
+        let groupPrefix = "";
+
+        if (gIdx === 0) {
+          groupPrefix = `${g.sabik} गा.वि.स. वडा नं. ${g.ward} को `;
+        } else {
+          const connector = (isLastGroup && g.items.length === 1) ? " र " : ", ";
+          if (g.sabik === prevSabik) {
+            groupPrefix = `${connector}वडा नं. ${g.ward} को `;
+          } else {
+            groupPrefix = `${connector}साविक ${g.sabik} गा.वि.स. वडा नं. ${g.ward} को `;
+          }
+        }
+        prevSabik = g.sabik;
+
+        let kittaStr = "";
+        g.items.forEach((item, kIdx) => {
+          const isLastKittaOfAll = isLastGroup && (kIdx === g.items.length - 1);
+          if (kIdx === 0) {
+            kittaStr += `कि.नं. ${item.kitta} (${item.areaStr})`;
+          } else {
+            const kConn = isLastKittaOfAll ? " र " : ", ";
+            kittaStr += `${kConn}${item.kitta} (${item.areaStr})`;
+          }
+        });
+
+        result += groupPrefix + kittaStr;
+      });
+
+      return result;
+    }
+
+    function getMainRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(MAIN_RECORDS_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function populateDropdown() {
+      const sel = document.getElementById("recordSelect");
+      const list = getMainRecords();
+      if (list.length === 0) {
+        sel.innerHTML = `<option value="">(डाटा इन्ट्रीमा सेभ भएको फाइल छैन)</option>`;
+        return;
+      }
+      sel.innerHTML = `<option value="">-- फाइल छान्नुहोस् --</option>` + list.map(r => {
+        const uid = r.uniqueId || r.darta?.startNo || r.recordId;
+        const apps = (r.applicants || []).map(a => a.name).join(", ") || "निवेदक";
+        return `<option value="${r.recordId}">${escapeHtml(uid)} - ${escapeHtml(apps)}</option>`;
+      }).join("");
+      if (currentRecord) sel.value = currentRecord.recordId;
+    }
+
+    function onSelectRecord(recId) {
+      if (!recId) return;
+      const found = getMainRecords().find(r => r.recordId === recId);
+      if (found) {
+        localStorage.setItem(ACTIVE_RECORD_KEY, recId);
+        loadRecordData(found);
+      }
+    }
+
+    function reloadActiveRecord() {
+      const id = document.getElementById("recordSelect").value || localStorage.getItem(ACTIVE_RECORD_KEY);
+      if (!id) {
+        showToast("कुनै सक्रिय फाइल भेटिएन।");
+        return;
+      }
+      onSelectRecord(id);
+      showToast("ताजा विवरण लोड गरियो।");
+    }
+
+    function loadRecordData(rec) {
+      currentRecord = rec;
+      const sel = document.getElementById("recordSelect");
+      if (sel) sel.value = rec.recordId;
+
+      stateApplicants = (rec.applicants || []).map(a => ({
+        name: a.name || "",
+        relationChoice: normalizeRelationChoice(a.relationType),
+        fatherName: a.fatherName || "",
+        grandFatherName: a.grandFatherName || "",
+        address: a.address || "",
+        permDistrict: a.permDistrict || "सिन्धुपाल्चोक"
+      }));
+      if (stateApplicants.length === 0) {
+        stateApplicants.push({
+          name: "", relationChoice: "छोरा/नाती", fatherName: "", grandFatherName: "", address: "", permDistrict: "सिन्धुपाल्चोक"
+        });
+      }
+
+      // Fieldbook owner unique names
+      const fbOwners = Array.from(new Set((rec.lands || []).map(l => (l.fbOwner || "").trim()).filter(Boolean)));
+      document.getElementById("fbOwnerInput").value = toNepaliDigits(joinWithRa(fbOwners) || rec.lagat?.ownerName || "");
+
+      document.getElementById("dartaTypeSelect").value = rec.darta?.type === "दर्ता नामसारी" ? "दर्ता नामसारी" : "दर्ता";
+      document.getElementById("landSummaryInput").value = toNepaliDigits(buildLandSummary(rec.lands || []));
+
+      document.getElementById("lagatNoInput").value = toNepaliDigits(rec.lagat?.lagatNo || "");
+      document.getElementById("lagatNameInput").value = toNepaliDigits(rec.lagat?.landName || "");
+
+      document.getElementById("sifLocalInput").value = toNepaliDigits(rec.sifaris?.hak?.local || "");
+      document.getElementById("sifWardInput").value = toNepaliDigits(rec.sifaris?.hak?.ward || "");
+      document.getElementById("sifChNoInput").value = toNepaliDigits(rec.sifaris?.hak?.chNo || "");
+      document.getElementById("sifDateInput").value = toNepaliDigits(rec.sifaris?.hak?.date || "");
+
+      if (rec.documents && rec.documents.length) {
+        stateDocs = rec.documents.map(d => ({ name: d.name, checked: !!d.checked }));
+      }
+
+      renderApplicantsControls();
+      renderDocsControls();
+
+      // If user previously saved custom edited text on this record, show it or regenerate
+      if (rec.nibedakBibaran && (rec.nibedakBibaran.customEdited)) {
+        document.getElementById("nivedakBibaranOut").value = rec.nibedakBibaran.nivedakBibaran || "";
+        document.getElementById("nivedakPaxiOut").value = rec.nibedakBibaran.nivedakPaxiBibaran || "";
+        syncManualEdits();
+      } else {
+        regenerateText(true);
+      }
+
+      document.getElementById("syncStatus").textContent = `✓ फाइल लोड भयो: ${rec.uniqueId || rec.darta?.startNo || rec.recordId}`;
+    }
+
+    function renderApplicantsControls() {
+      const container = document.getElementById("applicantsControlList");
+      container.innerHTML = stateApplicants.map((a, i) => `
+        <div class="applicant-card">
+          <div class="applicant-header">
+            <strong>निवेदक ${toNepaliDigits(i + 1)}</strong>
+            ${stateApplicants.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" onclick="removeApplicantItem(${i})">हटाउनुहोस्</button>` : ""}
+          </div>
+          <div class="row">
+            <div class="col">
+              <label>निवेदकको नाम</label>
+              <input type="text" value="${escapeHtml(a.name)}" oninput="updateAppField(${i}, 'name', this.value)" placeholder="निवेदकको नाम" />
+            </div>
+            <div class="col">
+              <label>नाता विकल्प (अपनत्व छान्नुहोस्)</label>
+              <select onchange="updateAppField(${i}, 'relationChoice', this.value)">
+                <option value="छोरा/नाती" ${a.relationChoice === "छोरा/नाती" ? "selected" : ""}>छोरा / नाती</option>
+                <option value="छोरी/नातिनी" ${a.relationChoice === "छोरी/नातिनी" ? "selected" : ""}>छोरी / नातिनी</option>
+                <option value="बुहारी/श्रीमती" ${a.relationChoice === "बुहारी/श्रीमती" ? "selected" : ""}>बुहारी / श्रीमती</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col">
+              <label>${a.relationChoice === "बुहारी/श्रीमती" ? "ससुराको नाम" : "बाजेको नाम"}</label>
+              <input type="text" value="${escapeHtml(a.grandFatherName)}" oninput="updateAppField(${i}, 'grandFatherName', this.value)" />
+            </div>
+            <div class="col">
+              <label>${a.relationChoice === "बुहारी/श्रीमती" ? "पतिको नाम" : "बाबुको नाम"}</label>
+              <input type="text" value="${escapeHtml(a.fatherName)}" oninput="updateAppField(${i}, 'fatherName', this.value)" />
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:0;">
+            <div class="col">
+              <label>स्थायी जिल्ला</label>
+              <input type="text" value="${escapeHtml(a.permDistrict)}" oninput="updateAppField(${i}, 'permDistrict', this.value)" />
+            </div>
+            <div class="col">
+              <label>स्थायी ठेगाना</label>
+              <input type="text" value="${escapeHtml(a.address)}" oninput="updateAppField(${i}, 'address', this.value)" />
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function updateAppField(idx, field, val) {
+      stateApplicants[idx][field] = toNepaliDigits(val);
+      if (field === "relationChoice") {
+        renderApplicantsControls();
+      }
+      regenerateText();
+    }
+
+    function addBlankApplicant() {
+      const last = stateApplicants[stateApplicants.length - 1] || {};
+      stateApplicants.push({
+        name: "",
+        relationChoice: last.relationChoice || "छोरा/नाती",
+        fatherName: last.fatherName || "",
+        grandFatherName: last.grandFatherName || "",
+        address: last.address || "",
+        permDistrict: last.permDistrict || "सिन्धुपाल्चोक"
+      });
+      renderApplicantsControls();
+      regenerateText();
+    }
+
+    function removeApplicantItem(idx) {
+      stateApplicants.splice(idx, 1);
+      renderApplicantsControls();
+      regenerateText();
+    }
+
+    function renderDocsControls() {
+      const cont = document.getElementById("docsContainer");
+      cont.innerHTML = stateDocs.map((d, i) => `
+        <label class="doc-chk">
+          <input type="checkbox" ${d.checked ? "checked" : ""} onchange="toggleDocItem(${i}, this.checked)" />
+          <span>${escapeHtml(d.name)}</span>
+        </label>
+      `).join("");
+    }
+
+    function toggleDocItem(idx, checked) {
+      stateDocs[idx].checked = checked;
+      regenerateText();
+    }
+
+    function addCustomDocItem() {
+      const inp = document.getElementById("customDocName");
+      const name = toNepaliDigits(inp.value.trim());
+      if (!name) return;
+      stateDocs.push({ name, checked: true });
+      inp.value = "";
+      renderDocsControls();
+      regenerateText();
+    }
+
+    // ================= CORE TEXT GENERATOR =================
+    function buildSingleApplicantPhrase(a) {
+      const distRaw = (a.permDistrict || "").trim();
+      const distPart = distRaw
+        ? (distRaw.includes("जिल्ला") ? distRaw : `${distRaw} जिल्ला`)
+        : "";
+      const addrPart = (a.address || "").trim();
+      const place = [distPart, addrPart].filter(Boolean).join(" ") || ".......";
+
+      const { grand, parent } = getRelationWords(a.relationChoice);
+      const gName = (a.grandFatherName || ".......").trim();
+      const fName = (a.fatherName || ".......").trim();
+      const appName = (a.name || ".......").trim();
+
+      return `${place} बस्ने ${gName}को ${grand} ${fName}को ${parent} ${appName}`;
+    }
+
+    function regenerateText() {
+      const activeApps = stateApplicants.filter(a => a.name.trim() || a.fatherName.trim() || a.address.trim());
+      const appsToUse = activeApps.length ? activeApps : stateApplicants;
+      const appPhrases = appsToUse.map(buildSingleApplicantPhrase);
+      const joinedApplicants = joinWithRa(appPhrases) || ".......";
+      const isMultiple = appsToUse.length > 1;
+      const pron = isMultiple ? "हामी" : "म";
+
+      const fbOwner = document.getElementById("fbOwnerInput").value.trim() || ".......";
+      const landSummary = document.getElementById("landSummaryInput").value.trim() || ".......";
+      const dartaType = document.getElementById("dartaTypeSelect").value;
+
+      const lagatNo = document.getElementById("lagatNoInput").value.trim();
+      const lagatName = document.getElementById("lagatNameInput").value.trim();
+
+      let lagatPhrase = "साविक लगतबाट";
+      if (lagatNo && lagatName) {
+        lagatPhrase = `साविक लगत नं. ${lagatNo} को ${lagatName}बाट`;
+      } else if (lagatNo) {
+        lagatPhrase = `साविक लगत नं. ${lagatNo} बाट`;
+      }
+
+      const sifLocal = document.getElementById("sifLocalInput").value.trim() || ".......";
+      const sifWard = document.getElementById("sifWardInput").value.trim() || "...";
+      const sifChNo = document.getElementById("sifChNoInput").value.trim() || "...";
+      const sifDate = document.getElementById("sifDateInput").value.trim() || ".......";
+      const hakdarSifarisPart = dartaType === "दर्ता नामसारी" ? " र हकदार" : "";
+
+const totalLands = (currentRecord && currentRecord.lands && currentRecord.lands.length)
+        ? currentRecord.lands.length
+        : (landSummary.match(/क्षे\.फ\./g) || []).length;
+      const landPhraseSuffix = totalLands > 1 ? "का जग्गाहरू" : "को जग्गा";
+
+      const nivedakBibaran = `${joinedApplicants}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landPhraseSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${pron} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${sifLocal} वडा नं. ${sifWard} को च.नं. ${sifChNo} मिति ${sifDate} को हकभोग${hakdarSifarisPart} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`;
+      const selectedDocs = stateDocs.filter(d => d.checked).map(d => d.name);
+      const docsJoined = selectedDocs.length ? joinWithRa(selectedDocs) : ".......";
+      const nivedakPaxiBibaran = `मा मिसिल संलग्न ${docsJoined} समेतको आधारमा`;
+
+      document.getElementById("nivedakBibaranOut").value = toNepaliDigits(nivedakBibaran);
+      document.getElementById("nivedakPaxiOut").value = toNepaliDigits(nivedakPaxiBibaran);
+      syncManualEdits();
+    }
+
+    function syncManualEdits() {
+      const bText = toNepaliDigits(document.getElementById("nivedakBibaranOut").value);
+      const pText = toNepaliDigits(document.getElementById("nivedakPaxiOut").value);
+      document.getElementById("nivedakBibaranPreview").textContent = bText;
+      document.getElementById("nivedakPaxiPreview").textContent = pText;
+      document.getElementById("combinedSample").innerHTML = `<strong>${escapeHtml(bText)}</strong> <span style="color:#b45309;">[...संयोजक वाक्य...]</span> <strong>${escapeHtml(pText)}</strong>`;
+    }
+
+    function copyBox(id) {
+      const el = document.getElementById(id);
+      el.select();
+      navigator.clipboard?.writeText(el.value).catch(() => document.execCommand("copy"));
+      showToast("क्लिपबोर्डमा कपी गरियो।");
+    }
+
+    function saveGeneratedToRecord() {
+      const bText = toNepaliDigits(document.getElementById("nivedakBibaranOut").value.trim());
+      const pText = toNepaliDigits(document.getElementById("nivedakPaxiOut").value.trim());
+
+      if (!currentRecord) {
+        localStorage.setItem("bhumi_last_nibedak_bibaran", JSON.stringify({ nivedakBibaran: bText, nivedakPaxiBibaran: pText }));
+        showToast("लोकल स्टोरेजमा सेभ गरियो।");
+        return;
+      }
+
+      const list = getMainRecords();
+      const idx = list.findIndex(r => r.recordId === currentRecord.recordId);
+      if (idx >= 0) {
+        // Sync updated relation choices back if matched
+        stateApplicants.forEach((sa, i) => {
+          if (list[idx].applicants && list[idx].applicants[i]) {
+            list[idx].applicants[i].relationType = sa.relationChoice === "बुहारी/श्रीमती" ? "पत्नी/बुहारी" : (sa.relationChoice === "छोरी/नातिनी" ? "छोरी/नातीनी" : "छोरा/नाती");
+          }
+        });
+        list[idx].nibedakBibaran = {
+          nivedakBibaran: bText,
+          nivedakPaxiBibaran: pText,
+          customEdited: true
+        };
+        localStorage.setItem(MAIN_RECORDS_KEY, JSON.stringify(list));
+        currentRecord = list[idx];
+        showToast(`फाइल (${currentRecord.uniqueId || currentRecord.recordId}) मा सेभ गरियो।`);
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 2500);
+    }
+
+    window.addEventListener("message", (event) => {
+      if (event.data && event.data.type === "LOAD_RECORD" && event.data.record) {
+        loadRecordData(event.data.record);
+      }
+    });
+
+    window.onload = function () {
+      if (window.self !== window.top) {
+        document.getElementById("topBar").style.display = "none";
+        document.getElementById("syncBox").style.display = "none";
+      }
+
+      // Auto convert all English digits to Nepali on input
+      document.addEventListener("input", function (e) {
+        const el = e.target;
+        if (!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;
+        if (/[0-9]/.test(el.value)) {
+          const s = el.selectionStart, end = el.selectionEnd;
+          el.value = toNepaliDigits(el.value);
+          if (el.setSelectionRange && s !== null && end !== null) el.setSelectionRange(s, end);
+        }
+      });
+
+      populateDropdown();
+      const params = new URLSearchParams(window.location.search);
+      const targetId = params.get("id") || localStorage.getItem(ACTIVE_RECORD_KEY);
+      const list = getMainRecords();
+      const found = targetId ? list.find(r => r.recordId === targetId) : list[0];
+
+      if (found) {
+        loadRecordData(found);
+      } else {
+        stateApplicants = [{ name: "", relationChoice: "छोरा/नाती", fatherName: "", grandFatherName: "", address: "", permDistrict: "सिन्धुपाल्चोक" }];
+        renderApplicantsControls();
+        renderDocsControls();
+        regenerateText();
+      }
+    };
+  </script>
+</body>
+</html>
