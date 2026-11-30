@@ -634,12 +634,12 @@
           } else {
             finalName = `श्री ${o.name},`;
           }
-        } else if (o.name.includes("स्थानीय तह") || o.name.includes("पालिका")) {
+} else if (o.name.trim() === "श्री स्थानीय तह (पालिका),") {
           finalName = `श्री ${localName},`;
-        } else if (o.name.includes("वडा कार्यालय")) {
+        } else if (o.name.trim() === "श्री वडा कार्यालय,") {
           finalName = `श्री ${localName} ${wardNo} नं. वडा कार्यालय,`;
         }
-        const sep = o.desc ? ": " : "";
+                const sep = o.desc ? ": " : "";
         return `${finalName} ${o.addr}${sep}${o.desc}`.trim();
       });
 

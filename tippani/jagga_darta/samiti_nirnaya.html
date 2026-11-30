@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>समितिमा राख्ने निर्णय (टिप्पणी र आदेश)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body, html {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Mukta', 'Kalimati', 'Mangal', sans-serif;
+      background: #eef2f5;
+    }
+
+    .main-container {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .form-pane {
+      flex: 1;
+      min-width: 290px;
+      overflow-y: auto;
+      background: #ffffff;
+      padding: 16px;
+      border-right: 1px solid #cbd5e1;
+      box-shadow: 2px 0 5px rgba(0,0,0,0.06);
+      z-index: 10;
+    }
+
+    .preview-pane {
+      flex: 0 0 calc(210mm + 24px);
+      background: #525659;
+      padding: 12px;
+      overflow-y: auto;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    #print-preview {
+      background: #ffffff;
+      width: 210mm;
+      min-width: 210mm;
+      min-height: 297mm;
+      height: auto;
+      padding: 0.7in 0.7in 0.7in 1.2in;
+      box-shadow: 0 0 15px rgba(0,0,0,0.45);
+      font-family: 'Mukta', 'Kalimati', 'Mangal', sans-serif;
+      font-size: 14pt;
+      line-height: 1.65;
+      color: #000000;
+      margin-bottom: 40px;
+      text-align: justify;
+    }
+
+    @media (max-width: 1040px) {
+      .main-container { flex-direction: column; height: auto; overflow: visible; }
+      .form-pane { min-width: 100%; border-right: none; border-bottom: 2px solid #cbd5e1; }
+      .preview-pane { flex: none; width: 100%; }
+    }
+
+    .pane-title {
+      margin: 0 0 10px 0;
+      font-size: 17px;
+      color: #1e3a8a;
+      border-bottom: 2px solid #dbeafe;
+      padding-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sync-box {
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .form-group { margin-bottom: 10px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 13px;
+      color: #334155;
+      margin-bottom: 3px;
+    }
+
+    input[type="text"], select, textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: #0f172a;
+      background: #fff;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #1e40af;
+      box-shadow: 0 0 0 3px rgba(30,64,175,0.12);
+    }
+
+    .btn {
+      padding: 7px 12px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn-primary { background: #1e40af; color: #fff; }
+    .btn-success { background: #15803d; color: #fff; }
+    .btn-outline { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+    .btn-print { background: #334155; color: #fff; width: 100%; padding: 11px; font-size: 15px; margin-top: 10px; }
+    .btn-word { background: #1e3a8a; color: #fff; width: 100%; padding: 11px; font-size: 15px; margin-top: 8px; }
+    .btn-sm { padding: 4px 9px; font-size: 12px; }
+
+    /* Print Document Typography */
+    .doc-tippani-title {
+      font-size: 18pt;
+      font-weight: 700;
+      text-align: center;
+      margin: 10px 0 4px 0;
+    }
+
+    .doc-subject-center {
+      font-size: 15pt;
+      font-weight: 700;
+      text-align: center;
+      margin: 2px 0 14px 0;
+    }
+
+    .doc-para {
+      font-size: 14pt;
+      text-align: justify;
+      text-indent: 50px;
+      line-height: 1.65;
+      margin: 0 0 10px 0;
+    }
+
+    @media print {
+      .form-pane { display: none !important; }
+      .preview-pane {
+        display: block !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow: visible !important;
+      }
+      .main-container { display: block !important; height: auto !important; }
+      #print-preview {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      @page {
+        size: A4;
+        margin: 0.7in 0.7in 0.7in 1.2in;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="main-container">
+    <!-- LEFT CONTROLS -->
+    <div class="form-pane">
+      <h2 class="pane-title">
+        <span>📑 समितिमा राख्ने निर्णय</span>
+        <button type="button" class="btn btn-outline btn-sm" id="btnBackMain" onclick="location.href='index.html'">⬅️ डाटा इन्ट्री</button>
+      </h2>
+
+      <div class="sync-box" id="syncBox">
+        <label style="color:#1e3a8a;">📂 फाइल छान्नुहोस् (Unique ID):</label>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <select id="recordSelect" style="flex:1;" onchange="onSelectRecord(this.value)"></select>
+          <button type="button" class="btn btn-success btn-sm" onclick="reloadActiveRecord()">🔄 ताजा डाटा</button>
+        </div>
+        <div id="syncStatus" style="font-size:11.5px; color:#1e40af; margin-top:4px;"></div>
+      </div>
+
+      <div class="row-2 form-group">
+        <div>
+          <label for="titleInput">शीर्षकः</label>
+          <input type="text" id="titleInput" value="टिप्पणी र आदेश" oninput="renderPreview()" />
+        </div>
+        <div>
+          <label for="dateInput">मिति (ऐच्छिक):</label>
+          <input type="text" id="dateInput" maxlength="10" placeholder="२०८३।..." oninput="handleDateInput(this); renderPreview()" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="subjectInput">विषयः</label>
+        <input type="text" id="subjectInput" value="जग्गा दर्ता समितिमा छलफलको लागि पेश" oninput="renderPreview()" />
+      </div>
+
+      <div class="form-group">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label for="nivedakParaInput">अनुच्छेद १ (निवेदक विवरण):</label>
+          <button type="button" class="btn btn-outline btn-sm" onclick="rebuildAllFields()">🔄 रि-जेनेरेट</button>
+        </div>
+        <textarea id="nivedakParaInput" rows="4" oninput="renderPreview()"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="mothParaInput">अनुच्छेद २ क (मोठ विवरण):</label>
+        <textarea id="mothParaInput" rows="2" oninput="renderPreview()"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="lagatParaInput">अनुच्छेद २ ख (लगत विवरण — लगत भरिएको भए मात्र स्वतः आउने):</label>
+        <textarea id="lagatParaInput" rows="2" placeholder="लगत नं. नभए खाली रहनेछ" oninput="renderPreview()"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="nivedakPaxiInput">अनुच्छेद ३ क (निवेदक पछिको विवरण):</label>
+        <textarea id="nivedakPaxiInput" rows="2" oninput="renderPreview()"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="suchanaParaInput">अनुच्छेद ३ ख (सुचना विवरण):</label>
+        <textarea id="suchanaParaInput" rows="3" oninput="renderPreview()"></textarea>
+      </div>
+
+      <div class="form-group" style="background:#f0fdf4; padding:8px; border:1px solid #86efac; border-radius:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label for="sarjaminParaInput" style="color:#166534;">अनुच्छेद ३ ग (सर्जमिन विवरण — सिफारिस फारामको 'सर्जमिनको भनाइ' मा स्वतः सिङ्क हुने):</label>
+          <button type="button" class="btn btn-outline btn-sm" onclick="resetSarjaminVivaran()">↻ अटो</button>
+        </div>
+        <textarea id="sarjaminParaInput" rows="5" oninput="onSarjaminVivaranEdit(); renderPreview()"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="closingParaInput">अनुच्छेद ३ घ (अन्तिम व्यहोरा):</label>
+        <textarea id="closingParaInput" rows="4" oninput="renderPreview()"></textarea>
+      </div>
+
+      <div class="row-2 form-group">
+        <div>
+          <label for="peshGarneInput">पेश गर्ने (ऐच्छिक):</label>
+          <input type="text" id="peshGarneInput" placeholder="नाम/पद (छोडेमा आउँदैन)" oninput="renderPreview()" />
+        </div>
+        <div>
+          <label for="sadarGarneInput">सदर गर्ने (ऐच्छिक):</label>
+          <input type="text" id="sadarGarneInput" placeholder="नाम/पद (छोडेमा आउँदैन)" oninput="renderPreview()" />
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-print" onclick="window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
+      <button type="button" class="btn btn-word" onclick="exportToWord()">⬇️ Word (.doc) डाउनलोड गर्नुहोस्</button>
+    </div>
+
+    <!-- RIGHT A4 PREVIEW -->
+    <div class="preview-pane">
+      <div id="print-preview">
+        <div id="letterhead-container"></div>
+        <div id="nirnaya-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="reuse/letterhead.js"></script>
+  <script>
+    const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
+    const ACTIVE_RECORD_KEY = "bhumi_active_record_id";
+    const GLOBAL_SETTINGS_KEY = "global_office_settings";
+    const SETTINGS_KEY = "bhumi_land_settings_v1";
+    const NEP_DIGITS = ['०','१','२','३','४','५','६','७','८','९'];
+
+    const DEFAULT_SUCHANA_TEXT = "हकदावीको ३५ दिने सार्वजानिक सूचना प्रकाशन भई सोको म्याद भुक्तान भएको, सम्बन्धित निकायबाट सूचना टाँसको जानकारी प्राप्त भई आएको, कोही कसैको दावि विरोध परेको नदेखिएको";
+    const DEFAULT_CLOSING_TEXT = "भनि नापी कार्यालयको फिल्ड निरीक्षण प्रतिवेदन र यस कार्यालयबाट बुझिएको स्थलगत सर्जमिन सिफारिसबाट खुली आएको हुँदा मिसिल संलग्न पेश भएका तथा बुझिएका प्रमाण समेतका आधारमा माग भएका जग्गामा साविक देखि हालसम्मका प्रमाण तथा हकभोगको अवस्था समेत भिडी आएबमोजिम मालपोत नियमावली २०३६ को नियम ४ख बमोजिमको जग्गा दर्ता समितिको बैठकमा आवश्यक छलफलका लागि निर्णयार्थ पेश गरेका छौँ । श्रीमानको जो आदेश ।";
+
+    const FALLBACK_LOGO_BASE64 = "data:image/jpeg;base64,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";
+
+    let currentRecord = null;
+    let externalLhTried = false;
+
+    function getGlobalSettings() {
+      try {
+        const g = JSON.parse(localStorage.getItem(GLOBAL_SETTINGS_KEY) || "null");
+        if (g && g.office) return g;
+      } catch {}
+      return {
+        gov: "नेपाल सरकार",
+        ministry: "भूमि व्यवस्था, सहकारी, सङ्घीय मामिला तथा सामान्य प्रशासन मन्त्रालय",
+        dept: "भूमि व्यवस्थापन तथा अभिलेख विभाग",
+        office: "भूमि प्रशासन कार्यालय",
+        addr: "चौतारा, सिन्धुपाल्चोक",
+        def_dist: "सिन्धुपाल्चोक"
+      };
+    }
+
+    function toNepaliDigits(str) {
+      return String(str || "").replace(/[0-9]/g, d => NEP_DIGITS[Number(d)]);
+    }
+
+    function escapeHtml(text) {
+      return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function joinWithRa(arr) {
+      const clean = (arr || []).map(s => String(s || "").trim()).filter(Boolean);
+      if (clean.length === 0) return "";
+      if (clean.length === 1) return clean[0];
+      return clean.slice(0, -1).join(", ") + " र " + clean[clean.length - 1];
+    }
+
+    function handleDateInput(el) {
+      const val = toNepaliDigits(el.value);
+      let digits = "";
+      for (const ch of val) {
+        if (/[०-९]/.test(ch)) digits += ch;
+      }
+      digits = digits.slice(0, 8);
+      let formatted = "";
+      if (digits.length > 4) {
+        formatted = digits.slice(0, 4) + "।" + digits.slice(4, 6);
+        if (digits.length > 6) formatted += "।" + digits.slice(6, 8);
+      } else {
+        formatted = digits;
+      }
+      if (el.value !== formatted) el.value = formatted;
+    }
+
+    function convertDomDigitsToNepali(rootEl) {
+      if (!rootEl) return;
+      const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null, false);
+      let node;
+      while ((node = walker.nextNode())) {
+        const tag = node.parentNode ? node.parentNode.tagName : "";
+        if (tag === "SCRIPT" || tag === "STYLE") continue;
+        if (/[0-9]/.test(node.nodeValue)) node.nodeValue = toNepaliDigits(node.nodeValue);
+      }
+    }
+
+    // ================= LETTERHEAD =================
+    function tryLoadExternalLetterhead() {
+      if (typeof CommonHeader !== "undefined" || externalLhTried) return;
+      externalLhTried = true;
+      const paths = ["/reuse/letterhead.js", "../reuse/letterhead.js"];
+      let idx = 0;
+      function loadNext() {
+        if (typeof CommonHeader !== "undefined" || idx >= paths.length) return;
+        const sc = document.createElement("script");
+        sc.src = paths[idx++];
+        sc.onload = () => ensureLetterhead();
+        sc.onerror = loadNext;
+        document.head.appendChild(sc);
+      }
+      loadNext();
+    }
+
+    function ensureLetterhead() {
+      const container = document.getElementById("letterhead-container");
+      if (!container) return;
+      if (typeof CommonHeader !== "undefined" && typeof CommonHeader.render === "function") {
+        CommonHeader.render("letterhead-container");
+        return;
+      }
+      tryLoadExternalLetterhead();
+      const gs = getGlobalSettings();
+      container.innerHTML = `
+        <style>
+          .common-office-header { display: flex; align-items: center; border-bottom: 2px double black; margin-bottom: 15px; padding-bottom: 10px; width: 100%; }
+          .common-header-logo { width: 90px; text-align: left; }
+          .common-header-text { flex-grow: 1; text-align: center; line-height: 1.2; color: #ff0000; }
+          .common-gov { font-size: 10pt; font-weight: bold; }
+          .common-ministry { font-size: 11pt; font-weight: bold; }
+          .common-dept { font-size: 12pt; font-weight: bold; }
+          .common-office { font-size: 16pt; font-weight: bold; }
+          .common-addr { font-size: 11pt; font-weight: bold; }
+          .common-header-right { width: 90px; }
+        </style>
+        <div class="common-office-header">
+          <div class="common-header-logo"><img src="${FALLBACK_LOGO_BASE64}" style="width:90px;"></div>
+          <div class="common-header-text">
+            <div class="common-gov">${escapeHtml(gs.gov)}</div>
+            <div class="common-ministry">${escapeHtml(gs.ministry)}</div>
+            <div class="common-dept">${escapeHtml(gs.dept)}</div>
+            <div class="common-office">${escapeHtml(gs.office)}</div>
+            <div class="common-addr">${escapeHtml(gs.addr)}</div>
+          </div>
+          <div class="common-header-right"></div>
+        </div>
+      `;
+    }
+
+    // ================= TEXT BUILDERS =================
+    function getRelationWords(relType) {
+      const r = String(relType || "");
+      if (r.includes("छोरी") || r.includes("नातीनी") || r.includes("नातिनी")) return { grand: "नातिनी", parent: "छोरी" };
+      if (r.includes("पत्नी") || r.includes("बुहारी") || r.includes("श्रीमती")) return { grand: "बुहारी", parent: "श्रीमती" };
+      return { grand: "नाती", parent: "छोरा" };
+    }
+
+    function buildLandSummary(lands, includeArea = true) {
+      if (!lands || lands.length === 0) {
+        return includeArea
+          ? "....... गा.वि.स. वडा नं. ... को कि.नं. ... (क्षे.फ. ...)"
+          : "साविक ....... गा.वि.स. वडा नं. ... को कि.नं. ...";
+      }
+      const groups = [], groupMap = {};
+      lands.forEach(l => {
+        const sabik = (l.sabik || ".......").trim();
+        const ward = (l.ward || "...").trim();
+        const kitta = (l.kitta || "...").trim();
+        const areaStr = (l.areaUnit === "वर्ग मि.")
+          ? `क्षे.फ. ${l.sqm || "०"} वर्ग मि.`
+          : `क्षे.फ. ${l.ropani || "०"}-${l.aana || "०"}-${l.paisa || "०"}-${l.dam || "०"}`;
+        const key = `${sabik}__${ward}`;
+        if (!groupMap[key]) { groupMap[key] = { sabik, ward, items: [] }; groups.push(groupMap[key]); }
+        groupMap[key].items.push({ kitta, areaStr });
+      });
+
+      let result = "", prevSabik = "";
+      groups.forEach((g, gIdx) => {
+        const isLastGroup = (gIdx === groups.length - 1);
+        let groupPrefix = "";
+        if (gIdx === 0) {
+          groupPrefix = includeArea
+            ? `${g.sabik} गा.वि.स. वडा नं. ${g.ward} को `
+            : `साविक ${g.sabik} गा.वि.स. वडा नं. ${g.ward} को `;
+        } else {
+          const conn = (isLastGroup && g.items.length === 1) ? " र " : ", ";
+          groupPrefix = (g.sabik === prevSabik)
+            ? `${conn}वडा नं. ${g.ward} को `
+            : `${conn}साविक ${g.sabik} गा.वि.स. वडा नं. ${g.ward} को `;
+        }
+        prevSabik = g.sabik;
+        let kittaStr = "";
+        g.items.forEach((item, kIdx) => {
+          const isLastAll = isLastGroup && (kIdx === g.items.length - 1);
+          const part = includeArea ? `${item.kitta} (${item.areaStr})` : `${item.kitta}`;
+          kittaStr += (kIdx === 0) ? `कि.नं. ${part}` : `${isLastAll ? " र " : ", "}${part}`;
+        });
+        result += groupPrefix + kittaStr;
+      });
+      return result;
+    }
+
+    function computeNivedakParts(rec) {
+      if (rec?.nibedakBibaran?.customEdited) {
+        return {
+          nivedakBibaran: rec.nibedakBibaran.nivedakBibaran || "",
+          nivedakPaxiBibaran: rec.nibedakBibaran.nivedakPaxiBibaran || ""
+        };
+      }
+      const apps = (rec?.applicants?.length) ? rec.applicants : [{}];
+      const appPhrases = apps.map(a => {
+        const distRaw = (a.permDistrict || "").trim();
+        const distPart = distRaw ? (distRaw.includes("जिल्ला") ? distRaw : `${distRaw} जिल्ला`) : "";
+        const place = [distPart, (a.address || "").trim()].filter(Boolean).join(" ") || ".......";
+        const { grand, parent } = getRelationWords(a.relationType);
+        return `${place} बस्ने ${(a.grandFatherName || ".......").trim()}को ${grand} ${(a.fatherName || ".......").trim()}को ${parent} ${(a.name || ".......").trim()}`;
+      });
+      const fbOwners = Array.from(new Set((rec?.lands || []).map(l => (l.fbOwner || "").trim()).filter(Boolean)));
+      const fbOwner = joinWithRa(fbOwners) || rec?.lagat?.ownerName || ".......";
+      const landSummary = buildLandSummary(rec?.lands || [], true);
+      const landSuffix = (rec?.lands?.length > 1) ? "का जग्गाहरू" : "को जग्गा";
+      const lagatNo = (rec?.lagat?.lagatNo || "").trim();
+      const lagatName = (rec?.lagat?.landName || "").trim();
+      let lagatPhrase = "साविक लगतबाट";
+      if (lagatNo && lagatName) lagatPhrase = `साविक लगत नं. ${lagatNo} को ${lagatName}बाट`;
+      else if (lagatNo) lagatPhrase = `साविक लगत नं. ${lagatNo} बाट`;
+
+      const sif = rec?.sifaris?.hak || {};
+      const isNamsari = (rec?.darta?.type === "दर्ता नामसारी");
+      const nivedakBibaran = `${joinWithRa(appPhrases) || "......."}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${apps.length > 1 ? "हामी" : "म"} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${sif.local || "......."} वडा नं. ${sif.ward || "..."} को च.नं. ${sif.chNo || "..."} मिति ${sif.date || "......."} को हकभोग${isNamsari ? " र हकदार" : ""} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`;
+
+      const docs = (rec?.documents || []).filter(d => d.checked).map(d => d.name);
+      const nivedakPaxiBibaran = `मा मिसिल संलग्न ${docs.length ? joinWithRa(docs) : "......."} समेतको आधारमा`;
+      return { nivedakBibaran: toNepaliDigits(nivedakBibaran), nivedakPaxiBibaran: toNepaliDigits(nivedakPaxiBibaran) };
+    }
+
+    function buildMothVivaran(rec) {
+      const lands = rec?.lands || [];
+      const noAreaSummary = buildLandSummary(lands, false);
+      const suffix = lands.length > 1 ? "का जग्गाहरूको" : "को जग्गाको";
+      return toNepaliDigits(`सम्बन्धित फाँटबाट ${noAreaSummary} ${suffix} मोठ कायम छैन भनि भिडी आएको ।`);
+    }
+
+    function buildLagatVivaran(rec) {
+      const lagatNo = (rec?.lagat?.lagatNo || "").trim();
+      const panchayat = (rec?.lagat?.panchayat || "").trim();
+      if (!lagatNo) return "";
+      if (panchayat) {
+        return toNepaliDigits(`${panchayat}को लगत नं. ${lagatNo} तामेलीमा भिड्छ भनि तामेली फाँटबाट भिडी आएको ।`);
+      }
+      return toNepaliDigits(`लगत नं. ${lagatNo} तामेलीमा भिड्छ भनि तामेली फाँटबाट भिडी आएको ।`);
+    }
+
+    function buildDefaultSarjaminVivaran(rec) {
+      const kittaCount = (rec?.lands && rec.lands.length) ? rec.lands.length : 1;
+      const appCount = (rec?.applicants && rec.applicants.length) ? rec.applicants.length : 1;
+      const isNamsari = (rec?.darta?.type === "दर्ता नामसारी");
+
+      const landWord = kittaCount > 1 ? "जग्गाहरूमा" : "जग्गामा";
+      const appWord = appCount > 1 ? "निवेदकहरू" : "निवेदक";
+      const appOwnerWord = appCount > 1 ? "निवेदकहरूको" : "निवेदकको";
+      const hakdarLine = isNamsari ? ` ${appWord} नै हकदार हुन् ।` : "";
+
+      return toNepaliDigits(
+        `निवेदकले दर्ताको लागि माग गरेको ${landWord} ${appWord} कै भोग छ ।${hakdarLine} पेश भएको साविक लगतमा उल्लेख भए बमोजिम भिडी दर्ता हुने जग्गा हो । साविक दर्ताको समयदेखिकै नम्बरी जग्गा भएकाले सरकारी, सार्वजानिक, ऐलानी, पर्ति, गुठी, बनजंगल आदि प्रकृतिको जग्गा होइन । उक्त प्रकृतिका जग्गा घुसीमिसी नाप नक्सा भएको र भोगचलन गरेको छैन । ${appOwnerWord} नाममा दर्ता हुन नपर्ने कारण छैन`
+      );
+    }
+
+    // ================= SYNC SARJAMIN VIVARAN -> SIFARIS FORM (ONE-WAY) =================
+    function syncSarjaminVivaranToStorage(val) {
+      if (!currentRecord) return;
+      currentRecord.sarjaminVivaran = val;
+
+      if (!currentRecord.sifarisForm) currentRecord.sifarisForm = {};
+      if (!currentRecord.sifarisForm.q11Manual) {
+        currentRecord.sifarisForm.q11 = val;
+      }
+
+      if (currentRecord.uniqueId) {
+        try {
+          const list = getMainRecords();
+          const idx = list.findIndex(r => r.recordId === currentRecord.recordId);
+          if (idx >= 0) {
+            list[idx].sarjaminVivaran = val;
+            if (!list[idx].sifarisForm) list[idx].sifarisForm = {};
+            if (!list[idx].sifarisForm.q11Manual) {
+              list[idx].sifarisForm.q11 = val;
+            }
+            localStorage.setItem(MAIN_RECORDS_KEY, JSON.stringify(list));
+          }
+        } catch {}
+      }
+
+      try {
+        window.parent.postMessage({
+          type: "UPDATE_SARJAMIN_VIVARAN",
+          recordId: currentRecord.recordId,
+          sarjaminVivaran: val
+        }, "*");
+      } catch {}
+    }
+
+    function onSarjaminVivaranEdit() {
+      const val = toNepaliDigits(document.getElementById("sarjaminParaInput").value);
+      syncSarjaminVivaranToStorage(val);
+    }
+
+    function resetSarjaminVivaran() {
+      const val = buildDefaultSarjaminVivaran(currentRecord);
+      document.getElementById("sarjaminParaInput").value = val;
+      syncSarjaminVivaranToStorage(val);
+      renderPreview();
+    }
+
+    // ================= RECORD LOAD & RENDER =================
+    function getMainRecords() {
+      try { return JSON.parse(localStorage.getItem(MAIN_RECORDS_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function populateDropdown() {
+      const sel = document.getElementById("recordSelect");
+      const list = getMainRecords();
+      if (!list.length) {
+        sel.innerHTML = `<option value="">(डाटा इन्ट्रीमा सेभ भएको फाइल छैन)</option>`;
+        return;
+      }
+      sel.innerHTML = `<option value="">-- फाइल छान्नुहोस् --</option>` + list.map(r => {
+        const uid = r.uniqueId || r.darta?.startNo || r.recordId;
+        const apps = (r.applicants || []).map(a => a.name).join(", ") || "निवेदक";
+        return `<option value="${r.recordId}">${escapeHtml(uid)} - ${escapeHtml(apps)}</option>`;
+      }).join("");
+      if (currentRecord) sel.value = currentRecord.recordId;
+    }
+
+    function onSelectRecord(recId) {
+      if (!recId) return;
+      const found = getMainRecords().find(r => r.recordId === recId);
+      if (found) {
+        localStorage.setItem(ACTIVE_RECORD_KEY, recId);
+        loadRecordData(found);
+      }
+    }
+
+    function reloadActiveRecord() {
+      const id = document.getElementById("recordSelect").value || localStorage.getItem(ACTIVE_RECORD_KEY);
+      if (id) onSelectRecord(id);
+    }
+
+    function rebuildAllFields() {
+      const rec = currentRecord;
+      const { nivedakBibaran, nivedakPaxiBibaran } = computeNivedakParts(rec);
+      document.getElementById("nivedakParaInput").value = nivedakBibaran;
+      document.getElementById("mothParaInput").value = buildMothVivaran(rec);
+      document.getElementById("lagatParaInput").value = buildLagatVivaran(rec);
+      document.getElementById("nivedakPaxiInput").value = nivedakPaxiBibaran;
+      document.getElementById("suchanaParaInput").value = DEFAULT_SUCHANA_TEXT;
+
+      const sarjText = (rec?.sarjaminVivaran && rec.sarjaminVivaran.trim())
+        ? rec.sarjaminVivaran
+        : buildDefaultSarjaminVivaran(rec);
+      document.getElementById("sarjaminParaInput").value = sarjText;
+      document.getElementById("closingParaInput").value = DEFAULT_CLOSING_TEXT;
+
+      if (rec && !rec.sarjaminVivaran) {
+        syncSarjaminVivaranToStorage(sarjText);
+      }
+      renderPreview();
+    }
+
+    function loadRecordData(rec) {
+      currentRecord = rec;
+      const sel = document.getElementById("recordSelect");
+      if (sel) sel.value = rec.recordId;
+
+      rebuildAllFields();
+      document.getElementById("syncStatus").textContent = `✓ फाइल लोड भयो: ${rec.uniqueId || rec.darta?.startNo || rec.recordId}`;
+    }
+
+    function renderPreview() {
+      ensureLetterhead();
+
+      const title = document.getElementById("titleInput").value.trim() || "टिप्पणी र आदेश";
+      const dateVal = document.getElementById("dateInput").value.trim();
+      const subject = document.getElementById("subjectInput").value.trim();
+
+      const p1 = document.getElementById("nivedakParaInput").value.trim();
+      const moth = document.getElementById("mothParaInput").value.trim();
+      const lagat = document.getElementById("lagatParaInput").value.trim();
+      const p2 = [moth, lagat].filter(Boolean).join(" ");
+
+      const nPaxi = document.getElementById("nivedakPaxiInput").value.trim();
+      const suchana = document.getElementById("suchanaParaInput").value.trim();
+      const sarjamin = document.getElementById("sarjaminParaInput").value.trim();
+      const closing = document.getElementById("closingParaInput").value.trim();
+      const p3 = [nPaxi, suchana ? suchana + " ।" : "", sarjamin, closing].filter(Boolean).join(" ");
+
+      const pesh = document.getElementById("peshGarneInput").value.trim();
+      const sadar = document.getElementById("sadarGarneInput").value.trim();
+
+      let signHtml = "";
+      if (pesh || sadar) {
+        signHtml = `
+          <table width="100%" style="width:100%; border:none; border-collapse:collapse; margin-top:44px; font-size:14pt;">
+            <tr>
+              <td style="width:50%; border:none; text-align:left; vertical-align:top;">
+                ${pesh ? `.........................<br><b>${escapeHtml(pesh)}</b><br>(पेश गर्ने)` : ""}
+              </td>
+              <td style="width:50%; border:none; text-align:right; vertical-align:top;">
+                ${sadar ? `.........................<br><b>${escapeHtml(sadar)}</b><br>(सदर गर्ने)` : ""}
+              </td>
+            </tr>
+          </table>
+        `;
+      }
+
+      document.getElementById("nirnaya-content").innerHTML = `
+        <div class="doc-tippani-title" style="font-size:18pt; font-weight:bold; text-align:center; margin:10px 0 4px 0;">
+          ${escapeHtml(title)}
+        </div>
+        ${dateVal ? `<div style="text-align:right; font-weight:bold; font-size:14pt; margin-bottom:4px;">मितिः ${escapeHtml(dateVal)}</div>` : ""}
+        <div class="doc-subject-center" style="font-size:15pt; font-weight:bold; text-align:center; margin:2px 0 14px 0;">
+          विषयः ${escapeHtml(subject)}
+        </div>
+
+        <p class="doc-para">${escapeHtml(p1)}</p>
+        <p class="doc-para">${escapeHtml(p2)}</p>
+        <p class="doc-para">${escapeHtml(p3)}</p>
+        ${signHtml}
+      `;
+
+      convertDomDigitsToNepali(document.getElementById("print-preview"));
+    }
+
+    function exportToWord() {
+      ensureLetterhead();
+      const clone = document.getElementById("print-preview").cloneNode(true);
+      convertDomDigitsToNepali(clone);
+
+      const flexHeader = clone.querySelector(".common-office-header");
+      if (flexHeader) {
+        const logoImg = flexHeader.querySelector("img");
+        const logoSrc = logoImg ? logoImg.getAttribute("src") : "";
+        const textHtml = flexHeader.querySelector(".common-header-text")?.innerHTML || "";
+        const wordHeader = document.createElement("div");
+        wordHeader.innerHTML = `
+          <table style="width:100%; border:none; border-bottom:2px double #000; margin-bottom:12px;">
+            <tr>
+              <td style="width:90px; border:none; text-align:left; vertical-align:middle;">
+                ${logoSrc ? `<img src="${logoSrc}" width="85" />` : ""}
+              </td>
+              <td style="border:none; text-align:center; vertical-align:middle; color:#ff0000; line-height:1.25;">
+                ${textHtml}
+              </td>
+              <td style="width:90px; border:none;"></td>
+            </tr>
+          </table>
+        `;
+        const oldStyle = clone.querySelector("#letterhead-container style");
+        if (oldStyle) oldStyle.remove();
+        flexHeader.replaceWith(wordHeader);
+      }
+
+      const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><title>समितिमा राख्ने निर्णय</title>
+        <style>
+          @page { size: 21cm 29.7cm; margin: 0.7in 0.7in 0.7in 1.2in; }
+          body, p, div, td {
+            font-family: 'Mukta', 'Kalimati', 'Mangal', sans-serif;
+            mso-ascii-font-family: 'Mukta'; mso-hansi-font-family: 'Mukta'; mso-bidi-font-family: 'Mukta';
+            font-size: 14pt; mso-bidi-font-size: 14pt; line-height: 1.55; color: #000;
+          }
+          .doc-tippani-title { font-size: 18pt; mso-bidi-font-size: 18pt; font-weight: bold; text-align: center; }
+          .doc-subject-center { font-size: 15pt; mso-bidi-font-size: 15pt; font-weight: bold; text-align: center; }
+          .doc-para { text-align: justify; text-indent: 50px; margin: 0 0 10pt 0; }
+          .common-gov { font-size: 10pt; mso-bidi-font-size: 10pt; font-weight: bold; }
+          .common-ministry { font-size: 11pt; mso-bidi-font-size: 11pt; font-weight: bold; }
+          .common-dept { font-size: 12pt; mso-bidi-font-size: 12pt; font-weight: bold; }
+          .common-office { font-size: 16pt; mso-bidi-font-size: 16pt; font-weight: bold; }
+          .common-addr { font-size: 11pt; mso-bidi-font-size: 11pt; font-weight: bold; }
+        </style></head><body>`;
+
+      const source = "data:application/vnd.ms-word;charset=utf-8," + encodeURIComponent(header + clone.innerHTML + "</body></html>");
+      const a = document.createElement("a");
+      const appName = (currentRecord?.applicants?.[0]?.name) || (currentRecord?.uniqueId) || "समिति_निर्णय";
+      a.href = source;
+      a.download = `समितिमा_राख्ने_निर्णय_${appName}.doc`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    window.addEventListener("message", (event) => {
+      if (event.data && event.data.type === "LOAD_RECORD" && event.data.record) {
+        loadRecordData(event.data.record);
+      }
+    });
+
+    window.onload = function () {
+      if (window.self !== window.top) {
+        document.getElementById("btnBackMain").style.display = "none";
+        document.getElementById("syncBox").style.display = "none";
+      }
+
+      document.addEventListener("input", function (e) {
+        const el = e.target;
+        if (!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;
+        if (el.type === "checkbox" || el.type === "radio") return;
+        if (/[0-9]/.test(el.value)) {
+          const s = el.selectionStart, end = el.selectionEnd;
+          el.value = toNepaliDigits(el.value);
+          if (el.setSelectionRange && s !== null && end !== null) el.setSelectionRange(s, end);
+        }
+      });
+
+      populateDropdown();
+      const params = new URLSearchParams(window.location.search);
+      const targetId = params.get("id") || localStorage.getItem(ACTIVE_RECORD_KEY);
+      const list = getMainRecords();
+      const found = (targetId && list.find(r => r.recordId === targetId)) || list[0];
+
+      if (found) {
+        loadRecordData(found);
+      } else {
+        rebuildAllFields();
+      }
+    };
+  </script>
+</body>
+</html>

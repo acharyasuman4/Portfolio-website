@@ -523,7 +523,24 @@
         document.getElementById("loose_sheet").value = sf.looseSheet || "छ";
         document.getElementById("mohi_statement").value = sf.mohiStatement ?? "छैन";
         document.getElementById("q10").value = sf.q10 || document.getElementById("q10").value;
-        document.getElementById("q11").value = sf.q11 || document.getElementById("q11").value;
+
+
+        let q11Val = sf.q11 || document.getElementById("q11").value;
+        if (sf.q11Manual && sf.q11) {
+            q11Val = sf.q11;
+        } else if (rec.sarjaminVivaran && rec.sarjaminVivaran.trim()) {
+            q11Val = rec.sarjaminVivaran;
+        } else {
+            const kLen = (rec.lands || []).length || 1;
+            const aLen = (rec.applicants || []).length || 1;
+            const isNam = (rec.darta?.type === "दर्ता नामसारी");
+            const lW = kLen > 1 ? "जग्गाहरूमा" : "जग्गामा";
+            const aW = aLen > 1 ? "निवेदकहरू" : "निवेदक";
+            const aoW = aLen > 1 ? "निवेदकहरूको" : "निवेदकको";
+            q11Val = `निवेदकले दर्ताको लागि माग गरेको ${lW} ${aW} कै भोग छ ।${isNam ? ` ${aW} नै हकदार हुन् ।` : ""} पेश भएको साविक लगतमा उल्लेख भए बमोजिम भिडी दर्ता हुने जग्गा हो । साविक दर्ताको समयदेखिकै नम्बरी जग्गा भएकाले सरकारी, सार्वजानिक, ऐलानी, पर्ति, गुठी, बनजंगल आदि प्रकृतिको जग्गा होइन । उक्त प्रकृतिका जग्गा घुसीमिसी नाप नक्सा भएको र भोगचलन गरेको छैन । ${aoW} नाममा दर्ता हुन नपर्ने कारण छैन ।`;
+        }
+        document.getElementById("q11").value = q11Val;
+        
         document.getElementById("q12").value = sf.q12 || document.getElementById("q12").value;
         document.getElementById("q15").value = sf.q15 || document.getElementById("q15").value;
         document.getElementById("q19").value = sf.q19 ?? "नभएको";

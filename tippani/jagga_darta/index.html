@@ -1169,9 +1169,9 @@
               </div>
               <div class="form-group full-width">
                 <label for="sfQ11">११. सर्जमिनको भनाइ</label>
-                <textarea id="sfQ11" rows="2"></textarea>
+                <textarea id="sfQ11" rows="2" oninput="markSfQ11Manual()"></textarea>
               </div>
-              <div class="form-group full-width">
+              <div class="form-group full-width" >
                 <label for="sfQ12">१२. स्थलगत नीरिक्षणको स्थिति</label>
                 <textarea id="sfQ12" rows="2"></textarea>
               </div>
@@ -1546,6 +1546,9 @@ sifarisFormNote: "",
       document.getElementById("placeholderUidBadge").textContent = record.uniqueId ? `Unique ID: ${record.uniqueId}` : `Unique ID: -`;
     }
 
+    function markSfQ11Manual() {
+      ensureSifarisFormObj().q11Manual = true;
+    }
     // ================= INITIALIZATION & NAVIGATION =================
     function init() {
       loadSettings();
@@ -1575,6 +1578,37 @@ sifarisFormNote: "",
           }
         }
       });
+
+      window.addEventListener("message", function (event) {
+        if (event.data && event.data.type === "UPDATE_SUCHANA_DATE") {
+          if (record && record.recordId === event.data.recordId) {
+            record.suchanaDate = event.data.suchanaDate;
+            autoSaveSilently();
+          }
+        }
+        if (event.data && event.data.type === "UPDATE_SARJAMIN_DATE") {
+          if (record && record.recordId === event.data.recordId) {
+            record.sarjaminDate = event.data.sarjaminDate;
+            autoSaveSilently();
+          }
+        }
+      });
+      if (event.data && event.data.type === "UPDATE_SARJAMIN_VIVARAN") {
+          if (record && record.recordId === event.data.recordId) {
+            record.sarjaminVivaran = event.data.sarjaminVivaran;
+            if (!record.sifarisForm) record.sifarisForm = {};
+            if (!record.sifarisForm.q11Manual) {
+              record.sifarisForm.q11 = event.data.sarjaminVivaran;
+            }
+            autoSaveSilently();
+          }
+        }
+        if (event.data && event.data.type === "UPDATE_FINAL_KAIFIYAT") {
+          if (record && record.recordId === event.data.recordId && Array.isArray(event.data.lands)) {
+            record.lands = event.data.lands;
+            autoSaveSilently();
+          }
+        }
     }
 
     function renderModuleTabs() {
@@ -1604,7 +1638,17 @@ const frameMap = {
           "सुचनाको आदेश": "suchana_aadesh.html",
           "सूचना": "suchana.html",
           "सुचनाको चिठी": "suchana_chithi.html",
-          "समितिको सिफारिस": "sifaris_form.html"
+                    "सर्जमिनको आदेश": "sarjamin_aadesh.html",
+          "सर्जमिनको चिठी": "sarjamin_chithi.html",
+          "सर्जमिनको टाउको": "sarjamin_tauko.html",
+          "सर्जमिन प्रतिवेदनको निवेदन": "sarjamin_pratibedan.html",
+          "समितीमा राख्ने निर्णय": "samiti_nirnaya.html",
+
+          "समितिको सिफारिस": "sifaris_form.html",
+                    "जग्गा दर्ता हुने आदेश": "jagga_darta_aadesh.html",
+
+                    "तिरोको लागि पत्र": "tiro_patra.html"
+
         };
         
         if (frameMap[name]) {
@@ -2976,8 +3020,9 @@ const GLOBAL_OFFICE_SETTINGS_KEY = "global_office_settings";
       document.getElementById("sfMohiStatement").value = sf.mohiStatement ?? "छैन";
 
       document.getElementById("sfQ10").value = sf.q10 || "";
-      document.getElementById("sfQ11").value = sf.q11 || "";
-      document.getElementById("sfQ12").value = sf.q12 || "";
+const autoSarjaminText = record.sarjaminVivaran || "";
+      document.getElementById("sfQ11").value = (sf.q11Manual && sf.q11) ? sf.q11 : (autoSarjaminText || sf.q11 || "");
+            document.getElementById("sfQ12").value = sf.q12 || "";
       document.getElementById("sfQ15").value = sf.q15 || "";
       document.getElementById("sfQ19").value = sf.q19 ?? "नभएको";
       document.getElementById("sfQ21").value = sf.q21 || "";

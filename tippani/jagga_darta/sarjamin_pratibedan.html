@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>सर्जमिन प्रतिवेदनको निवेदन</title>
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body, html {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Mukta', 'Kalimati', 'Mangal', sans-serif;
+      background: #eef2f5;
+    }
+
+    .main-container {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .form-pane {
+      flex: 1;
+      min-width: 280px;
+      overflow-y: auto;
+      background: #ffffff;
+      padding: 16px;
+      border-right: 1px solid #cbd5e1;
+      box-shadow: 2px 0 5px rgba(0,0,0,0.06);
+      z-index: 10;
+    }
+
+    .preview-pane {
+      flex: 0 0 calc(210mm + 24px);
+      background: #525659;
+      padding: 12px;
+      overflow-y: auto;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    #print-preview {
+      background: #ffffff;
+      width: 210mm;
+      min-width: 210mm;
+      min-height: 297mm;
+      height: auto;
+      padding: 0.7in 0.7in 0.7in 1.2in;
+      box-shadow: 0 0 15px rgba(0,0,0,0.45);
+      font-family: 'Mukta', 'Kalimati', 'Mangal', sans-serif;
+      font-size: 14pt;
+      line-height: 1.65;
+      color: #000000;
+      margin-bottom: 40px;
+      text-align: justify;
+    }
+
+    @media (max-width: 1040px) {
+      .main-container { flex-direction: column; height: auto; overflow: visible; }
+      .form-pane { min-width: 100%; border-right: none; border-bottom: 2px solid #cbd5e1; }
+      .preview-pane { flex: none; width: 100%; }
+    }
+
+    .pane-title {
+      margin: 0 0 10px 0;
+      font-size: 17px;
+      color: #1e3a8a;
+      border-bottom: 2px solid #dbeafe;
+      padding-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sync-box {
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .sub-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .emp-item {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 6px 8px;
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    .emp-check-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      flex: 1;
+      margin: 0;
+      font-weight: 500;
+    }
+
+    .emp-check-label input {
+      width: 16px;
+      height: 16px;
+      accent-color: #1e40af;
+    }
+
+    .form-group { margin-bottom: 10px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 13px;
+      color: #334155;
+      margin-bottom: 3px;
+    }
+
+    input[type="text"], select, textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: #0f172a;
+      background: #fff;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #1e40af;
+      box-shadow: 0 0 0 3px rgba(30,64,175,0.12);
+    }
+
+    .btn {
+      padding: 7px 12px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn-primary { background: #1e40af; color: #fff; }
+    .btn-success { background: #15803d; color: #fff; }
+    .btn-outline { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+    .btn-print { background: #334155; color: #fff; width: 100%; padding: 11px; font-size: 15px; margin-top: 10px; }
+    .btn-word { background: #1e3a8a; color: #fff; width: 100%; padding: 11px; font-size: 15px; margin-top: 8px; }
+    .btn-sm { padding: 4px 9px; font-size: 12px; }
+
+    /* Document Styles */
+    .doc-date-right {
+      text-align: right;
+      font-weight: 700;
+      font-size: 14pt;
+      margin-bottom: 14px;
+    }
+    .doc-subject {
+      text-align: center;
+      font-weight: 700;
+      font-size: 15pt;
+      margin: 10px 0 16px 0;
+    }
+    .doc-body-paragraph {
+      font-size: 14pt;
+      text-align: justify;
+      text-indent: 50px;
+      line-height: 1.7;
+      margin: 0;
+    }
+    .doc-sign-right {
+      margin-top: 48px;
+      text-align: right;
+      font-size: 14pt;
+      line-height: 1.5;
+    }
+
+    @media print {
+      .form-pane { display: none !important; }
+      .preview-pane {
+        display: block !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow: visible !important;
+      }
+      .main-container { display: block !important; height: auto !important; }
+      #print-preview {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      @page {
+        size: A4;
+        margin: 0.7in 0.7in 0.7in 1.2in;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="main-container">
+    <!-- LEFT CONTROLS -->
+    <div class="form-pane">
+      <h2 class="pane-title">
+        <span>📄 सर्जमिन प्रतिवेदनको निवेदन</span>
+        <button type="button" class="btn btn-outline btn-sm" id="btnBackMain" onclick="location.href='index.html'">⬅️ डाटा इन्ट्री</button>
+      </h2>
+
+      <div class="sync-box" id="syncBox">
+        <label style="color:#1e3a8a;">📂 फाइल छान्नुहोस् (Unique ID):</label>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <select id="recordSelect" style="flex:1;" onchange="onSelectRecord(this.value)"></select>
+          <button type="button" class="btn btn-success btn-sm" onclick="reloadActiveRecord()">🔄 ताजा डाटा</button>
+        </div>
+        <div id="syncStatus" style="font-size:11.5px; color:#1e40af; margin-top:4px;"></div>
+      </div>
+
+      <div class="row-2 form-group">
+        <div>
+          <label for="reportDateInput">निवेदन मितिः (दायाँ माथि)</label>
+          <input type="text" id="reportDateInput" maxlength="10" placeholder="२०८३।०९।२५"
+            oninput="handleDateInput(this); saveReportDate(this.value); renderPreview()" />
+        </div>
+        <div>
+          <label for="sarjaminLetterDateInput">सर्जमिन पत्रको मितिः</label>
+          <input type="text" id="sarjaminLetterDateInput" maxlength="10" placeholder="२०८३।०९।२०"
+            oninput="handleDateInput(this); rebuildBody()" />
+        </div>
+      </div>
+
+      <div class="row-2 form-group">
+        <div>
+          <label for="panaInput">प्रतिवेदन पाना सङ्ख्याः</label>
+          <input type="text" id="panaInput" value="२" oninput="rebuildBody()" />
+        </div>
+        <div>
+          <label for="subjectInput">विषयः</label>
+          <input type="text" id="subjectInput" value="स्थलगत सर्जमिन गरि पेश गरेको सम्बन्धमा ।" oninput="renderPreview()" />
+        </div>
+      </div>
+      <div class="row-2 form-group">
+        <div>
+          <label for="sambodhanPadInput">सम्बोधन (अधिकारीको पद):</label>
+          <input type="text" id="sambodhanPadInput" value="भूमि प्रशासन अधिकृत" oninput="renderPreview()" />
+        </div>
+        <div>
+          <label for="sambodhanOfficeInput">सम्बोधन (कार्यालय र ठेगाना):</label>
+          <input type="text" id="sambodhanOfficeInput" oninput="renderPreview()" />
+        </div>
+      </div>
+
+      <!-- प्रतिवेदक कर्मचारी छान्ने / थप्ने (सर्जमिन चिठीसँग साझा) -->
+      <div class="sub-card">
+        <label style="color:#1e3a8a;">प्रतिवेदक कर्मचारी छान्नुहोस् (१ जना भए 'गर्दछु', २+ भए 'गर्दछौँ'):</label>
+        <div class="row-2 form-group" style="margin-top:6px;">
+          <input type="text" id="newEmpName" placeholder="कर्मचारीको नाम" />
+          <input type="text" id="newEmpOffice" placeholder="कार्यालयको नाम" />
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="quickAddEmployee()">+ कर्मचारी थप्नुहोस्</button>
+        <div id="employeesCheckList" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="form-group">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label for="bodyInput">निवेदनको व्यहोरा (सम्पादन योग्य):</label>
+          <button type="button" class="btn btn-outline btn-sm" onclick="rebuildBody()">🔄 रि-जेनेरेट</button>
+        </div>
+        <textarea id="bodyInput" rows="10" oninput="renderPreview()"></textarea>
+      </div>
+
+      <button type="button" class="btn btn-print" onclick="window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
+      <button type="button" class="btn btn-word" onclick="exportToWord()">⬇️ Word (.doc) डाउनलोड गर्नुहोस्</button>
+    </div>
+
+    <!-- RIGHT A4 PREVIEW (NO LETTERHEAD) -->
+    <div class="preview-pane">
+      <div id="print-preview">
+        <div id="pratibedan-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
+    const ACTIVE_RECORD_KEY = "bhumi_active_record_id";
+    const GLOBAL_SETTINGS_KEY = "global_office_settings";
+    const EMP_STORAGE_KEY = "sarjamin_karmachari_list_v1";
+    const NEP_DIGITS = ['०','१','२','३','४','५','६','७','८','९'];
+
+    let currentRecord = null;
+    let employees = [];
+
+    function getGlobalSettings() {
+      try {
+        const g = JSON.parse(localStorage.getItem(GLOBAL_SETTINGS_KEY) || "null");
+        if (g && g.office) return g;
+      } catch {}
+      return {
+        office: "भूमि प्रशासन कार्यालय",
+        addr: "चौतारा, सिन्धुपाल्चोक",
+        def_dist: "सिन्धुपाल्चोक"
+      };
+    }
+
+    function getDefaultOfficeFullName() {
+      const gs = getGlobalSettings();
+      const distOrAddr = gs.def_dist || gs.addr || "सिन्धुपाल्चोक";
+      return `${gs.office || "भूमि प्रशासन कार्यालय"}, ${distOrAddr}`;
+    }
+
+    function toNepaliDigits(str) {
+      return String(str || "").replace(/[0-9]/g, d => NEP_DIGITS[Number(d)]);
+    }
+
+    function escapeHtml(text) {
+      return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function joinWithRa(arr) {
+      const clean = (arr || []).map(s => String(s || "").trim()).filter(Boolean);
+      if (clean.length === 0) return "";
+      if (clean.length === 1) return clean[0];
+      return clean.slice(0, -1).join(", ") + " र " + clean[clean.length - 1];
+    }
+
+    function handleDateInput(el) {
+      const val = toNepaliDigits(el.value);
+      let digits = "";
+      for (const ch of val) {
+        if (/[०-९]/.test(ch)) digits += ch;
+      }
+      digits = digits.slice(0, 8);
+      let formatted = "";
+      if (digits.length > 4) {
+        formatted = digits.slice(0, 4) + "।" + digits.slice(4, 6);
+        if (digits.length > 6) formatted += "।" + digits.slice(6, 8);
+      } else {
+        formatted = digits;
+      }
+      if (el.value !== formatted) el.value = formatted;
+    }
+
+    function convertDomDigitsToNepali(rootEl) {
+      if (!rootEl) return;
+      const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null, false);
+      let node;
+      while ((node = walker.nextNode())) {
+        const tag = node.parentNode ? node.parentNode.tagName : "";
+        if (tag === "SCRIPT" || tag === "STYLE") continue;
+        if (/[0-9]/.test(node.nodeValue)) node.nodeValue = toNepaliDigits(node.nodeValue);
+      }
+    }
+
+    // ================= EMPLOYEES (SHARED WITH SARJAMIN CHITHI) =================
+    function loadEmployees() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(EMP_STORAGE_KEY) || "null");
+        if (Array.isArray(raw)) return raw;
+      } catch {}
+      return [];
+    }
+
+    function saveEmployees() {
+      localStorage.setItem(EMP_STORAGE_KEY, JSON.stringify(employees));
+    }
+
+    function quickAddEmployee() {
+      const name = document.getElementById("newEmpName").value.trim();
+      const office = document.getElementById("newEmpOffice").value.trim() || getDefaultOfficeFullName();
+      if (!name) {
+        alert("कृपया कर्मचारीको नाम भर्नुहोस्।");
+        return;
+      }
+      employees.push({ id: "E-" + Date.now(), name, pad: "", office, checked: true });
+      saveEmployees();
+      document.getElementById("newEmpName").value = "";
+      document.getElementById("newEmpOffice").value = getDefaultOfficeFullName();
+      renderEmployeesList();
+      rebuildBody();
+    }
+
+    function toggleEmployeeCheck(idx, checked) {
+      employees[idx].checked = checked;
+      saveEmployees();
+      rebuildBody();
+    }
+
+    function renderEmployeesList() {
+      const cont = document.getElementById("employeesCheckList");
+      if (employees.length === 0) {
+        cont.innerHTML = `<div style="font-size:12px; color:#64748b;">कर्मचारी थपिएको छैन। माथि नाम र कार्यालय भरेर थप्नुहोस्।</div>`;
+        return;
+      }
+      cont.innerHTML = employees.map((e, i) => `
+        <div class="emp-item">
+          <label class="emp-check-label">
+            <input type="checkbox" ${e.checked ? "checked" : ""} onchange="toggleEmployeeCheck(${i}, this.checked)" />
+            <span><b>${escapeHtml(e.name)}</b> <span style="color:#475569; font-size:12px;">(${escapeHtml(e.office)})</span></span>
+          </label>
+        </div>
+      `).join("");
+    }
+
+// कर्मचारीको नाम (पद बिना), नामहरूबीच बढी स्पेसिङ र एउटै कार्यालय भए १ पटक मात्र
+    function buildSignatureHtml() {
+      const selected = employees.filter(e => e.checked);
+      if (selected.length === 0) {
+        return `<div style="margin-bottom:14px;">.......................</div><div>${escapeHtml(getDefaultOfficeFullName())}</div>`;
+      }
+
+      const groups = [];
+      const map = {};
+      selected.forEach(e => {
+        const off = (e.office || getDefaultOfficeFullName()).trim();
+        if (!map[off]) {
+          map[off] = [];
+          groups.push({ office: off, names: map[off] });
+        }
+        map[off].push(e.name);
+      });
+
+      return groups.map(g => {
+        const namesLines = g.names
+          .map(n => `<div style="margin-bottom:16px;"><b>${escapeHtml(n)}</b></div>`)
+          .join("");
+        return `${namesLines}<div style="margin-top:-6px;">${escapeHtml(g.office)}</div>`;
+      }).join('<div style="height:18px;"></div>');
+    }
+
+    // ================= NIVEDAK VIVARAN BUILDER =================
+    function getRelationWords(relType) {
+      const r = String(relType || "");
+      if (r.includes("छोरी") || r.includes("नातीनी") || r.includes("नातिनी")) return { grand: "नातिनी", parent: "छोरी" };
+      if (r.includes("पत्नी") || r.includes("बुहारी") || r.includes("श्रीमती")) return { grand: "बुहारी", parent: "श्रीमती" };
+      return { grand: "नाती", parent: "छोरा" };
+    }
+
+    function buildLandSummary(lands) {
+      if (!lands || lands.length === 0) return "....... गा.वि.स. वडा नं. ... को कि.नं. ... (क्षे.फ. ...)";
+      const groups = [], groupMap = {};
+      lands.forEach(l => {
+        const sabik = (l.sabik || ".......").trim();
+        const ward = (l.ward || "...").trim();
+        const kitta = (l.kitta || "...").trim();
+        const areaStr = (l.areaUnit === "वर्ग मि.")
+          ? `क्षे.फ. ${l.sqm || "०"} वर्ग मि.`
+          : `क्षे.फ. ${l.ropani || "०"}-${l.aana || "०"}-${l.paisa || "०"}-${l.dam || "०"}`;
+        const key = `${sabik}__${ward}`;
+        if (!groupMap[key]) { groupMap[key] = { sabik, ward, items: [] }; groups.push(groupMap[key]); }
+        groupMap[key].items.push({ kitta, areaStr });
+      });
+
+      let result = "", prevSabik = "";
+      groups.forEach((g, gIdx) => {
+        const isLastGroup = (gIdx === groups.length - 1);
+        let groupPrefix = "";
+        if (gIdx === 0) groupPrefix = `${g.sabik} गा.वि.स. वडा नं. ${g.ward} को `;
+        else {
+          const conn = (isLastGroup && g.items.length === 1) ? " र " : ", ";
+          groupPrefix = (g.sabik === prevSabik) ? `${conn}वडा नं. ${g.ward} को ` : `${conn}साविक ${g.sabik} गा.वि.स. वडा नं. ${g.ward} को `;
+        }
+        prevSabik = g.sabik;
+        let kittaStr = "";
+        g.items.forEach((item, kIdx) => {
+          const isLastAll = isLastGroup && (kIdx === g.items.length - 1);
+          kittaStr += (kIdx === 0) ? `कि.नं. ${item.kitta} (${item.areaStr})` : `${isLastAll ? " र " : ", "}${item.kitta} (${item.areaStr})`;
+        });
+        result += groupPrefix + kittaStr;
+      });
+      return result;
+    }
+
+    function computeNivedakBibaran(rec) {
+      if (rec?.nibedakBibaran?.customEdited && rec.nibedakBibaran.nivedakBibaran) {
+        return rec.nibedakBibaran.nivedakBibaran;
+      }
+      if (!rec) return "....... ले ....... जग्गा छुट दर्ता गरिपाउँ भनि निवेदन माग गर्नुभएको";
+
+      const apps = (rec.applicants?.length) ? rec.applicants : [{}];
+      const appPhrases = apps.map(a => {
+        const distRaw = (a.permDistrict || "").trim();
+        const distPart = distRaw ? (distRaw.includes("जिल्ला") ? distRaw : `${distRaw} जिल्ला`) : "";
+        const place = [distPart, (a.address || "").trim()].filter(Boolean).join(" ") || ".......";
+        const { grand, parent } = getRelationWords(a.relationType);
+        return `${place} बस्ने ${(a.grandFatherName || ".......").trim()}को ${grand} ${(a.fatherName || ".......").trim()}को ${parent} ${(a.name || ".......").trim()}`;
+      });
+      const fbOwners = Array.from(new Set((rec.lands || []).map(l => (l.fbOwner || "").trim()).filter(Boolean)));
+      const fbOwner = joinWithRa(fbOwners) || rec.lagat?.ownerName || ".......";
+      const landSummary = buildLandSummary(rec.lands || []);
+      const landSuffix = (rec.lands?.length > 1) ? "का जग्गाहरू" : "को जग्गा";
+      const lagatNo = (rec.lagat?.lagatNo || "").trim();
+      const lagatName = (rec.lagat?.landName || "").trim();
+      let lagatPhrase = "साविक लगतबाट";
+      if (lagatNo && lagatName) lagatPhrase = `साविक लगत नं. ${lagatNo} को ${lagatName}बाट`;
+      else if (lagatNo) lagatPhrase = `साविक लगत नं. ${lagatNo} बाट`;
+
+      const sif = rec.sifaris?.hak || {};
+      const isNamsari = (rec.darta?.type === "दर्ता नामसारी");
+      return toNepaliDigits(`${joinWithRa(appPhrases) || "......."}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${apps.length > 1 ? "हामी" : "म"} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${sif.local || "......."} वडा नं. ${sif.ward || "..."} को च.नं. ${sif.chNo || "..."} मिति ${sif.date || "......."} को हकभोग${isNamsari ? " र हकदार" : ""} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`);
+    }
+
+    function buildPratibedanBody(rec) {
+      const nivedak = computeNivedakBibaran(rec).trim();
+      const letterDate = document.getElementById("sarjaminLetterDateInput").value.trim() || "..............";
+      const pana = document.getElementById("panaInput").value.trim() || "२";
+      const selectedCount = employees.filter(e => e.checked).length;
+      const verb = selectedCount >= 2 ? "गर्दछौँ" : "गर्दछु";
+
+      return toNepaliDigits(
+        `प्रस्तुत विषयमा ${nivedak}मा तहाँ कार्यालयको मिति ${letterDate} को पत्र बमोजिम स्थलगत सर्जमिन मुचुल्का गरि सोको प्रतिवेदन पाना-${pana} यसै निवेदनसाथ संलग्न गरि पेश ${verb} ।`
+      );
+    }
+
+    function rebuildBody() {
+      document.getElementById("bodyInput").value = buildPratibedanBody(currentRecord);
+      renderPreview();
+    }
+
+    // ================= RECORD LOAD & RENDER =================
+    function getMainRecords() {
+      try { return JSON.parse(localStorage.getItem(MAIN_RECORDS_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function populateDropdown() {
+      const sel = document.getElementById("recordSelect");
+      const list = getMainRecords();
+      if (!list.length) {
+        sel.innerHTML = `<option value="">(डाटा इन्ट्रीमा सेभ भएको फाइल छैन)</option>`;
+        return;
+      }
+      sel.innerHTML = `<option value="">-- फाइल छान्नुहोस् --</option>` + list.map(r => {
+        const uid = r.uniqueId || r.darta?.startNo || r.recordId;
+        const apps = (r.applicants || []).map(a => a.name).join(", ") || "निवेदक";
+        return `<option value="${r.recordId}">${escapeHtml(uid)} - ${escapeHtml(apps)}</option>`;
+      }).join("");
+      if (currentRecord) sel.value = currentRecord.recordId;
+    }
+
+    function onSelectRecord(recId) {
+      if (!recId) return;
+      const found = getMainRecords().find(r => r.recordId === recId);
+      if (found) {
+        localStorage.setItem(ACTIVE_RECORD_KEY, recId);
+        loadRecordData(found);
+      }
+    }
+
+    function reloadActiveRecord() {
+      const id = document.getElementById("recordSelect").value || localStorage.getItem(ACTIVE_RECORD_KEY);
+      if (id) onSelectRecord(id);
+    }
+
+    function saveReportDate(val) {
+      if (!currentRecord) return;
+      currentRecord.sarjaminPratibedanDate = val;
+      if (currentRecord.uniqueId) {
+        try {
+          const list = getMainRecords();
+          const idx = list.findIndex(r => r.recordId === currentRecord.recordId);
+          if (idx >= 0) {
+            list[idx].sarjaminPratibedanDate = val;
+            localStorage.setItem(MAIN_RECORDS_KEY, JSON.stringify(list));
+          }
+        } catch {}
+      }
+    }
+
+    function loadRecordData(rec) {
+      currentRecord = rec;
+      const sel = document.getElementById("recordSelect");
+      if (sel) sel.value = rec.recordId;
+
+      // Refresh employees list from shared storage in case edited in Sarjamin Chithi
+      employees = loadEmployees();
+      renderEmployeesList();
+
+      document.getElementById("reportDateInput").value = toNepaliDigits(rec.sarjaminPratibedanDate || "");
+      document.getElementById("sarjaminLetterDateInput").value = toNepaliDigits(rec.sarjaminDate || "");
+      document.getElementById("bodyInput").value = buildPratibedanBody(rec);
+      document.getElementById("syncStatus").textContent = `✓ फाइल लोड भयो: ${rec.uniqueId || rec.darta?.startNo || rec.recordId}`;
+      renderPreview();
+    }
+
+function renderPreview() {
+      const reportDate = document.getElementById("reportDateInput").value.trim() || "..............";
+      const pad = document.getElementById("sambodhanPadInput").value.trim() || "भूमि प्रशासन अधिकृत";
+      const sambodhanOffice = document.getElementById("sambodhanOfficeInput").value.trim() || getDefaultOfficeFullName();
+      const subject = document.getElementById("subjectInput").value.trim();
+      const bodyText = document.getElementById("bodyInput").value.trim();
+      const signHtml = buildSignatureHtml();
+
+      document.getElementById("pratibedan-content").innerHTML = `
+        <div class="doc-date-right" style="text-align:right; font-weight:bold; font-size:14pt; margin-bottom:12px;">
+          मितिः ${escapeHtml(reportDate)}
+        </div>
+
+        <div style="font-size:14pt; font-weight:bold; line-height:1.5; margin-bottom:16px; text-align:left;">
+          श्रीमान् ${escapeHtml(pad)}ज्यू,<br>
+          ${escapeHtml(sambodhanOffice)} ।
+        </div>
+
+        <div class="doc-subject" style="text-align:center; font-weight:bold; font-size:15pt; margin:10px 0 16px 0;">
+          विषयः ${escapeHtml(subject)}
+        </div>
+
+        <p class="doc-body-paragraph" style="font-size:14pt; text-align:justify; text-indent:50px; line-height:1.7;">
+          ${escapeHtml(bodyText)}
+        </p>
+
+        <table width="100%" style="width:100%; border:none; border-collapse:collapse; margin-top:52px; font-size:14pt;">
+          <tr>
+            <td style="width:56%; border:none;"></td>
+            <td style="width:44%; border:none; text-align:center; vertical-align:top; line-height:1.5;">
+              ${signHtml}
+            </td>
+          </tr>
+        </table>
+      `;
+
+      convertDomDigitsToNepali(document.getElementById("print-preview"));
+    }
+
+    function exportToWord() {
+      const clone = document.getElementById("print-preview").cloneNode(true);
+      convertDomDigitsToNepali(clone);
+
+      const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><title>सर्जमिन प्रतिवेदनको निवेदन</title>
+        <style>
+          @page { size: 21cm 29.7cm; margin: 0.7in 0.7in 0.7in 1.2in; }
+          body, p, div {
+            font-family: 'Mukta', 'Kalimati', 'Mangal', sans-serif;
+            mso-ascii-font-family: 'Mukta'; mso-hansi-font-family: 'Mukta'; mso-bidi-font-family: 'Mukta';
+            font-size: 14pt; mso-bidi-font-size: 14pt; line-height: 1.55; color: #000;
+          }
+          .doc-date-right { text-align: right; font-weight: bold; }
+          .doc-subject { text-align: center; font-weight: bold; font-size: 15pt; mso-bidi-font-size: 15pt; }
+          .doc-body-paragraph { text-align: justify; text-indent: 50px; }
+          .doc-sign-right { text-align: right; margin-top: 40pt; }
+        </style></head><body>`;
+
+      const source = "data:application/vnd.ms-word;charset=utf-8," + encodeURIComponent(header + clone.innerHTML + "</body></html>");
+      const a = document.createElement("a");
+      const appName = (currentRecord?.applicants?.[0]?.name) || (currentRecord?.uniqueId) || "सर्जमिन_प्रतिवेदन";
+      a.href = source;
+      a.download = `सर्जमिन_प्रतिवेदन_निवेदन_${appName}.doc`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    window.addEventListener("message", (event) => {
+      if (event.data && event.data.type === "LOAD_RECORD" && event.data.record) {
+        loadRecordData(event.data.record);
+      }
+    });
+
+    window.onload = function () {
+      if (window.self !== window.top) {
+        document.getElementById("btnBackMain").style.display = "none";
+        document.getElementById("syncBox").style.display = "none";
+      }
+
+      document.addEventListener("input", function (e) {
+        const el = e.target;
+        if (!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;
+        if (el.type === "checkbox" || el.type === "radio") return;
+        if (/[0-9]/.test(el.value)) {
+          const s = el.selectionStart, end = el.selectionEnd;
+          el.value = toNepaliDigits(el.value);
+          if (el.setSelectionRange && s !== null && end !== null) el.setSelectionRange(s, end);
+        }
+      });
+
+      document.getElementById("newEmpOffice").value = getDefaultOfficeFullName();
+      const gs = getGlobalSettings();
+      document.getElementById("sambodhanOfficeInput").value = gs.addr ? `${gs.office}, ${gs.addr}` : (gs.office || "भूमि प्रशासन कार्यालय, सिन्धुपाल्चोक");
+      const savedPad = localStorage.getItem("sarjamin_officer_pad_v1");
+      if (savedPad) document.getElementById("sambodhanPadInput").value = savedPad;
+      employees = loadEmployees();
+      renderEmployeesList();
+      populateDropdown();
+
+      const params = new URLSearchParams(window.location.search);
+      const targetId = params.get("id") || localStorage.getItem(ACTIVE_RECORD_KEY);
+      const list = getMainRecords();
+      const found = (targetId && list.find(r => r.recordId === targetId)) || list[0];
+
+      if (found) {
+        loadRecordData(found);
+      } else {
+        rebuildBody();
+      }
+    };
+  </script>
+</body>
+</html>
