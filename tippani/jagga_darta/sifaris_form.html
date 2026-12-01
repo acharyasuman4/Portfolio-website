@@ -403,31 +403,71 @@
         renderApplicantList();
         updateDatalist();
 
-        // 3. Old Owner & Heirs
-        document.getElementById("old_owner_name").value = rec.lagat?.ownerName || "";
-        document.getElementById("old_owner_addr").value = sf.oldOwnerAddr || "";
-
-        let defaultHeirProof = sf.heirProof || "";
-        if (!defaultHeirProof && rec.documents) {
-            const proofDocs = rec.documents.filter(d => d.checked && ["नाता प्रमाणित", "मृत्युदर्ता", "हकभोगको सिफारिस"].includes(d.name)).map(d => d.name);
-            defaultHeirProof = proofDocs.join(", ");
-        }
-        document.getElementById("heir_proof").value = defaultHeirProof;
-        document.getElementById("heir_consent").value = sf.heirConsent || "छैन";
+// 3. Old Owner & Heirs (केवल 'दर्ता नामसारी' भएमा मात्र स्वतः भरिने, 'दर्ता' भए खाली रहने)
+        const fbUniqueOwners = Array.from(
+            new Set((rec.lands || []).map(l => (l.fbOwner || "").trim()).filter(Boolean))
+        );
+        const applicantNamesList = (rec.applicants || []).map(a => (a.name || "").trim()).filter(Boolean);
 
         const heirTbody = document.querySelector("#heir_table tbody");
         heirTbody.innerHTML = "";
-        if (sf.heirs && sf.heirs.length > 0) {
-            sf.heirs.forEach(h => {
-                addHeirRow(false, false);
-                const tr = document.querySelector("#heir_table tbody tr:last-child");
-                tr.querySelector(".h-rel").value = h.rel || "";
-                tr.querySelector(".h-name").value = h.name || "";
-                tr.querySelector(".h-rem").value = h.rem || "";
-            });
+
+        if (!isNamsari) {
+            document.getElementById("old_owner_name").value = "";
+            document.getElementById("old_owner_addr").value = "";
+            document.getElementById("heir_proof").value = "";
+            document.getElementById("heir_consent").value = sf.heirConsent || "";
         } else {
-            addHeirRow(true, false);
-        }
+            document.getElementById("old_owner_name").value = fbUniqueOwners.join(", ");
+            document.getElementById("old_owner_addr").value = sf.oldOwnerAddr || "";
+            document.getElementById("heir_proof").value = sf.heirProof || "नाता प्रमाणित, स्थानीय तहको सिफारिस";
+            document.getElementById("heir_consent").value = sf.heirConsent || "छैन";
+
+            if (sf.heirs && sf.heirs.length > 0) {
+                sf.heirs.forEach(h => {
+                    addHeirRow(false, false);
+                    const tr = document.querySelector("#heir_table tbody tr:last-child");
+                    tr.querySelector(".h-rel").value = h.rel || "";
+                    tr.querySelector(".h-name").value = h.name || "";
+                    tr.querySelector(".h-rem").value = h.rem || "";
+                });
+            } else {
+                // पंक्ति १: स्वयम् <निवेदकको नामथर>
+                addHeirRow(false, false);
+                let tr = document.querySelector("#heir_table tbody tr:last-child");
+                tr.querySelector(".h-rel").value = "स्वयम्";
+                tr.querySelector(".h-name").value = applicantNamesList.join(", ");
+                tr.querySelector(".h-rem").value = "";
+
+// पंक्ति २ र ३: फिल्डबुक र लगतको ज.ध. (नाम र नाता एउटै भए १ पटक मात्र लेख्ने)
+                const fbRel = (rec.fieldbook?.applicantRelation || "").trim().replace(/\s+/g, " ");
+                const fbOwnerText = fbUniqueOwners.join(", ").replace(/\s+/g, " ");
+                const lagatRel = (rec.lagat?.relation || "").trim().replace(/\s+/g, " ");
+                const lagatOwner = (rec.lagat?.ownerName || "").trim().replace(/\s+/g, " ");
+
+                if (fbOwnerText && lagatOwner && fbOwnerText === lagatOwner && fbRel === lagatRel) {
+                    addHeirRow(false, false);
+                    tr = document.querySelector("#heir_table tbody tr:last-child");
+                    tr.querySelector(".h-rel").value = fbRel;
+                    tr.querySelector(".h-name").value = fbOwnerText;
+                    tr.querySelector(".h-rem").value = "फिल्डबुक र लगतको ज.ध.";
+                } else {
+                    if (fbRel || fbOwnerText) {
+                        addHeirRow(false, false);
+                        tr = document.querySelector("#heir_table tbody tr:last-child");
+                        tr.querySelector(".h-rel").value = fbRel;
+                        tr.querySelector(".h-name").value = fbOwnerText;
+                        tr.querySelector(".h-rem").value = "फिल्डबुकको ज.ध.";
+                    }
+                    if (lagatRel || lagatOwner) {
+                        addHeirRow(false, false);
+                        tr = document.querySelector("#heir_table tbody tr:last-child");
+                        tr.querySelector(".h-rel").value = lagatRel;
+                        tr.querySelector(".h-name").value = lagatOwner;
+                        tr.querySelector(".h-rem").value = "लगतको ज.ध.";
+                    }
+                }            }
+            }
 
         // 4. Lands & Fieldbook
         document.getElementById("land_rec_no").value = sf.landRecNo || rec.lagat?.lagatNo || "";
@@ -927,19 +967,22 @@
         const firstAppName = applicants.length > 0 ? applicants[0].name : '';
         const displayOldOwner = getValue('old_owner_name') ? (getValue('old_owner_addr') ? getValue('old_owner_addr') + ' बस्ने ' + getValue('old_owner_name') : getValue('old_owner_name')) : '';
 
-        let heirTableRows = '';
+let heirTableRows = '';
         let hasManualHeirs = false;
+        let hasSwyamRow = false;
         document.querySelectorAll('.h-rel').forEach((rel, index) => {
-            const hName = document.querySelectorAll('.h-name')[index].value;
-            const hRem = document.querySelectorAll('.h-rem')[index].value;
-            if (hName || rel.value) {
+            const relVal = rel.value.trim();
+            const hName = document.querySelectorAll('.h-name')[index].value.trim();
+            const hRem = document.querySelectorAll('.h-rem')[index].value.trim();
+            if (relVal === 'स्वयम्') hasSwyamRow = true;
+            if (hName || relVal) {
                 hasManualHeirs = true;
                 const combinedName = hRem ? `${hName} - ${hRem}` : hName;
-                heirTableRows += `<tr><td>${rel.value}</td><td>${combinedName}</td></tr>`;
+                heirTableRows += `<tr><td>${relVal}</td><td>${combinedName}</td></tr>`;
             }
         });
-        if (hasManualHeirs && applicantNames.length > 0) {
-            heirTableRows += `<tr><td>स्वयम्</td><td>${applicantNames.join(', ')} - निवेदक</td></tr>`;
+        if (isNamsari && hasManualHeirs && !hasSwyamRow && applicantNames.length > 0) {
+            heirTableRows += `<tr><td>स्वयम्</td><td>${applicantNames.join(', ')}</td></tr>`;
         }
 
         const lVdcs = document.querySelectorAll('.l-vdc');

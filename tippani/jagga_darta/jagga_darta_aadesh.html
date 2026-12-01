@@ -678,12 +678,52 @@
       if (id) onSelectRecord(id);
     }
 
+    function saveDartaAadeshDate() {
+      if (!currentRecord) return;
+      let dt = document.getElementById("quickBsDateInput").value.trim();
+      if (!dt) {
+        const sal = document.getElementById("itiSalInput").value.trim();
+        const mIdx = NEP_MONTHS.indexOf(document.getElementById("itiMahinaSelect").value) + 1;
+        const gate = document.getElementById("itiGateInput").value.trim();
+        if (sal && gate) {
+          const mStr = mIdx < 10 ? "0" + mIdx : String(mIdx);
+          const gEng = toEnglishDigits(gate);
+          const gStr = gEng.length === 1 ? "0" + gEng : gEng;
+          dt = toNepaliDigits(`${sal}।${mStr}।${gStr}`);
+        }
+      }
+      currentRecord.dartaAadeshDate = dt;
+      if (currentRecord.uniqueId) {
+        try {
+          const list = getMainRecords();
+          const idx = list.findIndex(r => r.recordId === currentRecord.recordId);
+          if (idx >= 0) {
+            list[idx].dartaAadeshDate = dt;
+            localStorage.setItem(MAIN_RECORDS_KEY, JSON.stringify(list));
+          }
+        } catch {}
+      }
+      try {
+        window.parent.postMessage({
+          type: "UPDATE_DARTA_AADESH_DATE",
+          recordId: currentRecord.recordId,
+          dartaAadeshDate: dt
+        }, "*");
+      } catch {}
+    }
+
     function loadRecordData(rec) {
       currentRecord = rec;
       const sel = document.getElementById("recordSelect");
       if (sel) sel.value = rec.recordId;
 
       rebuildOrderAndTapasil();
+
+      if (rec.dartaAadeshDate) {
+        document.getElementById("quickBsDateInput").value = toNepaliDigits(rec.dartaAadeshDate);
+        autoFillItiFromBs(rec.dartaAadeshDate);
+      }
+      
       renderFinalKaifiyatControls();
       document.getElementById("syncStatus").textContent = `✓ फाइल लोड भयो: ${rec.uniqueId || rec.darta?.startNo || rec.recordId}`;
       renderPreview();

@@ -665,6 +665,149 @@
         break-inside: avoid;
       }
     }
+
+    /* Dashboard & Status Cards */
+    .dash-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .dash-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .dash-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+    .dash-card.active-filter {
+      background: #eff6ff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(30,64,175,0.2);
+    }
+    .dash-count {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      line-height: 1.2;
+    }
+    .dash-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 14px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .st-initial { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .st-suchana { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .st-sarjamin-aadesh { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+    .st-sarjamin-aayeko { background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; }
+    .st-darta-aadesh { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+
+    .active-file-banner {
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+        .wizard-modal-backdrop,
+    .wizard-body {
+      overscroll-behavior: contain;
+    }
+
+
+.wizard-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      display: none;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      z-index: 400;
+      padding: 12px;
+    }
+    .wizard-modal-backdrop.open {
+      display: block;
+    }
+    .wizard-modal-shell {
+      width: 100%;
+      max-width: 1460px;
+      min-height: calc(100vh - 24px);
+      margin: 0 auto;
+      background: var(--bg);
+      border-radius: 10px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.35);
+    }
+    .wizard-header {
+      position: sticky;
+      top: -12px;
+      z-index: 50;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px 10px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .wizard-body {
+      padding: 14px;
+    }
+
+    /* पपअप खुल्दा पछाडीको पेज स्क्रोल हुन नदिने */
+    body.modal-open {
+      overflow: hidden !important;
+      height: 100vh !important;
+    }
+
+
+    /* पपअप भित्रको प्रिभ्यु प्रिन्ट गर्दा पछाडीको ड्यासबोर्ड नआओस् र सबै पाना प्रिन्ट होस् */
+    @media print {
+      body.modal-open #module-data-entry,
+      .wizard-header {
+        display: none !important;
+      }
+      .wizard-modal-backdrop {
+        position: static !important;
+        background: #fff !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      .wizard-modal-shell {
+        height: auto !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+      }
+      .wizard-body {
+        overflow: visible !important;
+        padding: 0 !important;
+      }
+    }
   </style>
 </head>
 
@@ -691,20 +834,62 @@
 
   <main class="container">
     <!-- Data Entry Module -->
+<!-- Data Entry Module (Dashboard + Fullscreen Wizard Popup) -->
     <div id="module-data-entry">
-      <!-- File Search & Unique ID Bar -->
-      <div class="file-toolbar">
-        <div class="search-group">
-          <input type="text" id="searchFileInput" placeholder="युनिक आईडी, सुरु वा थप दर्ता नं. बाट खोज्नुहोस्..."
-            onkeydown="if(event.key==='Enter') searchFile()" />
-          <button class="btn btn-primary btn-sm" onclick="searchFile()">🔍 खोज्नुहोस्</button>
-          <button class="btn btn-outline btn-sm" onclick="createNewFile()">➕ नयाँ फाइल</button>
+      <!-- Active File Indicator -->
+      <div id="activeFileBanner" class="active-file-banner hidden">
+        <div>
+          <span style="font-size:12.5px; color:#065f46; font-weight:600;">हाल छानिएको फाइल (प्रिन्ट/कागजात तयार):</span>
+          <strong id="activeFileSummaryText" style="margin-left:6px; color:#064e3b;"></strong>
         </div>
-        <div class="uid-badge-box">
-          <div class="uid-badge" id="uniqueIdBadge">Unique ID: (सुरु दर्ता नं. र मिति भर्नुहोस्)</div>
-          <button class="btn btn-success btn-sm" onclick="saveCurrentRecord(true)">💾 फाइल सेभ गर्नुहोस्</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="openWizardForCurrent()">✏️ विवरण इडिट / थप्नुहोस्</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openWizardAtPreview()">👁️ प्रिभ्यु हेर्नुहोस्</button>
         </div>
       </div>
+
+      <!-- Search & New File Toolbar -->
+      <div class="file-toolbar">
+        <div class="search-group" style="flex:1;">
+          <input type="text" id="searchFileInput" placeholder="युनिक आईडी, सुरु/थप दर्ता नं. वा निवेदकको नाम..."
+            onkeydown="if(event.key==='Enter') searchFile()" />
+          <button class="btn btn-primary btn-sm" onclick="searchFile()">🔍 खोज्नुहोस्</button>
+          <button class="btn btn-outline btn-sm" onclick="clearSearchAndShowAll()">↻ सबै देखाउनुहोस्</button>
+        </div>
+        <div>
+          <button class="btn btn-success" onclick="createNewFileAndOpenWizard()">➕ नयाँ फाइल (विवरण ईन्ट्री)</button>
+        </div>
+      </div>
+
+      <!-- Dashboard Stage Cards -->
+      <div class="dash-grid" id="dashboardCards"></div>
+
+      <!-- Search / Filtered Files Table -->
+      <div class="card" style="padding:14px 16px;">
+        <div class="section-title" style="margin-bottom:10px;">
+          <span id="dashTableTitle">📁 दर्ता भएका फाइलहरूको स्थिती</span>
+          <span style="font-size:12px; color:var(--muted);" id="dashTableCount"></span>
+        </div>
+        <div id="dashboardTableContainer"></div>
+      </div>
+    </div>
+
+    <!-- Fullscreen Data Entry Wizard Modal (नयाँ फाइल वा इडिट थिच्दा मात्र खुल्ने) -->
+    <div class="wizard-modal-backdrop" id="wizardModal">
+      <div class="wizard-modal-shell">
+        <div class="wizard-header no-print">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <strong style="font-size:16px;">📝 विवरण ईन्ट्री</strong>
+            <div class="uid-badge" id="uniqueIdBadge">Unique ID: (सुरु दर्ता नं. र मिति भर्नुहोस्)</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-success btn-sm" onclick="saveCurrentRecord(true)">💾 सेभ गर्नुहोस्</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeWizardModal()" style="background:#fff;">✕ बन्द गरी ड्यासबोर्डमा जानुहोस्</button>
+          </div>
+        </div>
+
+        <div class="wizard-body">
+          <!-- पहिलेकै 10 Step Tabs (#stepTabsBar) र .card (#step-1 देखि #step-10 र .step-footer) यहाँ भित्र जस्ताको तस्तै राख्नुहोस् -->      </div>
 
       <!-- 9 Step Tabs (Left to Right) -->
       <div class="step-tabs-wrapper" id="stepTabsBar"></div>
@@ -1258,6 +1443,7 @@
         </div>
       </div>
     </div>
+    </div></div></div>
 
     <!-- Placeholder for Other Top-level Document Tabs -->
     <div id="module-placeholder" class="card hidden">
@@ -1435,6 +1621,10 @@
           ownerName: "",
           landName: ""
         },
+        suchanaDate: "",
+        sarjaminDate: "",
+        sarjaminPratibedanDate: "",
+        dartaAadeshDate: "",
         sifaris: {
           hak: { local: "", ward: "", chNo: "", date: "" },
           farak: { local: "", ward: "", chNo: "", date: "", details: "" }
@@ -1556,6 +1746,30 @@ sifarisFormNote: "",
       renderStepTabs();
       resetFormFromRecord();
       updateSavedCount();
+
+      window.addEventListener("message", function (event) {
+        if (!event.data || !event.data.type) return;
+        const { type, recordId } = event.data;
+        if (record && record.recordId === recordId) {
+          if (type === "UPDATE_SUCHANA_DATE") record.suchanaDate = event.data.suchanaDate;
+          if (type === "UPDATE_SARJAMIN_DATE") record.sarjaminDate = event.data.sarjaminDate;
+          if (type === "UPDATE_PRATIBEDAN_DATE") record.sarjaminPratibedanDate = event.data.sarjaminPratibedanDate;
+          if (type === "UPDATE_DARTA_AADESH_DATE") record.dartaAadeshDate = event.data.dartaAadeshDate;
+          if (type === "UPDATE_SARJAMIN_VIVARAN") {
+            record.sarjaminVivaran = event.data.sarjaminVivaran;
+            if (!record.sifarisForm) record.sifarisForm = {};
+            if (!record.sifarisForm.q11Manual) record.sifarisForm.q11 = event.data.sarjaminVivaran;
+          }
+          if (type === "UPDATE_FINAL_KAIFIYAT" && Array.isArray(event.data.lands)) {
+            record.lands = event.data.lands;
+          }
+          autoSaveSilently();
+          renderDashboard();
+          updateActiveFileBanner();
+        }
+      });
+
+      renderDashboard();
       // सबै इनपुट र टेक्स्टएरियामा अङ्कलाई स्वतः नेपाली (०-९) बनाउने
       document.addEventListener("input", function (e) {
         const el = e.target;
@@ -1570,45 +1784,45 @@ sifarisFormNote: "",
           }
         }
       });
-      window.addEventListener("message", function (event) {
-        if (event.data && event.data.type === "UPDATE_SUCHANA_DATE") {
-          if (record && record.recordId === event.data.recordId) {
-            record.suchanaDate = event.data.suchanaDate;
-            autoSaveSilently();
-          }
-        }
-      });
+      // window.addEventListener("message", function (event) {
+      //   if (event.data && event.data.type === "UPDATE_SUCHANA_DATE") {
+      //     if (record && record.recordId === event.data.recordId) {
+      //       record.suchanaDate = event.data.suchanaDate;
+      //       autoSaveSilently();
+      //     }
+      //   }
+      // });
 
-      window.addEventListener("message", function (event) {
-        if (event.data && event.data.type === "UPDATE_SUCHANA_DATE") {
-          if (record && record.recordId === event.data.recordId) {
-            record.suchanaDate = event.data.suchanaDate;
-            autoSaveSilently();
-          }
-        }
-        if (event.data && event.data.type === "UPDATE_SARJAMIN_DATE") {
-          if (record && record.recordId === event.data.recordId) {
-            record.sarjaminDate = event.data.sarjaminDate;
-            autoSaveSilently();
-          }
-        }
-      });
-      if (event.data && event.data.type === "UPDATE_SARJAMIN_VIVARAN") {
-          if (record && record.recordId === event.data.recordId) {
-            record.sarjaminVivaran = event.data.sarjaminVivaran;
-            if (!record.sifarisForm) record.sifarisForm = {};
-            if (!record.sifarisForm.q11Manual) {
-              record.sifarisForm.q11 = event.data.sarjaminVivaran;
-            }
-            autoSaveSilently();
-          }
-        }
-        if (event.data && event.data.type === "UPDATE_FINAL_KAIFIYAT") {
-          if (record && record.recordId === event.data.recordId && Array.isArray(event.data.lands)) {
-            record.lands = event.data.lands;
-            autoSaveSilently();
-          }
-        }
+      // window.addEventListener("message", function (event) {
+      //   if (event.data && event.data.type === "UPDATE_SUCHANA_DATE") {
+      //     if (record && record.recordId === event.data.recordId) {
+      //       record.suchanaDate = event.data.suchanaDate;
+      //       autoSaveSilently();
+      //     }
+      //   }
+      //   if (event.data && event.data.type === "UPDATE_SARJAMIN_DATE") {
+      //     if (record && record.recordId === event.data.recordId) {
+      //       record.sarjaminDate = event.data.sarjaminDate;
+      //       autoSaveSilently();
+      //     }
+      //   }
+      // });
+      // if (event.data && event.data.type === "UPDATE_SARJAMIN_VIVARAN") {
+      //     if (record && record.recordId === event.data.recordId) {
+      //       record.sarjaminVivaran = event.data.sarjaminVivaran;
+      //       if (!record.sifarisForm) record.sifarisForm = {};
+      //       if (!record.sifarisForm.q11Manual) {
+      //         record.sifarisForm.q11 = event.data.sarjaminVivaran;
+      //       }
+      //       autoSaveSilently();
+      //     }
+      //   }
+      //   if (event.data && event.data.type === "UPDATE_FINAL_KAIFIYAT") {
+      //     if (record && record.recordId === event.data.recordId && Array.isArray(event.data.lands)) {
+      //       record.lands = event.data.lands;
+      //       autoSaveSilently();
+      //     }
+      //   }
     }
 
     function renderModuleTabs() {
@@ -1624,10 +1838,18 @@ sifarisFormNote: "",
       }
       currentModule = name;
       renderModuleTabs();
-      if (name === "डाटा इन्ट्री") {
+if (name === "डाटा इन्ट्री") {
         document.getElementById("module-data-entry").classList.remove("hidden");
         document.getElementById("module-placeholder").classList.add("hidden");
-} else {
+        // अन्य ट्याबमा मिति अपडेट भएको भए ताजा तान्ने
+        if (record && record.recordId) {
+          const fresh = getAllRecords().find(r => r.recordId === record.recordId);
+          if (fresh) record = fresh;
+        }
+        renderDashboard();
+        updateActiveFileBanner();
+      } 
+      else {
         document.getElementById("module-data-entry").classList.add("hidden");
         document.getElementById("module-placeholder").classList.remove("hidden");
         document.getElementById("placeholderModuleTitle").textContent = name;
@@ -1700,8 +1922,8 @@ function goToStep(step) {
       onEnterStep(step);
       renderStepTabs();
       updateStepFooter();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+const wb = document.querySelector(".wizard-body");
+      if (wb) wb.scrollTo({ top: 0, behavior: "smooth" });    }
 
     function nextStep() {
       if (currentStep < STEP_NAMES.length) {
@@ -2725,48 +2947,265 @@ function getAllRecords() {
     }
 
 
-    function createNewFile() {
+// ================= DASHBOARD, STATUS & WIZARD MODAL =================
+    let activeStageFilter = "all";
+    let activeSearchQuery = "";
+
+    function getRecordStatus(r) {
+      if (r.dartaAadeshDate && r.dartaAadeshDate.trim()) {
+        return {
+          key: "darta_aadesh",
+          label: `जग्गा दर्ता हुने आदेश भएको (${r.dartaAadeshDate})`,
+          cls: "st-darta-aadesh"
+        };
+      }
+      if (r.sarjaminPratibedanDate && r.sarjaminPratibedanDate.trim()) {
+        return {
+          key: "sarjamin_pratibedan",
+          label: `सर्जमिन भई आएको (${r.sarjaminPratibedanDate})`,
+          cls: "st-sarjamin-aayeko"
+        };
+      }
+      if (r.sarjaminDate && r.sarjaminDate.trim()) {
+        return {
+          key: "sarjamin_aadesh",
+          label: `सर्जमिनको आदेश भएको (${r.sarjaminDate})`,
+          cls: "st-sarjamin-aadesh"
+        };
+      }
+      if (r.suchanaDate && r.suchanaDate.trim()) {
+        return {
+          key: "suchana",
+          label: `सूचना प्रकाशित (${r.suchanaDate})`,
+          cls: "st-suchana"
+        };
+      }
+      const dt = r.darta?.startDate ? ` (${r.darta.startDate})` : "";
+      return {
+        key: "initial",
+        label: `दर्ता भएको${dt}`,
+        cls: "st-initial"
+      };
+    }
+
+    function renderDashboard() {
+      const all = getAllRecords();
+      const counts = {
+        all: all.length,
+        initial: 0,
+        suchana: 0,
+        sarjamin_aadesh: 0,
+        sarjamin_pratibedan: 0,
+        darta_aadesh: 0
+      };
+
+      all.forEach(r => {
+        const st = getRecordStatus(r);
+        counts[st.key] = (counts[st.key] || 0) + 1;
+      });
+
+      const cards = [
+        { key: "all", title: "कुल दर्ता फाइल", color: "#1e40af" },
+        { key: "initial", title: "प्रारम्भिक (दर्ता मात्र)", color: "#64748b" },
+        { key: "suchana", title: "सूचना प्रकाशित", color: "#d97706" },
+        { key: "sarjamin_aadesh", title: "सर्जमिनको आदेश भएको", color: "#0284c7" },
+        { key: "sarjamin_pratibedan", title: "सर्जमिन भई आएको", color: "#7c3aed" },
+        { key: "darta_aadesh", title: "जग्गा दर्ता हुने आदेश भएको", color: "#15803d" }
+      ];
+
+      const cardsEl = document.getElementById("dashboardCards");
+      if (cardsEl) {
+        cardsEl.innerHTML = cards.map(c => `
+          <div class="dash-card ${activeStageFilter === c.key && !activeSearchQuery ? 'active-filter' : ''}"
+            style="border-top-color:${c.color};"
+            onclick="filterByStage('${c.key}')">
+            <div class="dash-count">${toNepaliDigits(counts[c.key])}</div>
+            <div class="dash-label">${c.title}</div>
+          </div>
+        `).join("");
+      }
+
+      renderDashboardTable(all);
+    }
+
+    function filterByStage(stageKey) {
+      activeStageFilter = stageKey;
+      activeSearchQuery = "";
+      document.getElementById("searchFileInput").value = "";
+      renderDashboard();
+    }
+
+    function clearSearchAndShowAll() {
+      activeStageFilter = "all";
+      activeSearchQuery = "";
+      document.getElementById("searchFileInput").value = "";
+      renderDashboard();
+    }
+
+    function searchFile() {
+      const q = document.getElementById("searchFileInput").value.trim();
+      if (!q) {
+        clearSearchAndShowAll();
+        return;
+      }
+      activeSearchQuery = q;
+      renderDashboard();
+    }
+
+    function renderDashboardTable(all) {
+      const qEng = toEnglishDigits(activeSearchQuery).toLowerCase();
+      let list = all;
+
+      if (qEng) {
+        list = all.filter(r => {
+          const uid = toEnglishDigits(r.uniqueId || "").toLowerCase();
+          const sNo = toEnglishDigits(r.darta?.startNo || "").toLowerCase();
+          const extras = (r.darta?.extraDartas || []).map(e => toEnglishDigits(e.no || "").toLowerCase());
+          const apps = (r.applicants || []).map(a => toEnglishDigits(a.name || "").toLowerCase()).join(" ");
+          const vdcs = (r.lands || []).map(l => (l.sabik || "").toLowerCase()).join(" ");
+          return uid.includes(qEng) || sNo === qEng || extras.includes(qEng) || apps.includes(qEng) || vdcs.includes(qEng);
+        });
+        document.getElementById("dashTableTitle").textContent = `🔍 खोज नतिजाः "${activeSearchQuery}"`;
+      } else if (activeStageFilter !== "all") {
+        list = all.filter(r => getRecordStatus(r).key === activeStageFilter);
+        const titles = {
+          initial: "प्रारम्भिक (दर्ता मात्र) फाइलहरू",
+          suchana: "सूचना प्रकाशित भएका फाइलहरू",
+          sarjamin_aadesh: "सर्जमिनको आदेश भएका फाइलहरू",
+          sarjamin_pratibedan: "सर्जमिन भई आएका फाइलहरू",
+          darta_aadesh: "जग्गा दर्ता हुने आदेश भएका फाइलहरू"
+        };
+        document.getElementById("dashTableTitle").textContent = `📂 ${titles[activeStageFilter] || "फाइलहरू"}`;
+      } else {
+        document.getElementById("dashTableTitle").textContent = "📁 दर्ता भएका सम्पूर्ण फाइलहरूको स्थिती";
+      }
+
+      document.getElementById("dashTableCount").textContent = `जम्मा ${toNepaliDigits(list.length)} वटा फाइल`;
+
+      const container = document.getElementById("dashboardTableContainer");
+      if (list.length === 0) {
+        container.innerHTML = `<div style="color:var(--muted); padding:16px 0; text-align:center;">कुनै फाइल भेटिएन। नयाँ फाइल थप्न माथिको <strong>➕ नयाँ फाइल</strong> थिच्नुहोस्।</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="table-wrap" style="margin-top:0;">
+          <table>
+            <thead>
+              <tr>
+                <th>क्र.सं.</th>
+                <th>युनिक आईडी</th>
+                <th>निवेदकको नाम</th>
+                <th>स्थायी ठेगाना</th>
+                <th>जग्गा रहेको स्थान (गा.वि.स.)</th>
+                <th>निवेदनको स्थिती</th>
+                <th>कार्य</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map((r, i) => {
+                const st = getRecordStatus(r);
+                const appNames = (r.applicants || []).map(a => a.name).filter(Boolean).join(", ") || "-";
+                const addresses = Array.from(new Set((r.applicants || []).map(a => [a.address, a.permDistrict].filter(Boolean).join(", ")).filter(Boolean))).join(" | ") || "-";
+                const vdcs = Array.from(new Set((r.lands || []).map(l => l.sabik).filter(Boolean))).join(", ") || "-";
+                const isSelected = (record && record.recordId === r.recordId && record.uniqueId);
+                return `
+                  <tr style="${isSelected ? 'background:#f0fdf4;' : ''}">
+                    <td>${toNepaliDigits(i + 1)}</td>
+                    <td><strong>${escapeHtml(r.uniqueId)}</strong></td>
+                    <td>${escapeHtml(appNames)}</td>
+                    <td>${escapeHtml(addresses)}</td>
+                    <td>${escapeHtml(vdcs)}</td>
+                    <td><span class="status-pill ${st.cls}">${escapeHtml(st.label)}</span></td>
+                    <td style="white-space:nowrap;">
+                      <button type="button" class="btn btn-success btn-sm" onclick='selectFileForWork("${r.recordId}")'>📂 छान्नुहोस्</button>
+                      <button type="button" class="btn btn-primary btn-sm" onclick='openWizardForEdit("${r.recordId}")'>✏️ इडिट/थप</button>
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function updateActiveFileBanner() {
+      const banner = document.getElementById("activeFileBanner");
+      if (!banner) return;
+      if (!record || !record.uniqueId) {
+        banner.classList.add("hidden");
+        return;
+      }
+      const st = getRecordStatus(record);
+      const apps = (record.applicants || []).map(a => a.name).filter(Boolean).join(", ") || "निवेदक नखुलेको";
+      document.getElementById("activeFileSummaryText").textContent = `${record.uniqueId} — ${apps} [${st.label}]`;
+      banner.classList.remove("hidden");
+    }
+
+    function selectFileForWork(recId) {
+      const found = getAllRecords().find(r => r.recordId === recId);
+      if (!found) return;
+      record = JSON.parse(JSON.stringify(found));
+      visitedSteps = new Set([1,2,3,4,5,6,7,8,9,10]);
+      localStorage.setItem("bhumi_active_record_id", record.recordId);
+      resetFormFromRecord();
+      updateActiveFileBanner();
+      renderDashboard();
+      showToast(`फाइल (${record.uniqueId}) छानियो! अब माथिका कुनै पनि ट्याबबाट प्रिन्ट वा काम गर्न सक्नुहुन्छ।`);
+    }
+
+function openWizardModal() {
+      document.body.classList.add("modal-open");
+      document.getElementById("wizardModal").classList.add("open");
+    }
+
+    function closeWizardModal() {
+      collectCurrentStepData();
+      autoSaveSilently();
+      document.getElementById("wizardModal").classList.remove("open");
+      document.body.classList.remove("modal-open");
+      renderDashboard();
+      updateActiveFileBanner();
+    }
+
+    function createNewFileAndOpenWizard() {
       record = createEmptyRecord();
       visitedSteps = new Set([1]);
       resetFormFromRecord();
       goToStep(1);
-      showToast("नयाँ फाइल तयार गरियो।");
+      openWizardModal();
     }
 
-    // Search by Unique ID, Start Darta No, or ANY Extra Darta No!
-    function searchFile() {
-      const q = document.getElementById("searchFileInput").value.trim().toLowerCase();
-      if (!q) {
-        showToast("खोज्नको लागि दर्ता नं. वा Unique ID लेख्नुहोस्।");
-        return;
-      }
-      const qEng = toEnglishDigits(q);
-      const all = getAllRecords();
-      const matches = all.filter(r => {
-        const uid = toEnglishDigits(r.uniqueId || "").toLowerCase();
-        const sNo = toEnglishDigits(r.darta?.startNo || "").toLowerCase();
-        const extras = (r.darta?.extraDartas || []).map(e => toEnglishDigits(e.no || "").toLowerCase());
-        return uid === qEng || uid.includes(qEng) || sNo === qEng || extras.includes(qEng);
-      });
+    function openWizardForEdit(recId) {
+      selectFileForWork(recId);
+      goToStep(1);
+      openWizardModal();
+    }
 
-      if (matches.length === 0) {
-        showToast("उक्त दर्ता नं. वा Unique ID को फाइल भेटिएन।");
-        return;
-      }
-      if (matches.length === 1) {
-        loadRecord(matches[0]);
-        showToast(`फाइल भेटियो: ${matches[0].uniqueId || matches[0].darta.startNo}`);
-      } else {
-        openSavedFilesModal(matches);
-      }
+    function openWizardForCurrent() {
+      if (!record || !record.uniqueId) return;
+      resetFormFromRecord();
+      goToStep(1);
+      openWizardModal();
+    }
+
+    function openWizardAtPreview() {
+      if (!record || !record.uniqueId) return;
+      resetFormFromRecord();
+      goToStep(STEP_NAMES.length);
+      openWizardModal();
     }
 
     function loadRecord(rec) {
       record = JSON.parse(JSON.stringify(rec));
-      visitedSteps = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      visitedSteps = new Set([1,2,3,4,5,6,7,8,9,10]);
+      localStorage.setItem("bhumi_active_record_id", record.recordId);
       resetFormFromRecord();
       goToStep(1);
       closeSavedFilesModal();
+      updateActiveFileBanner();
+      openWizardModal();
     }
 
     function deleteSavedRecord(recId) {
@@ -3007,6 +3446,15 @@ const GLOBAL_OFFICE_SETTINGS_KEY = "global_office_settings";
     function renderStep8SifarisForm() {
       const sf = ensureSifarisFormObj();
       document.getElementById("sfOldOwnerAddr").value = sf.oldOwnerAddr || "";
+
+      const isNamsari = (record.darta.type === "दर्ता नामसारी");
+      if (!isNamsari) {
+        document.getElementById("sfHeirProof").value = sf.heirProof || "";
+        document.getElementById("sfHeirConsent").value = sf.heirConsent || "";
+      } else {
+        document.getElementById("sfHeirProof").value = sf.heirProof || "नाता प्रमाणित, स्थानीय तहको सिफारिस";
+        document.getElementById("sfHeirConsent").value = sf.heirConsent || "छैन";
+      }
       document.getElementById("sfHeirProof").value = sf.heirProof || "";
       document.getElementById("sfHeirConsent").value = sf.heirConsent ?? "छैन";
       document.getElementById("sfLandRecNo").value = sf.landRecNo || record.lagat.lagatNo || "";

@@ -608,6 +608,13 @@
       document.getElementById("bodyInput").value = buildPratibedanBody(rec);
       document.getElementById("syncStatus").textContent = `✓ फाइल लोड भयो: ${rec.uniqueId || rec.darta?.startNo || rec.recordId}`;
       renderPreview();
+      try {
+        window.parent.postMessage({
+          type: "UPDATE_PRATIBEDAN_DATE",
+          recordId: currentRecord.recordId,
+          sarjaminPratibedanDate: val
+        }, "*");
+      } catch {}
     }
 
 function renderPreview() {
