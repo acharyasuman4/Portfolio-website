@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="ne">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>निवेदक विवरण (Nivedak Bibaran)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
   <style>
     :root {
       --primary: #1e40af;
@@ -22,7 +24,12 @@
       --muted: #475569;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     body {
       font-family: 'Noto Sans Devanagari', 'Kalimati', 'Mangal', sans-serif;
       background: var(--bg);
@@ -42,7 +49,10 @@
       gap: 10px;
     }
 
-    .topbar h1 { font-size: 16px; font-weight: 700; }
+    .topbar h1 {
+      font-size: 16px;
+      font-weight: 700;
+    }
 
     .layout {
       max-width: 1400px;
@@ -55,7 +65,9 @@
     }
 
     @media (max-width: 980px) {
-      .layout { grid-template-columns: 1fr; }
+      .layout {
+        grid-template-columns: 1fr;
+      }
     }
 
     .card {
@@ -63,7 +75,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 16px;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
     }
 
     .section-title {
@@ -88,12 +100,29 @@
       margin-bottom: 14px;
     }
 
-    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
-    .col { flex: 1; min-width: 160px; }
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
 
-    label { display: block; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    .col {
+      flex: 1;
+      min-width: 160px;
+    }
 
-    input[type="text"], select, textarea {
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    select,
+    textarea {
       width: 100%;
       padding: 7px 10px;
       border: 1px solid var(--border);
@@ -104,10 +133,12 @@
       background: #fff;
     }
 
-    input:focus, select:focus, textarea:focus {
+    input:focus,
+    select:focus,
+    textarea:focus {
       outline: none;
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(30,64,175,0.12);
+      box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.12);
     }
 
     .btn {
@@ -122,12 +153,37 @@
       align-items: center;
       gap: 5px;
     }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-accent { background: var(--accent); color: #fff; }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
-    .btn-sm { padding: 4px 9px; font-size: 12px; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 12px;
+    }
 
     .applicant-card {
       background: #f8fafc;
@@ -196,9 +252,13 @@
       pointer-events: none;
       z-index: 999;
     }
-    .toast.show { opacity: 1; }
+
+    .toast.show {
+      opacity: 1;
+    }
   </style>
 </head>
+
 <body>
 
   <div class="topbar" id="topBar">
@@ -215,7 +275,8 @@
         <label style="color:var(--primary-dark);">📂 मुख्य डाटा इन्ट्री फाइल छान्नुहोस् (Unique ID):</label>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <select id="recordSelect" style="flex:1;" onchange="onSelectRecord(this.value)"></select>
-          <button type="button" class="btn btn-success btn-sm" onclick="reloadActiveRecord()">🔄 ताजा डाटा तान्नुहोस्</button>
+          <button type="button" class="btn btn-success btn-sm" onclick="reloadActiveRecord()">🔄 ताजा डाटा
+            तान्नुहोस्</button>
         </div>
         <div id="syncStatus" style="font-size:12px; color:var(--primary); margin-top:4px;"></div>
       </div>
@@ -287,13 +348,22 @@
       <div class="docs-wrap" id="docsContainer"></div>
       <div class="row" style="margin-top:8px;">
         <div class="col">
-          <input type="text" id="customDocName" placeholder="अन्य कागजात थप्नुहोस्..." onkeydown="if(event.key==='Enter') addCustomDocItem()" />
+          <input type="text" id="customDocName" placeholder="अन्य कागजात थप्नुहोस्..."
+            onkeydown="if(event.key==='Enter') addCustomDocItem()" />
         </div>
         <div>
           <button type="button" class="btn btn-outline" onclick="addCustomDocItem()">+ थप्नुहोस्</button>
         </div>
       </div>
+
+      <div class="section-title" style="margin-top:14px;">
+        <span>४. फरक परेकोमा सिफारिस (Nivedak Paxi Bibaran मा जोडिने)</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="addFarakItem()">+ थप्नुहोस्</button>
+      </div>
+      <div id="farakControlsList"></div>
     </div>
+
+
 
     <!-- RIGHT: GENERATED OUTPUT -->
     <div class="card">
@@ -321,10 +391,13 @@
       <div class="section-title" style="margin-top:18px;">
         <span>३. जोडेर हेर्दा देखिने रूप (उदाहरण)</span>
       </div>
-      <div style="background:#f8fafc; border:1px dashed var(--border); padding:12px; border-radius:6px; text-align:justify; font-size:14px;" id="combinedSample"></div>
+      <div
+        style="background:#f8fafc; border:1px dashed var(--border); padding:12px; border-radius:6px; text-align:justify; font-size:14px;"
+        id="combinedSample"></div>
 
       <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="btn btn-success" onclick="saveGeneratedToRecord()">💾 मुख्य फाइलमा सेभ गर्नुहोस् (अन्य ट्याबमा प्रयोग गर्न)</button>
+        <button type="button" class="btn btn-success" onclick="saveGeneratedToRecord()">💾 मुख्य फाइलमा सेभ गर्नुहोस्
+          (अन्य ट्याबमा प्रयोग गर्न)</button>
       </div>
     </div>
   </div>
@@ -334,7 +407,7 @@
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
     const ACTIVE_RECORD_KEY = "bhumi_active_record_id";
-    const nepDigits = ['०','१','२','३','४','५','६','७','८','९'];
+    const nepDigits = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
 
     function toNepaliDigits(str) {
       return String(str || "").replace(/[0-9]/g, d => nepDigits[Number(d)]);
@@ -367,6 +440,7 @@
       { name: "मृत्युदर्ता", checked: false },
       { name: "साविक तिरो", checked: false }
     ];
+    let stateFarakList = [];
 
     // Map relation option to exact Nepali words
     // छोरा/नाती -> नाती / छोरा
@@ -525,6 +599,14 @@
       document.getElementById("sifChNoInput").value = toNepaliDigits(rec.sifaris?.hak?.chNo || "");
       document.getElementById("sifDateInput").value = toNepaliDigits(rec.sifaris?.hak?.date || "");
 
+      const fList = (rec.sifaris?.farakList && rec.sifaris.farakList.length)
+        ? rec.sifaris.farakList
+        : (rec.sifaris?.farak && (rec.sifaris.farak.details || rec.sifaris.farak.chNo || rec.sifaris.farak.date))
+          ? [rec.sifaris.farak]
+          : [];
+      stateFarakList = fList.map(f => ({ ...f }));
+      renderFarakControls();
+
       if (rec.documents && rec.documents.length) {
         stateDocs = rec.documents.map(d => ({ name: d.name, checked: !!d.checked }));
       }
@@ -542,6 +624,79 @@
       }
 
       document.getElementById("syncStatus").textContent = `✓ फाइल लोड भयो: ${rec.uniqueId || rec.darta?.startNo || rec.recordId}`;
+    }
+
+    function renderFarakControls() {
+      const cont = document.getElementById("farakControlsList");
+      if (!cont) return;
+      if (stateFarakList.length === 0) {
+        cont.innerHTML = `<div style="font-size:12.5px; color:var(--muted);">फरक परेकोमा सिफारिस छैन।</div>`;
+        return;
+      }
+      cont.innerHTML = stateFarakList.map((f, i) => `
+        <div class="applicant-card" style="border-left-color:#d97706;">
+          <div class="applicant-header">
+            <strong>फरक परेको सिफारिस ${toNepaliDigits(i + 1)}</strong>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removeFarakItem(${i})">हटाउनुहोस्</button>
+          </div>
+          <div class="row">
+            <div class="col"><label>स्थानीय तह</label><input type="text" value="${escapeHtml(f.local || "")}" oninput="updateFarakField(${i}, 'local', this.value)" /></div>
+            <div class="col" style="max-width:85px;"><label>वडा नं.</label><input type="text" value="${escapeHtml(f.ward || "")}" oninput="updateFarakField(${i}, 'ward', this.value)" /></div>
+            <div class="col" style="max-width:100px;"><label>च.नं.</label><input type="text" value="${escapeHtml(f.chNo || "")}" oninput="updateFarakField(${i}, 'chNo', this.value)" /></div>
+            <div class="col" style="max-width:115px;"><label>मिति</label><input type="text" value="${escapeHtml(f.date || "")}" oninput="updateFarakField(${i}, 'date', this.value)" /></div>
+          </div>
+          <div><label>फरक परेको व्यहोरा</label><input type="text" value="${escapeHtml(f.details || "")}" oninput="updateFarakField(${i}, 'details', this.value)" /></div>
+        </div>
+      `).join("");
+    }
+
+    function addFarakItem() {
+      const last = stateFarakList[stateFarakList.length - 1] || {};
+      stateFarakList.push({ local: last.local || "", ward: last.ward || "", chNo: "", date: "", details: "" });
+      renderFarakControls();
+      regenerateText();
+    }
+
+    function updateFarakField(idx, field, val) {
+      stateFarakList[idx][field] = toNepaliDigits(val);
+      regenerateText();
+    }
+
+    function removeFarakItem(idx) {
+      stateFarakList.splice(idx, 1);
+      renderFarakControls();
+      regenerateText();
+    }
+
+    function buildFarakSifarisPhrases(farakList) {
+      const norm = s => String(s || "").trim().replace(/\s+/g, " ");
+      const valid = (farakList || []).filter(f => norm(f.details) || norm(f.chNo) || norm(f.date) || norm(f.local));
+      let prevLocal = null;
+      let prevWard = null;
+
+      return valid.map((f, idx) => {
+        const details = norm(f.details) || ".......";
+        const local = norm(f.local) || ".......";
+        const ward = norm(f.ward) || "...";
+        const chNo = norm(f.chNo) || "...";
+        const date = norm(f.date) || ".......";
+
+        let officePart = "";
+        if (idx === 0) {
+          officePart = `${local} को ${ward} नं. वडा कार्यालयको`;
+        } else if (local === prevLocal && ward === prevWard) {
+          officePart = `ऐ.ऐ. को`;
+        } else if (local === prevLocal) {
+          officePart = `ऐ. ${ward} नं. वडा कार्यालयको`;
+        } else {
+          officePart = `${local} को ${ward} नं. वडा कार्यालयको`;
+        }
+
+        prevLocal = local;
+        prevWard = ward;
+
+        return `${details} व्यहोराको ${officePart} च.नं. ${chNo} मिति ${date} को सिफारिस`;
+      });
     }
 
     function renderApplicantsControls() {
@@ -644,27 +799,73 @@
     }
 
     // ================= CORE TEXT GENERATOR =================
-    function buildSingleApplicantPhrase(a) {
-      const distRaw = (a.permDistrict || "").trim();
-      const distPart = distRaw
-        ? (distRaw.includes("जिल्ला") ? distRaw : `${distRaw} जिल्ला`)
-        : "";
-      const addrPart = (a.address || "").trim();
-      const place = [distPart, addrPart].filter(Boolean).join(" ") || ".......";
+    function buildApplicantsGroupPhrase(apps) {
+      const norm = s => String(s || "").trim().replace(/\s+/g, " ");
+      const stripJilla = s => norm(s).replace(/\s*जिल्ला$/, "");
 
-      const { grand, parent } = getRelationWords(a.relationChoice);
-      const gName = (a.grandFatherName || ".......").trim();
-      const fName = (a.fatherName || ".......").trim();
-      const appName = (a.name || ".......").trim();
+      const validApps = (apps && apps.length) ? apps : [{}];
+      const groups = [];
+      const groupMap = {};
 
-      return `${place} बस्ने ${gName}को ${grand} ${fName}को ${parent} ${appName}`;
+      validApps.forEach(a => {
+        const distKey = stripJilla(a.permDistrict || "");
+        const addrKey = norm(a.address || "");
+        const gfKey = norm(a.grandFatherName || "");
+        const fKey = norm(a.fatherName || "");
+        const relWords = getRelationWords(a.relationChoice || a.relationType);
+        const relKey = `${relWords.grand}|${relWords.parent}`;
+
+        const fullKey = [distKey, addrKey, gfKey, fKey, relKey].join("||");
+        if (!groupMap[fullKey]) {
+          groupMap[fullKey] = {
+            dist: distKey,
+            addr: addrKey,
+            gf: gfKey,
+            f: fKey,
+            relWords,
+            names: []
+          };
+          groups.push(groupMap[fullKey]);
+        }
+        groupMap[fullKey].names.push(norm(a.name) || ".......");
+      });
+
+      let prevDist = null;
+      let prevAddr = null;
+
+      const groupStrings = groups.map((g, idx) => {
+        let placeBasi = "";
+        if (idx === 0) {
+          const distPart = g.dist ? `${g.dist} जिल्ला` : "";
+          const place = [distPart, g.addr].filter(Boolean).join(" ") || ".......";
+          placeBasi = `${place} बस्ने`;
+        } else if (g.dist === prevDist && g.addr === prevAddr) {
+          placeBasi = "ऐ.ऐ. बस्ने";
+        } else if (g.dist && g.dist === prevDist) {
+          placeBasi = `ऐ. जिल्ला ${g.addr || "......."} बस्ने`;
+        } else {
+          const distPart = g.dist ? `${g.dist} जिल्ला` : "";
+          const place = [distPart, g.addr].filter(Boolean).join(" ") || ".......";
+          placeBasi = `${place} बस्ने`;
+        }
+
+        prevDist = g.dist;
+        prevAddr = g.addr;
+
+        const gName = g.gf || ".......";
+        const fName = g.f || ".......";
+        const joinedNames = joinWithRa(g.names);
+
+        return `${placeBasi} ${gName}को ${g.relWords.grand} ${fName}को ${g.relWords.parent} ${joinedNames}`;
+      });
+
+      return joinWithRa(groupStrings) || ".......";
     }
 
     function regenerateText() {
       const activeApps = stateApplicants.filter(a => a.name.trim() || a.fatherName.trim() || a.address.trim());
       const appsToUse = activeApps.length ? activeApps : stateApplicants;
-      const appPhrases = appsToUse.map(buildSingleApplicantPhrase);
-      const joinedApplicants = joinWithRa(appPhrases) || ".......";
+const joinedApplicants = buildApplicantsGroupPhrase(appsToUse);
       const isMultiple = appsToUse.length > 1;
       const pron = isMultiple ? "हामी" : "म";
 
@@ -688,16 +889,18 @@
       const sifDate = document.getElementById("sifDateInput").value.trim() || ".......";
       const hakdarSifarisPart = dartaType === "दर्ता नामसारी" ? " र हकदार" : "";
 
-const totalLands = (currentRecord && currentRecord.lands && currentRecord.lands.length)
+      const totalLands = (currentRecord && currentRecord.lands && currentRecord.lands.length)
         ? currentRecord.lands.length
         : (landSummary.match(/क्षे\.फ\./g) || []).length;
       const landPhraseSuffix = totalLands > 1 ? "का जग्गाहरू" : "को जग्गा";
 
       const nivedakBibaran = `${joinedApplicants}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landPhraseSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${pron} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${sifLocal} वडा नं. ${sifWard} को च.नं. ${sifChNo} मिति ${sifDate} को हकभोग${hakdarSifarisPart} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`;
-      const selectedDocs = stateDocs.filter(d => d.checked).map(d => d.name);
-      const docsJoined = selectedDocs.length ? joinWithRa(selectedDocs) : ".......";
-      const nivedakPaxiBibaran = `मा मिसिल संलग्न ${docsJoined} समेतको आधारमा`;
 
+      const selectedDocs = stateDocs.filter(d => d.checked).map(d => d.name);
+      const farakPhrases = buildFarakSifarisPhrases(stateFarakList);
+      const allPaxiItems = [...selectedDocs, ...farakPhrases];
+      const paxiJoined = allPaxiItems.length ? joinWithRa(allPaxiItems) : ".......";
+      const nivedakPaxiBibaran = buildNivedakPaxiBibaran(currentRecord, stateDocs, stateFarakList);
       document.getElementById("nivedakBibaranOut").value = toNepaliDigits(nivedakBibaran);
       document.getElementById("nivedakPaxiOut").value = toNepaliDigits(nivedakPaxiBibaran);
       syncManualEdits();
@@ -797,4 +1000,5 @@ const totalLands = (currentRecord && currentRecord.lands && currentRecord.lands.
     };
   </script>
 </body>
+
 </html>

@@ -497,6 +497,68 @@
       });
       return result;
     }
+    function buildApplicantsGroupPhrase(apps) {
+      const norm = s => String(s || "").trim().replace(/\s+/g, " ");
+      const stripJilla = s => norm(s).replace(/\s*जिल्ला$/, "");
+
+      const validApps = (apps && apps.length) ? apps : [{}];
+      const groups = [];
+      const groupMap = {};
+
+      validApps.forEach(a => {
+        const distKey = stripJilla(a.permDistrict || "");
+        const addrKey = norm(a.address || "");
+        const gfKey = norm(a.grandFatherName || "");
+        const fKey = norm(a.fatherName || "");
+        const relWords = getRelationWords(a.relationChoice || a.relationType);
+        const relKey = `${relWords.grand}|${relWords.parent}`;
+
+        const fullKey = [distKey, addrKey, gfKey, fKey, relKey].join("||");
+        if (!groupMap[fullKey]) {
+          groupMap[fullKey] = {
+            dist: distKey,
+            addr: addrKey,
+            gf: gfKey,
+            f: fKey,
+            relWords,
+            names: []
+          };
+          groups.push(groupMap[fullKey]);
+        }
+        groupMap[fullKey].names.push(norm(a.name) || ".......");
+      });
+
+      let prevDist = null;
+      let prevAddr = null;
+
+      const groupStrings = groups.map((g, idx) => {
+        let placeBasi = "";
+        if (idx === 0) {
+          const distPart = g.dist ? `${g.dist} जिल्ला` : "";
+          const place = [distPart, g.addr].filter(Boolean).join(" ") || ".......";
+          placeBasi = `${place} बस्ने`;
+        } else if (g.dist === prevDist && g.addr === prevAddr) {
+          placeBasi = "ऐ.ऐ. बस्ने";
+        } else if (g.dist && g.dist === prevDist) {
+          placeBasi = `ऐ. जिल्ला ${g.addr || "......."} बस्ने`;
+        } else {
+          const distPart = g.dist ? `${g.dist} जिल्ला` : "";
+          const place = [distPart, g.addr].filter(Boolean).join(" ") || ".......";
+          placeBasi = `${place} बस्ने`;
+        }
+
+        prevDist = g.dist;
+        prevAddr = g.addr;
+
+        const gName = g.gf || ".......";
+        const fName = g.f || ".......";
+        const joinedNames = joinWithRa(g.names);
+
+        return `${placeBasi} ${gName}को ${g.relWords.grand} ${fName}को ${g.relWords.parent} ${joinedNames}`;
+      });
+
+      return joinWithRa(groupStrings) || ".......";
+    }
 
     function computeNivedakBibaran(rec) {
       if (rec?.nibedakBibaran?.customEdited && rec.nibedakBibaran.nivedakBibaran) {
@@ -505,13 +567,7 @@
       if (!rec) return "....... ले ....... जग्गा छुट दर्ता गरिपाउँ भनि निवेदन माग गर्नुभएको";
 
       const apps = (rec.applicants?.length) ? rec.applicants : [{}];
-      const appPhrases = apps.map(a => {
-        const distRaw = (a.permDistrict || "").trim();
-        const distPart = distRaw ? (distRaw.includes("जिल्ला") ? distRaw : `${distRaw} जिल्ला`) : "";
-        const place = [distPart, (a.address || "").trim()].filter(Boolean).join(" ") || ".......";
-        const { grand, parent } = getRelationWords(a.relationType);
-        return `${place} बस्ने ${(a.grandFatherName || ".......").trim()}को ${grand} ${(a.fatherName || ".......").trim()}को ${parent} ${(a.name || ".......").trim()}`;
-      });
+const joinedApplicants = buildApplicantsGroupPhrase(apps);
       const fbOwners = Array.from(new Set((rec.lands || []).map(l => (l.fbOwner || "").trim()).filter(Boolean)));
       const fbOwner = joinWithRa(fbOwners) || rec.lagat?.ownerName || ".......";
       const landSummary = buildLandSummary(rec.lands || []);
@@ -524,7 +580,7 @@
 
       const sif = rec.sifaris?.hak || {};
       const isNamsari = (rec.darta?.type === "दर्ता नामसारी");
-      return toNepaliDigits(`${joinWithRa(appPhrases) || "......."}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${apps.length > 1 ? "हामी" : "म"} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${sif.local || "......."} वडा नं. ${sif.ward || "..."} को च.नं. ${sif.chNo || "..."} मिति ${sif.date || "......."} को हकभोग${isNamsari ? " र हकदार" : ""} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`);
+      return toNepaliDigits(`${joinedApplicants}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${apps.length > 1 ? "हामी" : "म"} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${sif.local || "......."} वडा नं. ${sif.ward || "..."} को च.नं. ${sif.chNo || "..."} मिति ${sif.date || "......."} को हकभोग${isNamsari ? " र हकदार" : ""} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`);
     }
 
     function buildPratibedanBody(rec) {

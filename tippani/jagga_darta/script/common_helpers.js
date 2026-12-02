@@ -1,0 +1,138 @@
+// File: jagga_darta/script/common_helpers.js
+(function (global) {
+  const _NEP_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+
+  function _toNepaliDigits(str) {
+    return String(str || "").replace(/[0-9]/g, d => _NEP_DIGITS[Number(d)]);
+  }
+
+  function _joinWithRa(arr) {
+    const clean = (arr || []).map(s => String(s || "").trim()).filter(Boolean);
+    if (clean.length === 0) return "";
+    if (clean.length === 1) return clean[0];
+    return clean.slice(0, -1).join(", ") + " र " + clean[clean.length - 1];
+  }
+
+  function _getRelationWords(relType) {
+    const r = String(relType || "");
+    if (r.includes("छोरी") || r.includes("नातीनी") || r.includes("नातिनी")) return { grand: "नातिनी", parent: "छोरी" };
+    if (r.includes("पत्नी") || r.includes("बुहारी") || r.includes("श्रीमती")) return { grand: "बुहारी", parent: "श्रीमती" };
+    return { grand: "नाती", parent: "छोरा" };
+  }
+
+  // १. रेकर्डबाट फरक परेकोमा सिफारिस सूची निकाल्ने (नयाँ र पुरानो दुवै फर्म्याट सपोर्ट)
+  function getFarakSifarisList(rec) {
+    const list = rec?.sifaris?.farakList;
+    if (Array.isArray(list) && list.length > 0) return list;
+    const single = rec?.sifaris?.farak;
+    if (single && (single.details || single.chNo || single.date || single.local)) {
+      return [single];
+    }
+    return [];
+  }
+
+  // २. फरक परेकोमा सिफारिसको प्रत्येक चिठीलाई शर्त अनुसार वाक्य बनाउने
+  function buildFarakSifarisPhrases(farakList) {
+    const norm = s => String(s || "").trim().replace(/\s+/g, " ");
+    const valid = (farakList || []).filter(f => norm(f.details) || norm(f.chNo) || norm(f.date) || norm(f.local));
+    let prevLocal = null;
+    let prevWard = null;
+
+    return valid.map((f, idx) => {
+      const details = norm(f.details) || ".......";
+      const local = norm(f.local) || ".......";
+      const ward = norm(f.ward) || "...";
+      const chNo = norm(f.chNo) || "...";
+      const date = norm(f.date) || ".......";
+
+      let officePart = "";
+      if (idx === 0) {
+        officePart = `${local} को ${ward} नं. वडा कार्यालयको`;
+      } else if (local === prevLocal && ward === prevWard) {
+        officePart = `ऐ.ऐ. को`;
+      } else if (local === prevLocal) {
+        officePart = `ऐ. ${ward} नं. वडा कार्यालयको`;
+      } else {
+        officePart = `${local} को ${ward} नं. वडा कार्यालयको`;
+      }
+
+      prevLocal = local;
+      prevWard = ward;
+
+      return _toNepaliDigits(`${details} व्यहोराको ${officePart} च.नं. ${chNo} मिति ${date} को सिफारिस`);
+    });
+  }
+
+  // ३. संलग्न कागजात + फरक परेको सिफारिसलाई सँगै गनेर "," र अन्तिममा "र" ले जोड्ने
+  function getDocsAndFarakJoined(rec, customDocs, customFarakList) {
+    const docsSource = Array.isArray(customDocs) ? customDocs : (rec?.documents || []);
+    const docs = docsSource.filter(d => d.checked).map(d => d.name);
+
+    const farakSource = Array.isArray(customFarakList) ? customFarakList : getFarakSifarisList(rec);
+    const farakPhrases = buildFarakSifarisPhrases(farakSource);
+
+    const allItems = [...docs, ...farakPhrases];
+    return _toNepaliDigits(allItems.length ? _joinWithRa(allItems) : "");
+  }
+
+  // ४. पूर्ण nivedakPaxiBibaran बनाउने
+  function buildNivedakPaxiBibaran(rec, customDocs, customFarakList) {
+    const joined = getDocsAndFarakJoined(rec, customDocs, customFarakList);
+    return `मा मिसिल संलग्न ${joined || "......."} समेतको आधारमा`;
+  }
+
+  // ५. निवेदक समूह वाक्यांश (ऐ.ऐ. बस्ने / ऐ. जिल्ला ... बस्ने सहित)
+  function buildApplicantsGroupPhrase(apps) {
+    const norm = s => String(s || "").trim().replace(/\s+/g, " ");
+    const stripJilla = s => norm(s).replace(/\s*जिल्ला$/, "");
+
+    const validApps = (apps && apps.length) ? apps : [{}];
+    const groups = [];
+    const groupMap = {};
+
+    validApps.forEach(a => {
+      const distKey = stripJilla(a.permDistrict || "");
+      const addrKey = norm(a.address || "");
+      const gfKey = norm(a.grandFatherName || "");
+      const fKey = norm(a.fatherName || "");
+      const relWords = _getRelationWords(a.relationChoice || a.relationType);
+      const relKey = `${relWords.grand}|${relWords.parent}`;
+
+      const fullKey = [distKey, addrKey, gfKey, fKey, relKey].join("||");
+      if (!groupMap[fullKey]) {
+        groupMap[fullKey] = { dist: distKey, addr: addrKey, gf: gfKey, f: fKey, relWords, names: [] };
+        groups.push(groupMap[fullKey]);
+      }
+      groupMap[fullKey].names.push(norm(a.name) || ".......");
+    });
+
+    let prevDist = null, prevAddr = null;
+    const groupStrings = groups.map((g, idx) => {
+      let placeBasi = "";
+      if (idx === 0) {
+        const distPart = g.dist ? `${g.dist} जिल्ला` : "";
+        const place = [distPart, g.addr].filter(Boolean).join(" ") || ".......";
+        placeBasi = `${place} बस्ने`;
+      } else if (g.dist === prevDist && g.addr === prevAddr) {
+        placeBasi = "ऐ.ऐ. बस्ने";
+      } else if (g.dist && g.dist === prevDist) {
+        placeBasi = `ऐ. जिल्ला ${g.addr || "......."} बस्ने`;
+      } else {
+        const distPart = g.dist ? `${g.dist} जिल्ला` : "";
+        const place = [distPart, g.addr].filter(Boolean).join(" ") || ".......";
+        placeBasi = `${place} बस्ने`;
+      }
+      prevDist = g.dist;
+      prevAddr = g.addr;
+      return `${placeBasi} ${g.gf || "......."}को ${g.relWords.grand} ${g.f || "......."}को ${g.relWords.parent} ${_joinWithRa(g.names)}`;
+    });
+
+    return _toNepaliDigits(_joinWithRa(groupStrings) || ".......");
+  }
+
+  global.getFarakSifarisList = getFarakSifarisList;
+  global.buildFarakSifarisPhrases = buildFarakSifarisPhrases;
+  global.getDocsAndFarakJoined = getDocsAndFarakJoined;
+  global.buildNivedakPaxiBibaran = buildNivedakPaxiBibaran;
+  global.buildApplicantsGroupPhrase = buildApplicantsGroupPhrase;
+})(window);

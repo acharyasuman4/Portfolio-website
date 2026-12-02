@@ -236,6 +236,8 @@
   </div>
 
   <script src="reuse/letterhead.js"></script>
+    <script src="script/common_helpers.js"></script>
+
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
     const ACTIVE_RECORD_KEY = "bhumi_active_record_id";
@@ -415,17 +417,15 @@
       }
 
       // संलग्न कागजात (nivedak after vivaran बाट)
-      let docsListText = "";
-      if (rec?.nibedakBibaran?.customEdited && rec.nibedakBibaran.nivedakPaxiBibaran) {
-        docsListText = rec.nibedakBibaran.nivedakPaxiBibaran
-          .replace(/^मा\s*मिसिल\s*संलग्न\s*/g, "")
-          .replace(/\s*समेतको\s*आधारमा\s*$/g, "")
-          .trim();
-      } else {
-        const docs = (rec?.documents || []).filter(d => d.checked).map(d => d.name);
-        docsListText = joinWithRa(docs);
-      }
-
+let docsListText = "";
+if (rec?.nibedakBibaran?.customEdited && rec.nibedakBibaran.nivedakPaxiBibaran) {
+  docsListText = rec.nibedakBibaran.nivedakPaxiBibaran
+    .replace(/^मा\s*मिसिल\s*संलग्न\s*/g, "")
+    .replace(/\s*समेतको\s*आधारमा\s*$/g, "")
+    .trim();
+} else {
+  docsListText = getDocsAndFarakJoined(rec);
+}
       const lands = rec?.lands || [];
       const landSummary = buildLandSummary(lands);
       const landSuffix = lands.length > 1 ? "का जग्गाहरू" : "को जग्गा";

@@ -509,21 +509,61 @@
     }
 
     // ================= CHITHI BODY GENERATOR =================
+function buildChithiApplicantsPhrase(apps, defaultDist) {
+      const norm = s => String(s || "").trim().replace(/\s+/g, " ");
+      const stripJilla = s => norm(s).replace(/\s*जिल्ला$/, "");
+
+      const validApps = (apps && apps.length) ? apps : [{}];
+      const groups = [];
+      const groupMap = {};
+
+      validApps.forEach(a => {
+        const distKey = stripJilla(a.permDistrict || defaultDist || "");
+        const addrKey = norm(a.address || "");
+        const key = `${distKey}||${addrKey}`;
+        if (!groupMap[key]) {
+          groupMap[key] = { dist: distKey, addr: addrKey, names: [] };
+          groups.push(groupMap[key]);
+        }
+        groupMap[key].names.push(norm(a.name) || ".......");
+      });
+
+      let prevDist = null;
+      const parts = groups.map((g, idx) => {
+        let placeBasi = "";
+        if (idx === 0) {
+          const distPart = g.dist ? `${g.dist} जिल्ला` : "";
+          const place = [distPart, g.addr].filter(Boolean).join(" ") || ".......";
+          placeBasi = `${place} बस्ने`;
+        } else if (g.dist && g.dist === prevDist) {
+          placeBasi = `ऐ. जिल्ला ${g.addr || "......."} बस्ने`;
+        } else {
+          const distPart = g.dist ? `${g.dist} जिल्ला` : "";
+          const place = [distPart, g.addr].filter(Boolean).join(" ") || ".......";
+          placeBasi = `${place} बस्ने`;
+        }
+        prevDist = g.dist;
+        return `${placeBasi} ${joinWithRa(g.names)}`;
+      });
+
+      return parts.join(", ");
+    }
+
     function buildChithiBodyText(rec) {
       const gs = getGlobalSettings();
       const apps = (rec?.applicants && rec.applicants.length) ? rec.applicants : [];
-      const dist = apps[0]?.permDistrict || gs.def_dist || ".......";
-      const addr = apps[0]?.address || ".......";
-      const appNames = joinWithRa(apps.map(a => a.name)) || ".......";
+      const applicantsText = apps.length
+        ? buildChithiApplicantsPhrase(apps, gs.def_dist || ".......")
+        : `${gs.def_dist || "......."} जिल्ला ....... बस्ने .......`;
 
       const fbOwners = Array.from(new Set((rec?.lands || []).map(l => (l.fbOwner || "").trim()).filter(Boolean)));
       const fbOwner = joinWithRa(fbOwners) || rec?.lagat?.ownerName || ".......";
 
       return toNepaliDigits(
-        `प्रस्तुत विषयमा यस कार्यालयबाट प्रकाशित ${dist} जिल्ला ${addr} बस्ने ${appNames}ले नापीका समयमा ${fbOwner}को नाममा नापी भएको जग्गा छुट दर्ता गर्ने सम्बन्धमा प्रकाशित दिन ३५ (पैंतीस) को हकदावी/उजुरी सम्बन्धी सार्वजनीक सूचना थान-१ (एक) यसैसाथ संलग्न छ । उक्त सूचना तहाँ कार्यालयको सूचना पाटीमा टाँस गरी सोको जानकारी पठाइदिनुहुन अनुरोध गरिन्छ ।`
+        `प्रस्तुत विषयमा यस कार्यालयबाट प्रकाशित ${applicantsText}ले नापीका समयमा ${fbOwner}को नाममा नापी भएको जग्गा छुट दर्ता गर्ने सम्बन्धमा प्रकाशित दिन ३५ (पैंतीस) को हकदावी/उजुरी सम्बन्धी सार्वजनीक सूचना थान-१ (एक) यसैसाथ संलग्न छ । उक्त सूचना तहाँ कार्यालयको सूचना पाटीमा टाँस गरी सोको जानकारी पठाइदिनुहुन अनुरोध गरिन्छ ।`
       );
     }
-
+    
     function rebuildBody() {
       document.getElementById("bodyInput").value = buildChithiBodyText(currentRecord);
       renderPreview();
