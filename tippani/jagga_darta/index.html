@@ -847,6 +847,74 @@
         padding: 0 !important;
       }
     }
+
+    /* Login Prompt Banner & Bigger Login Modal */
+    .login-banner {
+      background: linear-gradient(90deg, #eff6ff 0%, #dbeafe 100%);
+      border: 1px solid #93c5fd;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .clickable-link {
+      color: var(--primary-dark);
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .clickable-link:hover {
+      color: var(--accent);
+    }
+
+    .tipot-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 2px solid var(--primary-light);
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+
+    .tipot-status-center {
+      text-align: center;
+      margin: 8px 0 16px 0;
+    }
+
+    .tipot-status-center .status-pill {
+      font-size: 16px;
+      padding: 6px 18px;
+    }
+
+    .missing-doc-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 6px;
+      background: #f8fafc;
+      flex-wrap: wrap;
+    }
+
+    .app-footer {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      padding: 14px 10px;
+      margin-top: 20px;
+      border-top: 1px solid var(--border);
+    }
   </style>
 </head>
 
@@ -860,17 +928,29 @@
         <span id="headerOfficeTitle">भूमि प्रशासन कार्यालय, सिन्धुपाल्चोक</span>
       </div>
       <div class="header-actions">
+        <button class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)" onclick="openReportsModal()">📊 प्रतिवेदन</button>
+        <button class="btn btn-sm btn-outline hidden" id="btnOpenTrash" style="background:rgba(220,38,38,0.35);color:#fff;border-color:rgba(252,165,165,0.5)" onclick="openTrashModal()">🗑️ Trash</button>
         <button class="btn btn-sm btn-outline"
           style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"
           onclick="openSavedFilesModal()">📂 सेभ भएका फाइलहरू (<span id="savedCount">०</span>)</button>
-          <button class="btn btn-sm btn-outline" id="btnCloudStatus" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)" onclick="openCloudLoginModal()">🔐 अनलाइन लगइन</button>
-        <button class="btn btn-sm btn-outline hidden" id="btnManualSync" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)" onclick="manualCloudSync()">🔄 Sync</button>
-        <button class="btn btn-sm btn-outline hidden" id="btnUploadLocal" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)" onclick="uploadAllToCloudUI()">☁️ लोकल अपलोड</button>
+        <button class="btn btn-sm btn-outline" id="btnCloudStatus"
+          style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
+          onclick="openCloudLoginModal()">🔐 अनलाइन लगइन</button>
+        <button class="btn btn-sm btn-outline hidden" id="btnManualSync"
+          style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
+          onclick="manualCloudSync()">🔄 Sync</button>
+        <button class="btn btn-sm btn-outline hidden" id="btnUploadLocal"
+          style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
+          onclick="uploadAllToCloudUI()">☁️ लोकल अपलोड</button>
         <button class="btn btn-sm btn-outline"
           style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"
           onclick="openSettingsModal()">⚙️ सेटिङ</button>
-          <button class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)" onclick="exportFullBackup()">⬇️ बैकअप (Backup)</button>
-        <button class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)" onclick="document.getElementById('importBackupInput').click()">⬆️ रिस्टोर</button>
+        <button class="btn btn-sm btn-outline"
+          style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"
+          onclick="exportFullBackup()">⬇️ बैकअप (Backup)</button>
+        <button class="btn btn-sm btn-outline"
+          style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"
+          onclick="document.getElementById('importBackupInput').click()">⬆️ रिस्टोर</button>
         <input type="file" id="importBackupInput" accept=".json" class="hidden" onchange="importFullBackup(this)" />
       </div>
     </div>
@@ -881,6 +961,16 @@
     <!-- Data Entry Module -->
     <!-- Data Entry Module (Dashboard + Fullscreen Wizard Popup) -->
     <div id="module-data-entry">
+      <!-- Prominent Login Banner (लगइन नभएको बेला स्पष्ट देखिने) -->
+      <div id="loginPromptBanner" class="login-banner hidden">
+        <div>
+          <strong style="font-size:15px; color:#780303;">🔐 अनलाइन क्लाउड सिङ्क (Firebase) सक्रिय छैन</strong>
+          <div style="font-size:13px; color:#334155;"> रियल-टाइममा काम गर्न र अनलाइन ब्याकअपको लागि लगइन गर्नुहोस्।
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" style="padding:10px 18px; font-size:14px;"
+          onclick="openCloudLoginModal()">🔐 कर्मचारी लगइन गर्नुहोस्</button>
+      </div>
       <!-- Active File Indicator -->
       <div id="activeFileBanner" class="active-file-banner hidden">
         <div>
@@ -1484,6 +1574,38 @@
             </div>
             <div id="extraQuestionsListContainer" style="margin-top:14px;"></div>
           </div>
+          <!-- ख. थप्नुपर्ने कागजातहरू -->
+          <div class="sub-panel">
+            <div class="sub-panel-title">थप्नुपर्ने कागजातहरू (कागजातको नाम र कैफियत)</div>
+            <div class="form-grid" style="align-items:end;">
+              <div class="form-group">
+                <label for="missingDocNameInput">कागजातको नाम</label>
+                <input type="text" id="missingDocNameInput" placeholder="जस्तैः नाता प्रमाणित / तिरो रसिद" />
+              </div>
+              <div class="form-group">
+                <label for="missingDocRemarkInput">कैफियत</label>
+                <input type="text" id="missingDocRemarkInput" placeholder="जस्तैः स्पष्ट प्रतिलिपि पेश गर्न बाँकी"
+                  onkeydown="if(event.key==='Enter'){ event.preventDefault(); addMissingDocInWizard(); }" />
+              </div>
+              <div class="form-group">
+                <button type="button" class="btn btn-primary" onclick="addMissingDocInWizard()">+ कागजात
+                  थप्नुहोस्</button>
+              </div>
+            </div>
+            <div id="missingDocsWizardList"></div>
+          </div>
+
+          <!-- ग. अन्य टिपोट -->
+          <div class="sub-panel">
+            <div class="sub-panel-title">अन्य टिपोटः</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-start;">
+              <textarea id="otherNoteWizardInput" rows="2" placeholder="यस फाइल सम्बन्धी अन्य टिपोट लेख्नुहोस्..."
+                style="flex:1; min-width:240px;"></textarea>
+              <button type="button" class="btn btn-accent" onclick="addOtherNoteInWizard()">+ टिपोट थप्नुहोस्</button>
+            </div>
+            <div id="otherNotesWizardList" style="margin-top:10px;"></div>
+          </div>
+
         </section>
 
 
@@ -1534,6 +1656,12 @@
         <button class="btn btn-primary" onclick="switchModule('डाटा इन्ट्री')">⬅️ डाटा इन्ट्रीमा फर्कनुहोस्</button>
       </div>
     </div>
+
+    <footer class="app-footer no-print">
+      भूमि प्रशासन कार्यालय जग्गा दर्ता प्रणाली | प्राविधिक सहयोगखो लागि (Contact):
+      <strong><a href="mailto:acharyasuman874@gmail.com"
+          style="color:var(--primary-dark);">acharyasuman874@gmail.com</a></strong>
+    </footer>
   </main>
 
   <!-- Settings Modal -->
@@ -1590,44 +1718,131 @@
 
   <div class="toast" id="toast"></div>
 
+  <!-- File Tipot / Summary Modal (निवेदक वा युनिक आईडी क्लिक गर्दा खुल्ने) -->
+  <div class="modal-backdrop" id="fileTipotModal">
+    <div class="modal-box" style="max-width:740px; padding:22px;">
+      <div style="display:flex; justify-content:flex-end; margin-bottom:4px;">
+        <button type="button" class="btn btn-sm btn-outline" onclick="closeFileTipotModal()">✕ बन्द</button>
+      </div>
 
-  <!-- Cloud Login Modal -->
-  <div class="modal-backdrop" id="cloudLoginModal">
-    <div class="modal-box" style="max-width:420px;">
-      <div class="section-title">
-        <span>🔐 कर्मचारी अनलाइन लगइन (Firebase)</span>
-        <button class="btn btn-sm btn-outline" onclick="closeCloudLoginModal()">✕</button>
-      </div>
-      <div id="cloudUserInfoBox" class="hidden" style="background:#f0fdf4; border:1px solid #86efac; padding:12px; border-radius:6px; margin-bottom:12px;">
-        <div><strong>लगइन भएको इमेलः</strong> <span id="loggedUserEmail"></span></div>
-        <div style="margin-top:10px; display:flex; gap:8px;">
-          <button class="btn btn-primary btn-sm" onclick="manualCloudSync()">🔄 अहिले Sync गर्नुहोस्</button>
-          <button class="btn btn-danger btn-sm" onclick="doCloudLogout()">🚪 लगआउट</button>
+      <!-- हेडिङ: लेफ्टमा निवेदकको नाम, राइटमा युनिक आईडी -->
+      <div class="tipot-header-row">
+        <div style="font-size:17px; font-weight:700; color:#0f172a;">
+          👤 <span id="tipotApplicantName"></span>
+        </div>
+        <div
+          style="font-size:16px; font-weight:700; color:var(--primary-dark); background:var(--primary-light); padding:4px 12px; border-radius:16px;">
+          Unique ID: <span id="tipotUniqueId"></span>
         </div>
       </div>
-      <div id="cloudLoginFormBox">
-        <div class="form-group" style="margin-bottom:10px;">
-          <label for="loginEmail">कर्मचारी Email:</label>
-          <input type="text" id="loginEmail" placeholder="staff@office.com" />
+
+      <!-- तल्लो लाइनको बिचमा अलि ठुलो अक्षरमा निवेदनको स्थिती -->
+      <div class="tipot-status-center">
+        <span id="tipotStatusPill" class="status-pill"></span>
+      </div>
+      <div id="tipotAuditInfo" style="text-align:center; font-size:12px; color:var(--muted); margin-bottom:12px;"></div>
+
+      <!-- थप्नुपर्ने कागजातहरू -->
+      <div class="sub-panel">
+        <div class="sub-panel-title">📄 थप्नुपर्ने कागजातहरूः</div>
+        <div id="tipotMissingDocsList"></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+          <input type="text" id="tipotNewDocName" placeholder="नयाँ कागजात..." style="flex:1; min-width:150px;" />
+          <input type="text" id="tipotNewDocRem" placeholder="कैफियत..." style="flex:1; min-width:150px;" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="addMissingDocFromTipot()">+ थप्नुहोस्</button>
         </div>
-        <div class="form-group" style="margin-bottom:10px;">
-          <label for="loginPassword">Password:</label>
-          <input type="password" id="loginPassword" placeholder="********" style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px;" onkeydown="if(event.key==='Enter') doCloudLogin()" />
+      </div>
+
+      <!-- अन्य टिपोट -->
+      <div class="sub-panel">
+        <div class="sub-panel-title">📝 अन्य टिपोटः</div>
+        <div id="tipotOtherNotesList"></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+          <input type="text" id="tipotNewNoteText" placeholder="नयाँ टिपोट थप्नुहोस्..." style="flex:1;"
+            onkeydown="if(event.key==='Enter') addOtherNoteFromTipot()" />
+          <button type="button" class="btn btn-accent btn-sm" onclick="addOtherNoteFromTipot()">+ टिपोट
+            थप्नुहोस्</button>
         </div>
-        <div id="loginErrorMsg" style="color:var(--danger); font-size:12.5px; margin-bottom:8px;"></div>
-        <div style="display:flex; justify-content:flex-end; gap:8px;">
-          <button class="btn btn-outline" onclick="closeCloudLoginModal()">अफलाइन चलाउने</button>
-          <button class="btn btn-primary" onclick="doCloudLogin()">लगइन गर्नुहोस्</button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:12px;">
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-success btn-sm" id="btnTipotSelect">📂 फाइल छान्नुहोस्
+            (प्रिन्ट/कागजात)</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnTipotEdit">✏️ विवरण इडिट</button>
         </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeFileTipotModal()">बन्द गर्नुहोस्</button>
       </div>
     </div>
   </div>
 
+  <!-- Trash / Restore Modal (Owner Only) -->
+  <div class="modal-backdrop" id="trashModal">
+    <div class="modal-box" style="max-width:760px;">
+      <div class="section-title">
+        <span>🗑️ Restore from Trash</span>
+        <button class="btn btn-sm btn-outline" onclick="document.getElementById('trashModal').classList.remove('open')">✕</button>
+      </div>
+      <div id="trashListContainer"></div>
+    </div>
+  </div>
+
+
+  <!-- Cloud Login Modal -->
+  <div class="modal-backdrop" id="cloudLoginModal">
+    <div class="modal-box" style="max-width:500px; padding:26px;">
+      <div class="section-title" style="font-size:19px;">
+        <span>🔐 कर्मचारी अनलाइन लगइन</span>
+        <button class="btn btn-sm btn-outline" onclick="closeCloudLoginModal()">✕</button>
+      </div>
+
+      <div id="cloudUserInfoBox" class="hidden"
+        style="background:#f0fdf4; border:1px solid #86efac; padding:16px; border-radius:8px; margin-bottom:14px;">
+        <div style="font-size:15px;"><strong>लगइन भएको इमेलः</strong> <span id="loggedUserEmail"></span></div>
+        <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="manualCloudSync()">🔄 अहिले Sync गर्नुहोस्</button>
+          <button class="btn btn-danger" onclick="doCloudLogout()">🚪 लगआउट गर्नुहोस्</button>
+        </div>
+      </div>
+
+      <div id="cloudLoginFormBox">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label for="loginEmail" style="font-size:14px;">कर्मचारी Email:</label>
+          <input type="email" id="loginEmail" placeholder="staff@office.com"
+            style="padding:11px 12px; font-size:15px;" />
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label for="loginPassword" style="font-size:14px;">Password:</label>
+          <div style="display:flex; gap:6px;">
+            <input type="password" id="loginPassword" placeholder="********"
+              style="flex:1; padding:11px 12px; font-size:15px; border:1px solid var(--border); border-radius:6px;"
+              onkeydown="if(event.key==='Enter') doCloudLogin()" />
+            <button type="button" class="btn btn-outline" onclick="togglePasswordVisibility()">👁️</button>
+          </div>
+        </div>
+        <div id="loginErrorMsg" style="color:var(--danger); font-size:13.5px; font-weight:600; margin-bottom:10px;">
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button class="btn btn-outline" style="padding:10px 16px;" onclick="closeCloudLoginModal()">अफलाइन
+            चलाउने</button>
+          <button class="btn btn-primary" style="padding:10px 20px; font-size:15px;" onclick="doCloudLogin()">लगइन
+            गर्नुहोस्</button>
+        </div>
+      </div>
+
+      <div
+        style="margin-top:16px; padding-top:10px; border-top:1px solid var(--border); font-size:12.5px; color:var(--muted); text-align:center;">
+        प्राविधिक सहयोग / Contact: <a href="mailto:acharyasuman874@gmail.com"
+          style="color:var(--primary);">acharyasuman874@gmail.com</a>
+      </div>
+    </div>
+  </div>
   <!-- Firebase Compat SDKs (CDN - npm नचाहिने) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="script/cloud_sync.js"></script>
+  <script src="script/reports.js"></script>
 
   <script>
 
@@ -1721,6 +1936,8 @@
           extraDartas: [],
           subjectDetail: ""
         },
+        missingDocs: [],
+        otherNotes: [],
         applicants: [],
         lagat: {
           panchayat: "",
@@ -1824,7 +2041,7 @@
       return toNepaliDigits(fyStr);
     }
 
-function findDuplicateRecord(uid, currentRecId) {
+    function findDuplicateRecord(uid, currentRecId) {
       if (!uid || !uid.trim()) return null;
       const target = toEnglishDigits(uid).trim();
       return getAllRecords().find(r =>
@@ -1858,7 +2075,7 @@ function findDuplicateRecord(uid, currentRecId) {
       if (phBadge) phBadge.textContent = record.uniqueId ? `Unique ID: ${record.uniqueId}` : `Unique ID: -`;
 
       // तुरुन्तै डुप्लिकेट Unique ID जाँच गर्ने
-let warnBox = document.getElementById("uidDuplicateWarning");
+      let warnBox = document.getElementById("uidDuplicateWarning");
       if (!warnBox) {
         const uidGroup = document.getElementById("computedUidDisplay")?.closest(".form-group");
         if (uidGroup && uidGroup.parentNode) {
@@ -1868,7 +2085,7 @@ let warnBox = document.getElementById("uidDuplicateWarning");
           uidGroup.parentNode.insertBefore(warnBox, uidGroup.nextSibling);
         }
       }
-            const badge = document.getElementById("uniqueIdBadge");
+      const badge = document.getElementById("uniqueIdBadge");
       const uidInput = document.getElementById("computedUidDisplay");
       const dup = record.uniqueId ? findDuplicateRecord(record.uniqueId, record.recordId) : null;
 
@@ -1937,14 +2154,19 @@ let warnBox = document.getElementById("uidDuplicateWarning");
           if (type === "UPDATE_FINAL_KAIFIYAT" && Array.isArray(event.data.lands)) {
             record.lands = event.data.lands;
           }
+          if (type === "UPDATE_TIRO_PRINTED") {
+            record.tiroPrinted = true;
+            record.isLocked = true;
+          }
           autoSaveSilently();
           renderDashboard();
           updateActiveFileBanner();
         }
+        
       });
-renderDashboard();
+      renderDashboard();
 
-refreshFromIDB().then(() => {
+      refreshFromIDB().then(() => {
         CloudSync.init(
           async ({ mode, user }) => {
             updateCloudHeaderUI(mode, user);
@@ -1960,8 +2182,8 @@ refreshFromIDB().then(() => {
           }
         );
       });
-            // सबै इनपुट र टेक्स्टएरियामा अङ्कलाई स्वतः नेपाली (०-९) बनाउने
-document.addEventListener("input", function (e) {
+      // सबै इनपुट र टेक्स्टएरियामा अङ्कलाई स्वतः नेपाली (०-९) बनाउने
+      document.addEventListener("input", function (e) {
         const el = e.target;
         if (!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;
         if (["checkbox", "radio", "password", "email", "file", "number"].includes(el.type)) return;
@@ -1975,7 +2197,7 @@ document.addEventListener("input", function (e) {
           }
         }
       });
-            // window.addEventListener("message", function (event) {
+      // window.addEventListener("message", function (event) {
       //   if (event.data && event.data.type === "UPDATE_SUCHANA_DATE") {
       //     if (record && record.recordId === event.data.recordId) {
       //       record.suchanaDate = event.data.suchanaDate;
@@ -2076,28 +2298,51 @@ document.addEventListener("input", function (e) {
       }
     }
 
+// विशेष अधिकार प्राप्त Owner इमेलहरू
+    const OWNER_EMAILS = [
+      "muddafaat.bhumisipa@gmail.com",
+      "acharyasuman874@gmail.com"
+    ];
+
+    function isOwnerUser() {
+      const email = (CloudSync?.getCurrentUser()?.email || "").trim().toLowerCase();
+      return OWNER_EMAILS.includes(email);
+    }
+
     function updateCloudHeaderUI(mode, user) {
       const btnStatus = document.getElementById("btnCloudStatus");
       const btnSync = document.getElementById("btnManualSync");
       const btnUp = document.getElementById("btnUploadLocal");
+      const btnTrash = document.getElementById("btnOpenTrash");
+      const loginBanner = document.getElementById("loginPromptBanner");
+
       if (mode === "online" && user) {
-        btnStatus.textContent = `🟢 ${user.email.split("@")[0]}`;
+        btnStatus.textContent = `🟢 ${user.email.split("@")[0]}${isOwnerUser() ? " (Owner)" : ""}`;
         btnSync.classList.remove("hidden");
         btnUp.classList.remove("hidden");
+        if (loginBanner) loginBanner.classList.add("hidden");
+        if (btnTrash) btnTrash.classList.toggle("hidden", !isOwnerUser());
       } else if (mode === "needs_login") {
         btnStatus.textContent = "🔐 अनलाइन लगइन";
         btnSync.classList.add("hidden");
         btnUp.classList.add("hidden");
+        if (loginBanner) loginBanner.classList.remove("hidden");
+        if (btnTrash) btnTrash.classList.add("hidden");
       } else {
         btnStatus.textContent = "🟡 अफलाइन मोड";
         btnSync.classList.add("hidden");
         btnUp.classList.add("hidden");
+        if (loginBanner) loginBanner.classList.remove("hidden");
+        if (btnTrash) btnTrash.classList.add("hidden");
       }
-    }
 
+      // Owner लगइन भएको आधारमा ड्यासबोर्डको डिलेट/अनलक बटन रिफ्रेस गर्ने
+      if (typeof renderDashboard === "function") renderDashboard();
+    }
     function renderModuleTabs() {
       const bar = document.getElementById("moduleTabsBar");
-      bar.innerHTML = MODULE_TABS.map(name => `
+      const homeBtn = `<button class="module-tab" style="background:rgba(16,185,129,0.28); color:#fff;" onclick="location.href='/'">🏠 Home</button>`;
+      bar.innerHTML = homeBtn + MODULE_TABS.map(name => `
         <button class="module-tab ${name === currentModule ? 'active' : ''}" onclick="switchModule('${name}')">${name}</button>
       `).join("");
     }
@@ -3286,7 +3531,7 @@ document.addEventListener("input", function (e) {
 
 
     // ================= STORAGE, SEARCH & SETTINGS =================
-let cachedRecords = [];
+    let cachedRecords = [];
 
     function getAllRecords() {
       return cachedRecords;
@@ -3298,14 +3543,14 @@ let cachedRecords = [];
       CloudSync.syncChildTabCache(record, cachedRecords);
       updateSavedCount();
     }
-    
+
     function autoSaveSilently() {
       // Unique ID बनेको भए मात्र अटो-सेभ गर्ने
       if (!record.uniqueId || record.uniqueId.trim() === "") return;
       saveCurrentRecord(false);
     }
 
- async function refreshFromIDB() {
+    async function refreshFromIDB() {
       cachedRecords = await CloudSync.getAllLocal();
       CloudSync.syncChildTabCache(record, cachedRecords);
       updateSavedCount();
@@ -3325,6 +3570,10 @@ let cachedRecords = [];
         if (notify) {
           alert(`सावधान! Unique ID "${record.uniqueId}" पहिले नै अर्को फाइलमा दर्ता भइसकेको छ।`);
         }
+        return;
+      }
+      if (record.isLocked && !isOwnerUser()) {
+        if (notify) alert("🔒 यो फाइल लक भइसकेको छ, सेभ गर्न मिल्दैन।");
         return;
       }
 
@@ -3350,6 +3599,65 @@ let cachedRecords = [];
         });
     }
 
+    function openTrashModal() {
+      if (!isOwnerUser()) { alert("यो सुविधा Owner को लागि मात्र हो।"); return; }
+      const trash = JSON.parse(localStorage.getItem("bhumi_land_trash_v1") || "[]");
+      const cont = document.getElementById("trashListContainer");
+      if (trash.length === 0) {
+        cont.innerHTML = `<p style="color:var(--muted);">रद्दीटोकरी खाली छ।</p>`;
+      } else {
+        cont.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Unique ID</th><th>निवेदक</th><th>हटाइएको समय</th><th>कार्य</th></tr></thead>
+              <tbody>
+                ${trash.map((t, i) => `
+                  <tr>
+                    <td><strong>${escapeHtml(t.uniqueId || "-")}</strong></td>
+                    <td>${escapeHtml((t.applicants || []).map(a => a.name).join(", ") || "-")}</td>
+                    <td>${escapeHtml(t.deletedAt || "-")}</td>
+                    <td style="white-space:nowrap;">
+                      <button class="btn btn-success btn-sm" onclick="restoreFromTrash(${i})">♻️ Restore</button>
+                      <button class="btn btn-danger btn-sm" onclick="permanentlyDeleteTrash(${i})">✕ सधैँका लागि हटाउने</button>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      document.getElementById("trashModal").classList.add("open");
+    }
+
+    async function restoreFromTrash(idx) {
+      const trash = JSON.parse(localStorage.getItem("bhumi_land_trash_v1") || "[]");
+      const item = trash[idx];
+      if (!item) return;
+      delete item.deletedAt;
+      item._deleted = false;
+      item.updatedAtMs = Date.now();
+
+      trash.splice(idx, 1);
+      localStorage.setItem("bhumi_land_trash_v1", JSON.stringify(trash));
+
+      cachedRecords.unshift(item);
+      setAllRecords(cachedRecords);
+      await CloudSync.saveRecord(item);
+      openTrashModal();
+      renderDashboard();
+      showToast(`♻️ फाइल (${item.uniqueId}) पुनर्स्थापना (Restore) गरियो!`);
+    }
+
+    function permanentlyDeleteTrash(idx) {
+      if (!confirm("सधैँका लागि मेटाउने? पछि फर्काउन मिल्दैन।")) return;
+      if (!isOwnerUser()) { alert("हटाउने अधिकार केवल Owner सँग मात्र छ।"); return; };
+      const trash = JSON.parse(localStorage.getItem("bhumi_land_trash_v1") || "[]");
+      trash.splice(idx, 1);
+      localStorage.setItem("bhumi_land_trash_v1", JSON.stringify(trash));
+      openTrashModal();
+    }
+
     // सुरक्षा २: डिलिट गर्नुअघि सोध्ने र सिधै नष्ट नगरी Trash मा सार्ने
     async function deleteSavedRecord(recId) {
       const target = cachedRecords.find(r => r.recordId === recId);
@@ -3361,7 +3669,7 @@ let cachedRecords = [];
         target.deletedAt = new Date().toLocaleString();
         trash.unshift(target);
         localStorage.setItem("bhumi_land_trash_v1", JSON.stringify(trash.slice(0, 50)));
-      } catch {}
+      } catch { }
 
       setAllRecords(cachedRecords.filter(r => r.recordId !== recId));
       await CloudSync.deleteRecord(recId);
@@ -3607,16 +3915,18 @@ let cachedRecords = [];
         return `
                   <tr style="${isSelected ? 'background:#f0fdf4;' : ''}">
                     <td>${toNepaliDigits(i + 1)}</td>
-                    <td><strong>${escapeHtml(r.uniqueId)}</strong></td>
-                    <td>${escapeHtml(appNames)}</td>
-                    <td>${escapeHtml(addresses)}</td>
+<td><span class="clickable-link" title="टिपोट हेर्न क्लिक गर्नुहोस्" onclick='openFileTipotModal("${r.recordId}")'>${escapeHtml(r.uniqueId)}</span></td>
+                    <td><span class="clickable-link" title="टिपोट हेर्न क्लिक गर्नुहोस्" onclick='openFileTipotModal("${r.recordId}")'>${escapeHtml(appNames)}</span></td>
+                                        <td>${escapeHtml(addresses)}</td>
                     <td>${escapeHtml(vdcs)}</td>
                     <td><span class="status-pill ${st.cls}">${escapeHtml(st.label)}</span></td>
-                    <td style="white-space:nowrap;">
+<td style="white-space:nowrap;">
+                      ${r.isLocked ? `<span class="status-pill" style="background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;margin-right:4px;" title="तिरो पत्र प्रिन्ट भई लक भएको">🔒 लक</span>` : ""}
                       <button type="button" class="btn btn-success btn-sm" onclick='selectFileForWork("${r.recordId}")'>📂 छान्नुहोस्</button>
-                      <button type="button" class="btn btn-primary btn-sm" onclick='openWizardForEdit("${r.recordId}")'>✏️ इडिट/थप</button>
-                    </td>
-                  </tr>
+                      <button type="button" class="btn btn-primary btn-sm" onclick='openWizardForEdit("${r.recordId}")'>${r.isLocked && !isOwnerUser() ? "👁️ हेर्नुहोस्" : "✏️ इडिट/थप"}</button>
+                      ${isOwnerUser() && r.isLocked ? `<button type="button" class="btn btn-outline btn-sm" onclick='toggleFileLock("${r.recordId}", false)'>🔓 अनलक</button>` : ""}
+                      ${isOwnerUser() ? `<button type="button" class="btn btn-danger btn-sm" onclick='deleteSavedRecord("${r.recordId}")'>🗑️</button>` : ""}
+                    </td>                  </tr>
                 `;
       }).join("")}
             </tbody>
@@ -3624,6 +3934,230 @@ let cachedRecords = [];
         </div>
       `;
     }
+
+    function togglePasswordVisibility() {
+      const inp = document.getElementById("loginPassword");
+      inp.type = (inp.type === "password") ? "text" : "password";
+    }
+
+    // ================= STEP 9: थप्नुपर्ने कागजात र अन्य टिपोट =================
+    function addMissingDocInWizard() {
+      if (!record.missingDocs) record.missingDocs = [];
+      const nameEl = document.getElementById("missingDocNameInput");
+      const remEl = document.getElementById("missingDocRemarkInput");
+      const name = toNepaliDigits(nameEl.value.trim());
+      const remark = toNepaliDigits(remEl.value.trim());
+      if (!name) { showToast("कागजातको नाम भर्नुहोस्।"); return; }
+
+      record.missingDocs.push({
+        id: "MD-" + Date.now(),
+        name,
+        remark,
+        received: false,
+        receivedBy: "",
+        receivedAt: ""
+      });
+      nameEl.value = "";
+      remEl.value = "";
+      nameEl.focus();
+      renderMissingDocsWizard();
+      autoSaveSilently();
+    }
+
+    function toggleMissingDocWizard(idx, checked) {
+      const doc = record.missingDocs[idx];
+      if (!doc) return;
+      doc.received = checked;
+      const userEmail = CloudSync?.getCurrentUser()?.email || "कर्मचारी";
+      doc.receivedBy = checked ? userEmail : "";
+      doc.receivedAt = checked ? new Date().toLocaleDateString() : "";
+      renderMissingDocsWizard();
+      autoSaveSilently();
+    }
+
+    function deleteMissingDocWizard(idx) {
+      record.missingDocs.splice(idx, 1);
+      renderMissingDocsWizard();
+      autoSaveSilently();
+    }
+
+    function renderMissingDocsWizard() {
+      if (!record.missingDocs) record.missingDocs = [];
+      const cont = document.getElementById("missingDocsWizardList");
+      if (!cont) return;
+      if (record.missingDocs.length === 0) {
+        cont.innerHTML = `<div style="color:var(--muted); font-size:13px;">थप्नुपर्ने कागजात सूची खाली छ।</div>`;
+        return;
+      }
+      cont.innerHTML = record.missingDocs.map((d, i) => `
+        <div class="missing-doc-row">
+          <label class="check-label" style="flex:1;">
+            <input type="checkbox" ${d.received ? "checked" : ""} onchange="toggleMissingDocWizard(${i}, this.checked)" />
+            <span><strong>${escapeHtml(d.name)}</strong> ${d.remark ? `(${escapeHtml(d.remark)})` : ""}</span>
+          </label>
+          <div style="display:flex; align-items:center; gap:8px;">
+            ${d.received
+              ? `<span class="status-pill st-darta-aadesh">✓ प्राप्त भएको (${escapeHtml(d.receivedBy || "कर्मचारी")})</span>`
+              : `<span class="status-pill st-suchana">⏳ बाँकी</span>`}
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteMissingDocWizard(${i})">🗑️</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addOtherNoteInWizard() {
+      if (!record.otherNotes) record.otherNotes = [];
+      const inp = document.getElementById("otherNoteWizardInput");
+      const text = toNepaliDigits(inp.value.trim());
+      if (!text) { showToast("टिपोट लेख्नुहोस्।"); return; }
+      record.otherNotes.push({
+        id: "NT-" + Date.now(),
+        text,
+        addedBy: CloudSync?.getCurrentUser()?.email || "कर्मचारी",
+        addedAt: new Date().toLocaleString()
+      });
+      inp.value = "";
+      renderOtherNotesWizard();
+      autoSaveSilently();
+    }
+
+    function deleteOtherNoteWizard(idx) {
+      record.otherNotes.splice(idx, 1);
+      renderOtherNotesWizard();
+      autoSaveSilently();
+    }
+
+    function renderOtherNotesWizard() {
+      if (!record.otherNotes) record.otherNotes = [];
+      const cont = document.getElementById("otherNotesWizardList");
+      if (!cont) return;
+      if (record.otherNotes.length === 0) {
+        cont.innerHTML = `<div style="color:var(--muted); font-size:13px;">कुनै अन्य टिपोट छैन।</div>`;
+        return;
+      }
+      cont.innerHTML = record.otherNotes.map((n, i) => `
+        <div class="missing-doc-row">
+          <div style="flex:1;"><strong>${toNepaliDigits(i + 1)}.</strong> ${escapeHtml(n.text)}</div>
+          <button type="button" class="btn btn-danger btn-sm" onclick="deleteOtherNoteWizard(${i})">🗑️</button>
+        </div>
+      `).join("");
+    }
+
+    // ================= FILE TIPOT MODAL (DASHBOARD CLICK) =================
+    let currentTipotRecId = "";
+
+    function openFileTipotModal(recId) {
+      const r = getAllRecords().find(x => x.recordId === recId);
+      if (!r) return;
+      currentTipotRecId = recId;
+
+      const appNames = (r.applicants || []).map(a => a.name).filter(Boolean).join(", ") || "निवेदक नखुलेको";
+      const st = getRecordStatus(r);
+
+      document.getElementById("tipotApplicantName").textContent = appNames;
+      document.getElementById("tipotUniqueId").textContent = r.uniqueId || "-";
+
+      const stPill = document.getElementById("tipotStatusPill");
+      stPill.textContent = st.label;
+      stPill.className = `status-pill ${st.cls}`;
+
+      document.getElementById("btnTipotSelect").onclick = () => { closeFileTipotModal(); selectFileForWork(recId); };
+      document.getElementById("btnTipotEdit").onclick = () => { closeFileTipotModal(); openWizardForEdit(recId); };
+
+      renderTipotModalLists(r);
+      document.getElementById("fileTipotModal").classList.add("open");
+
+      document.getElementById("tipotAuditInfo").textContent =
+        `अन्तिम अपडेटः ${r.updatedBy || "लोकल"} | समयः ${r.updatedAt || "-"} ${r.isLocked ? " | 🔒 फाइल लक छ" : ""}`;
+    }
+
+    function closeFileTipotModal() {
+      document.getElementById("fileTipotModal").classList.remove("open");
+    }
+
+    function renderTipotModalLists(r) {
+      const mList = r.missingDocs || [];
+      const mCont = document.getElementById("tipotMissingDocsList");
+      mCont.innerHTML = mList.length
+        ? mList.map((d, i) => `
+            <div class="missing-doc-row">
+              <label class="check-label" style="flex:1;">
+                <input type="checkbox" ${d.received ? "checked" : ""} onchange="toggleTipotMissingDoc(${i}, this.checked)" />
+                <span><strong>${escapeHtml(d.name)}</strong> ${d.remark ? `— <span style="color:var(--muted);">${escapeHtml(d.remark)}</span>` : ""}</span>
+              </label>
+              <span>
+                ${d.received
+                  ? `<span class="status-pill st-darta-aadesh">✓ प्राप्त भएको (${escapeHtml(d.receivedBy || "कर्मचारी")})</span>`
+                  : `<span class="status-pill st-suchana">⏳ प्राप्त हुन बाँकी</span>`}
+              </span>
+            </div>
+          `).join("")
+        : `<div style="color:var(--muted); font-size:13px;">थप्नुपर्ने कागजात तोकिएको छैन।</div>`;
+
+      const nList = r.otherNotes || [];
+      const nCont = document.getElementById("tipotOtherNotesList");
+      nCont.innerHTML = nList.length
+        ? nList.map((n, i) => `
+            <div class="missing-doc-row" style="background:#fff;">
+              <div style="flex:1;">
+                <strong>${toNepaliDigits(i + 1)}.</strong> ${escapeHtml(n.text)}
+                <div style="font-size:11px; color:var(--muted);">— ${escapeHtml(n.addedBy || "")} (${escapeHtml(n.addedAt || "")})</div>
+              </div>
+            </div>
+          `).join("")
+        : `<div style="color:var(--muted); font-size:13px;">कुनै अन्य टिपोट छैन।</div>`;
+    }
+
+    function saveTipotRecordUpdate(rec) {
+      const idx = cachedRecords.findIndex(x => x.recordId === rec.recordId);
+      if (idx >= 0) cachedRecords[idx] = rec;
+      if (record && record.recordId === rec.recordId) {
+        record = JSON.parse(JSON.stringify(rec));
+      }
+      setAllRecords(cachedRecords);
+      CloudSync.saveRecord(rec).catch(() => {});
+      renderTipotModalLists(rec);
+    }
+
+    function toggleTipotMissingDoc(docIdx, checked) {
+      const rec = getAllRecords().find(x => x.recordId === currentTipotRecId);
+      if (!rec || !rec.missingDocs || !rec.missingDocs[docIdx]) return;
+      rec.missingDocs[docIdx].received = checked;
+      rec.missingDocs[docIdx].receivedBy = checked ? (CloudSync?.getCurrentUser()?.email || "कर्मचारी") : "";
+      rec.missingDocs[docIdx].receivedAt = checked ? new Date().toLocaleDateString() : "";
+      saveTipotRecordUpdate(rec);
+      showToast(checked ? "कागजात 'प्राप्त भएको' भनी सेभ गरियो।" : "स्थिति अपडेट गरियो।");
+    }
+
+    function addMissingDocFromTipot() {
+      const rec = getAllRecords().find(x => x.recordId === currentTipotRecId);
+      if (!rec) return;
+      if (!rec.missingDocs) rec.missingDocs = [];
+      const name = toNepaliDigits(document.getElementById("tipotNewDocName").value.trim());
+      const remark = toNepaliDigits(document.getElementById("tipotNewDocRem").value.trim());
+      if (!name) return;
+      rec.missingDocs.push({ id: "MD-" + Date.now(), name, remark, received: false, receivedBy: "", receivedAt: "" });
+      document.getElementById("tipotNewDocName").value = "";
+      document.getElementById("tipotNewDocRem").value = "";
+      saveTipotRecordUpdate(rec);
+    }
+
+    function addOtherNoteFromTipot() {
+      const rec = getAllRecords().find(x => x.recordId === currentTipotRecId);
+      if (!rec) return;
+      if (!rec.otherNotes) rec.otherNotes = [];
+      const text = toNepaliDigits(document.getElementById("tipotNewNoteText").value.trim());
+      if (!text) return;
+      rec.otherNotes.push({
+        id: "NT-" + Date.now(),
+        text,
+        addedBy: CloudSync?.getCurrentUser()?.email || "कर्मचारी",
+        addedAt: new Date().toLocaleString()
+      });
+      document.getElementById("tipotNewNoteText").value = "";
+      saveTipotRecordUpdate(rec);
+    }
+
 
     function updateActiveFileBanner() {
       const banner = document.getElementById("activeFileBanner");
@@ -3672,10 +4206,27 @@ let cachedRecords = [];
       openWizardModal();
     }
 
-    function openWizardForEdit(recId) {
+function openWizardForEdit(recId) {
+      const found = getAllRecords().find(r => r.recordId === recId);
+      if (found && found.isLocked && !isOwnerUser()) {
+        alert(`🔒 यो फाइल (${found.uniqueId}) तिरोको लागि पत्र प्रिन्ट भइसकेकाले लक गरिएको छ।\n\nयसमा परिवर्तन गर्न Owner लगइन (वा Owner बाट अनलक) आवश्यक छ।`);
+        return;
+      }
       selectFileForWork(recId);
       goToStep(1);
       openWizardModal();
+    }
+
+    async function toggleFileLock(recId, lockState) {
+      if (!isOwnerUser()) { alert("यो सुविधा केवल Owner को लागि मात्र हो।"); return; }
+      const target = cachedRecords.find(r => r.recordId === recId);
+      if (!target) return;
+      target.isLocked = lockState;
+      setAllRecords(cachedRecords);
+      await CloudSync.saveRecord(target);
+      renderDashboard();
+      updateActiveFileBanner();
+      showToast(lockState ? "🔒 फाइल लक गरियो।" : "🔓 फाइल अनलक गरियो।");
     }
 
     function openWizardForCurrent() {

@@ -343,7 +343,7 @@
         <div id="bodharthaContainer"></div>
       </div>
 
-      <button type="button" class="btn btn-print" onclick="window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
+      <button type="button" class="btn btn-print" onclick="markTiroPrintedAndLock(); window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
       <button type="button" class="btn btn-word" onclick="exportToWord()">⬇️ Word (.doc) डाउनलोड गर्नुहोस्</button>
     </div>
 
@@ -908,9 +908,30 @@
       convertDomDigitsToNepali(pane);
     }
 
+    function markTiroPrintedAndLock() {
+      if (!currentRecord) return;
+      currentRecord.tiroPrinted = true;
+      currentRecord.isLocked = true;
+      if (currentRecord.uniqueId) {
+        try {
+          const list = getMainRecords();
+          const idx = list.findIndex(r => r.recordId === currentRecord.recordId);
+          if (idx >= 0) {
+            list[idx].tiroPrinted = true;
+            list[idx].isLocked = true;
+            localStorage.setItem(MAIN_RECORDS_KEY, JSON.stringify(list));
+          }
+        } catch {}
+      }
+      try {
+        window.parent.postMessage({ type: "UPDATE_TIRO_PRINTED", recordId: currentRecord.recordId }, "*");
+      } catch {}
+    }
+
     // ================= WORD EXPORT (SEPARATE PAGES) =================
     function exportToWord() {
       renderAllLetters();
+      markTiroPrintedAndLock();
       const paneClone = document.getElementById("previewPane").cloneNode(true);
       convertDomDigitsToNepali(paneClone);
 
