@@ -275,7 +275,7 @@
         <div id="bodharthaContainer"></div>
       </div>
 
-      <button type="button" class="btn btn-print" onclick="window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
+      <button type="button" class="btn btn-print" onclick="notifyDocActivity('napi_patra'); window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
       <button type="button" class="btn btn-word" onclick="exportToWord()">⬇️ Word (.doc) डाउनलोड गर्नुहोस्</button>
     </div>
 
@@ -638,8 +638,13 @@
 
       convertDomDigitsToNepali(document.getElementById("print-preview"));
     }
+    function notifyDocActivity(docKey) {
+      if (!currentRecord) return;
+      try { window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey }, "*"); } catch {}
+    }
 
     function exportToWord() {
+      notifyDocActivity('napi_patra'); window.print();
       ensureLetterhead();
       const clone = document.getElementById("print-preview").cloneNode(true);
       convertDomDigitsToNepali(clone);

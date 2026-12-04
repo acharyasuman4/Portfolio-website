@@ -65,11 +65,19 @@
           <span>📊 मासिक तथा वार्षिक प्रतिवेदन</span>
           <div style="display:flex; gap:8px;">
             <button type="button" class="btn btn-primary btn-sm" onclick="printReportModalArea()">🖨️ प्रिन्ट गर्नुहोस्</button>
+            <button type="button" class="btn btn-success btn-sm" onclick="exportReportToExcel()">⬇️ Excel (.xls)</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="closeReportsModal()">✕ बन्द</button>
           </div>
         </div>
 
         <div class="sub-panel no-print" style="display:flex; gap:12px; flex-wrap:wrap; align-items:end;">
+        <div class="form-group" style="min-width:165px;">
+         <label>विवरण स्तर</label>
+         <select id="repDetailMode" onchange="renderReportsView()">
+           <option value="summary">संक्षिप्त (Summary)</option>
+           <option value="full">पूर्ण (सबै विवरण सहित)</option>
+         </select>
+       </div>
           <div class="form-group" style="min-width:170px;">
             <label>प्रतिवेदन प्रकार</label>
             <select id="repTypeSelect" onchange="renderReportsView()">
@@ -279,6 +287,59 @@
   window.selectReportCat = function (cat) {
     document.getElementById("repCatSelect").value = cat;
     renderReportsView();
+  };
+
+function buildDetailTableHtml(title, list, dateGetter) {
+    return `
+      <h4 style="margin:14px 0 6px 0; color:#1e3a8a;">${esc(title)} (जम्मा ${toNep(list.length)} वटा)</h4>
+      <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
+        <thead>
+          <tr>
+            <th>क्र.सं.</th><th>युनिक आईडी</th><th>निवेदकको नाम</th>
+            <th>स्थायी ठेगाना</th><th>गा.वि.स.</th><th>उक्त कार्यको मिति</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.length ? list.map((r, i) => `
+            <tr>
+              <td>${toNep(i + 1)}</td>
+              <td><strong>${esc(r.uniqueId)}</strong></td>
+              <td>${esc((r.applicants || []).map(a => a.name).join(", ") || "-")}</td>
+              <td>${esc((r.applicants || []).map(a => [a.address, a.permDistrict].filter(Boolean).join(", ")).join(" | ") || "-")}</td>
+              <td>${esc(Array.from(new Set((r.lands || []).map(l => l.sabik).filter(Boolean))).join(", ") || "-")}</td>
+              <td>${esc(dateGetter(r))}</td>
+            </tr>
+          `).join("") : `<tr><td colspan="6" style="text-align:center;">कुनै रेकर्ड छैन।</td></tr>`}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function getRecordsInYearPeriod(records, year, isFy, catKey) {
+    const monthsOrder = isFy ? FY_MONTH_ORDER : BS_MONTHS.map(m => m.num);
+    let out = [];
+    monthsOrder.forEach(mNum => {
+      const yForMonth = (isFy && mNum <= 3) ? (year + 1) : year;
+      out = out.concat(getCategoryRecords(records, yForMonth, mNum, catKey));
+    });
+    return out;
+  }
+
+  // renderReportsView को अन्तिम भागमा detailMode === "full" हुँदा ५ वटै तालिका देखाउने:
+  window.exportReportToExcel = function () {
+    const content = document.getElementById("reportPrintArea").innerHTML;
+    const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8">
+      <style>table{border-collapse:collapse;} th,td{border:1px solid #000; padding:5px;}</style>
+      </head><body>${content}</body></html>`;
+    const blob = new Blob(["\ufeff", html], { type: "application/vnd.ms-excel;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `प्रतिवेदन_${new Date().toISOString().slice(0, 10)}.xls`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
 
   window.openReportsModal = function () {

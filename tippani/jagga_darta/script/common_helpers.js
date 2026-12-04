@@ -129,10 +129,74 @@
 
     return _toNepaliDigits(_joinWithRa(groupStrings) || ".......");
   }
+  function buildLagatPhrase(rec) {
+    const lag = rec?.lagat || {};
+    const panchayat = (lag.panchayat || "").trim();
+    const lagatNo = (lag.lagatNo || "").trim();
+    const ownerName = (lag.ownerName || "").trim();
+    const relation = (lag.relation || "").trim();
+    const landName = (lag.landName || "").trim();
+
+    const makeTail = () => {
+      const pPart = panchayat ? `${panchayat}को ` : "";
+      if (lagatNo && landName) return `${pPart}लगत नं. ${lagatNo} को ${landName}बाट`;
+      if (lagatNo) return `${pPart}लगत नं. ${lagatNo} बाट`;
+      if (landName) return `${pPart}${landName} लगतबाट`;
+      return `${pPart}लगतबाट`;
+    };
+
+    // यदि खरिद गरि लिएको टिक लागेको वा खरिद विवरण भरिएको छ भने
+    const hasPurchaseInfo = lag.isPurchased || lag.buyerName || lag.passOffice || lag.regNo || lag.passDate;
+    if (lag.isPurchased && hasPurchaseInfo) {
+      const parts = ["साविक"];
+      if (ownerName) parts.push(`${ownerName}बाट`);
+      if (lag.buyerRelation) {
+        parts.push(lag.buyerRelation.trim() === "स्वयम्" ? "निवेदक स्वयम्" : `निवेदकका ${lag.buyerRelation.trim()}`);
+      }
+      if (lag.buyerName) parts.push(`${lag.buyerName.trim()}ले`);
+
+      const office = (lag.passOffice || "").trim();
+      const regNo = (lag.regNo || "").trim();
+      const passDate = (lag.passDate || "").trim();
+      if (office || regNo || passDate) {
+        let passSeg = "";
+        if (office) passSeg += `${office}को `;
+        if (regNo) passSeg += `र.नं. ${regNo} `;
+        if (passDate) passSeg += `मिति ${passDate} को`;
+        else if (regNo || office) passSeg = passSeg.trim().replace(/को$/, "") + "को";
+        parts.push(passSeg.trim());
+      }
+
+      if (lag.buyerName || regNo || passDate || office) {
+        const docType = (lag.docType || "राजिनामा").trim();
+        parts.push(`${docType}बाट खरिद गरिलिएको`);
+      }
+
+      parts.push(makeTail());
+      return _toNepaliDigits(parts.join(" "));
+    }
+
+    // सामान्य लगत (खरिद नगरिएको)
+    if (relation && ownerName && lag.ownerType !== "आफैँ") {
+      return _toNepaliDigits(`निवेदकको ${relation} ${ownerName}को साविक ${makeTail()}`);
+    }
+    if (ownerName) {
+      return _toNepaliDigits(`साविक ${ownerName}को ${makeTail()}`);
+    }
+    if (lagatNo && landName) {
+      return _toNepaliDigits(`साविक ${panchayat ? panchayat + "को " : ""}लगत नं. ${lagatNo} को ${landName}बाट`);
+    }
+    if (lagatNo) {
+      return _toNepaliDigits(`साविक ${panchayat ? panchayat + "को " : ""}लगत नं. ${lagatNo} बाट`);
+    }
+    return "साविक लगतबाट";
+  }
 
   global.getFarakSifarisList = getFarakSifarisList;
   global.buildFarakSifarisPhrases = buildFarakSifarisPhrases;
   global.getDocsAndFarakJoined = getDocsAndFarakJoined;
   global.buildNivedakPaxiBibaran = buildNivedakPaxiBibaran;
   global.buildApplicantsGroupPhrase = buildApplicantsGroupPhrase;
+  global.buildLagatPhrase = buildLagatPhrase;
 })(window);
+

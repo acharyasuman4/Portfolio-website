@@ -359,7 +359,7 @@
         <div id="finalKaifiyatSummary" style="margin-top:8px; font-size:12px; color:#475569;"></div>
       </div>
 
-      <button type="button" class="btn btn-print" onclick="window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
+      <button type="button" class="btn btn-print" onclick="notifyDocActivity('jagga_darta_aadesh'); window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
       <button type="button" class="btn btn-word" onclick="exportToWord()">⬇️ Word (.doc) डाउनलोड गर्नुहोस्</button>
     </div>
 
@@ -672,6 +672,10 @@
         loadRecordData(found);
       }
     }
+    function notifyDocActivity(docKey) {
+      if (!currentRecord) return;
+      try { window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey }, "*"); } catch {}
+    }
 
     function reloadActiveRecord() {
       const id = document.getElementById("recordSelect").value || localStorage.getItem(ACTIVE_RECORD_KEY);
@@ -814,6 +818,7 @@
     }
 
     function exportToWord() {
+      notifyDocActivity('jagga_darta_aadesh'); window.print();
       ensureLetterhead();
       const clone = document.getElementById("print-preview").cloneNode(true);
       convertDomDigitsToNepali(clone);

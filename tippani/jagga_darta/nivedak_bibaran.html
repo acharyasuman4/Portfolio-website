@@ -876,12 +876,7 @@ const joinedApplicants = buildApplicantsGroupPhrase(appsToUse);
       const lagatNo = document.getElementById("lagatNoInput").value.trim();
       const lagatName = document.getElementById("lagatNameInput").value.trim();
 
-      let lagatPhrase = "साविक लगतबाट";
-      if (lagatNo && lagatName) {
-        lagatPhrase = `साविक लगत नं. ${lagatNo} को ${lagatName}बाट`;
-      } else if (lagatNo) {
-        lagatPhrase = `साविक लगत नं. ${lagatNo} बाट`;
-      }
+const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(rec) : "साविक लगतबाट";
 
       const sifLocal = document.getElementById("sifLocalInput").value.trim() || ".......";
       const sifWard = document.getElementById("sifWardInput").value.trim() || "...";

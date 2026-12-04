@@ -933,6 +933,7 @@
         <button class="btn btn-sm btn-outline"
           style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"
           onclick="openSavedFilesModal()">📂 सेभ भएका फाइलहरू (<span id="savedCount">०</span>)</button>
+          <button class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)" onclick="NepaliDateTool.openModal()">📅 पात्रो / मिति</button>
         <button class="btn btn-sm btn-outline" id="btnCloudStatus"
           style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
           onclick="openCloudLoginModal()">🔐 अनलाइन लगइन</button>
@@ -997,12 +998,22 @@
           <button class="btn btn-success" onclick="createNewFileAndOpenWizard()">➕ नयाँ फाइल (विवरण ईन्ट्री)</button>
         </div>
       </div>
+    <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+     <button type="button" class="btn btn-primary" id="btnTabSarjaminSch" onclick="switchDashSubTab('schedule')">🗓️ सर्जमिन कार्यतालिका</button>
+     <button type="button" class="btn btn-outline" id="btnTabAllFiles" onclick="switchDashSubTab('all_files')">📁 कुल दर्ता फाइल र स्थिती</button>
+   </div>
 
+   <div id="sarjaminSchedulePanel" class="card" style="padding:14px 16px; margin-bottom:14px;">
+     <div class="section-title" style="margin-bottom:10px;">
+       <span>🗓️ सर्जमिन कार्यतालिका</span>
+     </div>
+     <div id="sarjaminScheduleContainer"></div>
+   </div>
       <!-- Dashboard Stage Cards -->
       <div class="dash-grid" id="dashboardCards"></div>
 
       <!-- Search / Filtered Files Table -->
-      <div class="card" style="padding:14px 16px;">
+      <div class="card" id="allFilesCard" style="padding:14px 16px;">
         <div class="section-title" style="margin-bottom:10px;">
           <span id="dashTableTitle">📁 दर्ता भएका फाइलहरूको स्थिती</span>
           <span style="font-size:12px; color:var(--muted);" id="dashTableCount"></span>
@@ -1181,53 +1192,89 @@
             <div id="applicantsListContainer"></div>
           </section>
 
-          <!-- STEP 3: लगतको विवरण -->
-          <section id="step-3" class="step-panel hidden">
-            <div class="section-title">
-              <span>३. लगतको विवरण</span>
+<!-- STEP 3: लगतको विवरण -->
+        <section id="step-3" class="step-panel hidden">
+          <div class="section-title">
+            <span>३. लगतको विवरण</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="lagatPanchayat">लगत रहेको पञ्चायत</label>
+              <input type="text" id="lagatPanchayat" placeholder="साविक पञ्चायतको नाम" />
             </div>
 
+            <div class="form-group">
+              <label for="lagatNo">लगत नं.</label>
+              <input type="text" id="lagatNo" placeholder="लगत नं." />
+            </div>
+
+            <div class="form-group" style="justify-content:end;">
+              <label class="check-label" style="padding:8px 10px; background:#eff6ff; border:1px solid #93c5fd; border-radius:6px;">
+                <input type="checkbox" id="lagatIsPurchased" onchange="toggleLagatPurchased()" />
+                <span><strong>खरिद गरि लिएको ?</strong></span>
+              </label>
+            </div>
+
+            <div class="form-group full-width">
+              <label>जग्गाधनीको नाम छान्नुहोस्ः</label>
+              <div class="radio-group">
+                <label class="radio-label">
+                  <input type="radio" name="lagatOwnerType" value="अरू" checked onchange="toggleLagatOwnerType()" /> अरू
+                </label>
+                <label class="radio-label">
+                  <input type="radio" name="lagatOwnerType" value="आफैँ" onchange="toggleLagatOwnerType()" /> आफैँ (निवेदकको नाम)
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group" id="lagatRelationGroup">
+              <label for="lagatRelation">नाता</label>
+              <input type="text" id="lagatRelation" placeholder="जस्तैः बाबु, बाजे, पति..." />
+            </div>
+
+            <div class="form-group">
+              <label for="lagatOwnerName">जग्गाधनीको नाम</label>
+              <input type="text" id="lagatOwnerName" placeholder="लगतमा उल्लेखित जग्गाधनीको नाम" />
+            </div>
+
+            <div class="form-group">
+              <label for="lagatLandName">जग्गाको नाम</label>
+              <input type="text" id="lagatLandName" placeholder="जग्गाको नाम (खेत/बारी/ठाउँ)" />
+            </div>
+          </div>
+
+          <!-- लगत खरिद गरिलिएको भएमा देखिने प्यानल -->
+          <div id="lagatPurchasedPanel" class="sub-panel hidden" style="background:#fffbeb; border-color:#fcd34d;">
+            <div class="sub-panel-title">लगत खरिद गरिलिएको भएमाः</div>
             <div class="form-grid">
               <div class="form-group">
-                <label for="lagatPanchayat">लगत रहेको पञ्चायत</label>
-                <input type="text" id="lagatPanchayat" placeholder="साविक पञ्चायतको नाम" />
+                <label for="lagatBuyerName">लगत खरिद गर्नेको नाम</label>
+                <input type="text" id="lagatBuyerName" placeholder="खरिद गर्नेको नाम" />
               </div>
-
               <div class="form-group">
-                <label for="lagatNo">लगत नं.</label>
-                <input type="text" id="lagatNo" placeholder="लगत नं." />
+                <label for="lagatPassOffice">लिखत पारित गर्ने कार्यालयको नाम</label>
+                <input type="text" id="lagatPassOffice" placeholder="मालपोत / रजिष्ट्रेशन कार्यालय" />
               </div>
-
-              <div class="form-group full-width">
-                <label>जग्गाधनीको नाम छान्नुहोस्ः</label>
-                <div class="radio-group">
-                  <label class="radio-label">
-                    <input type="radio" name="lagatOwnerType" value="अरू" checked onchange="toggleLagatOwnerType()" />
-                    अरू
-                  </label>
-                  <label class="radio-label">
-                    <input type="radio" name="lagatOwnerType" value="आफैँ" onchange="toggleLagatOwnerType()" /> आफैँ
-                    (निवेदकको नाम)
-                  </label>
-                </div>
-              </div>
-
-              <div class="form-group" id="lagatRelationGroup">
-                <label for="lagatRelation">नाता</label>
-                <input type="text" id="lagatRelation" placeholder="जस्तैः बाबु, बाजे, पति..." />
-              </div>
-
               <div class="form-group">
-                <label for="lagatOwnerName">जग्गाधनीको नाम</label>
-                <input type="text" id="lagatOwnerName" placeholder="लगतमा उल्लेखित जग्गाधनीको नाम" />
+                <label for="lagatRegNo">र.नं.</label>
+                <input type="text" id="lagatRegNo" placeholder="रजिष्ट्रेशन नं." />
               </div>
-
               <div class="form-group">
-                <label for="lagatLandName">जग्गाको नाम</label>
-                <input type="text" id="lagatLandName" placeholder="जग्गाको नाम (खेत/बारी/ठाउँ)" />
+                <label for="lagatPassDate">मिति</label>
+                <input type="text" id="lagatPassDate" class="nepali-date" maxlength="10" placeholder="२०४५।०२।१०" oninput="handleDateInput(this)" />
+              </div>
+              <div class="form-group">
+                <label for="lagatDocType">लिखतको प्रकार</label>
+                <input type="text" id="lagatDocType" value="राजिनामा" placeholder="राजिनामा" />
+              </div>
+              <div class="form-group">
+                <label for="lagatBuyerRelation">निवेदकसँगको नाता</label>
+                <input type="text" id="lagatBuyerRelation" placeholder="जस्तैः बाबु / बाजे / स्वयम्" />
               </div>
             </div>
-          </section>
+          </div>
+        </section>
 
           <!-- STEP 4: सिफारिस -->
           <section id="step-4" class="step-panel hidden">
@@ -1764,6 +1811,11 @@
             थप्नुहोस्</button>
         </div>
       </div>
+      <!-- कार्य प्रगति तथा कर्मचारी विवरण (कसले के प्रिन्ट/तयार गर्‍यो) -->
+      <div class="sub-panel" style="background:#f8fafc;">
+        <div class="sub-panel-title">📌 काम र कर्मचारी विवरण</div>
+        <div id="tipotActivityGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:6px 12px; font-size:12.5px;"></div>
+      </div>
 
       <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:12px;">
         <div style="display:flex; gap:8px;">
@@ -1843,6 +1895,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="script/cloud_sync.js"></script>
   <script src="script/reports.js"></script>
+  <script src="script/sarjamin_schedule.js"></script>
+  <script src="script/nepali_date_tool.js"></script>
 
   <script>
 
@@ -1939,14 +1993,22 @@
         missingDocs: [],
         otherNotes: [],
         applicants: [],
-        lagat: {
+lagat: {
           panchayat: "",
           lagatNo: "",
+          isPurchased: false,
           ownerType: "अरू",
           relation: "",
           ownerName: "",
-          landName: ""
+          landName: "",
+          buyerName: "",
+          passOffice: "",
+          regNo: "",
+          passDate: "",
+          docType: "राजिनामा",
+          buyerRelation: ""
         },
+
         suchanaDate: "",
         sarjaminDate: "",
         sarjaminPratibedanDate: "",
@@ -2025,6 +2087,16 @@
         el.value = formatted;
       }
     }
+
+    let activeDashSubTab = "schedule";
+ function switchDashSubTab(tab) {
+   activeDashSubTab = tab;
+   document.getElementById("sarjaminSchedulePanel").classList.toggle("hidden", tab !== "schedule");
+   document.getElementById("allFilesCard").classList.toggle("hidden", tab !== "all_files");
+   document.getElementById("btnTabSarjaminSch").className = tab === "schedule" ? "btn btn-primary" : "btn btn-outline";
+   document.getElementById("btnTabAllFiles").className = tab === "all_files" ? "btn btn-primary" : "btn btn-outline";
+   if (tab === "schedule" && typeof SarjaminSchedule !== "undefined") SarjaminSchedule.render();
+ }
 
     // Fiscal Year Calculation (Shrawan = 04 to Ashadh = 03)
     // Example: 2083.01.01 -> 8283, 2083.12.20 -> 8384, 2082.12.20 -> 8283
@@ -2236,6 +2308,17 @@
       //       autoSaveSilently();
       //     }
       //   }
+      if (type === "UPDATE_SARJAMIN_CHITHI_EMPS") {
+         record.sarjaminChithiEmployees = event.data.employees || [];
+         record.sarjaminChithiCreated = true;
+       }
+       if (type === "UPDATE_DOC_ACTIVITY") {
+         if (!record.docActivity) record.docActivity = {};
+         const email = CloudSync?.getCurrentUser()?.email || "कर्मचारी";
+         const empName = (typeof SarjaminSchedule !== "undefined") ? SarjaminSchedule.getEmployeeNameByEmail(email) : email;
+         const todayBs = (typeof NepaliDateTool !== "undefined" && NepaliDateTool.getTodayBS()) ? NepaliDateTool.getTodayBS().formatted : new Date().toLocaleDateString();
+         record.docActivity[event.data.docKey] = { by: empName, email, date: todayBs };
+       }
     }
 
     // ================= CLOUD LOGIN & SYNC UI =================
@@ -2703,19 +2786,26 @@
     }
 
     // ================= STEP 3: लगतको विवरण =================
+function toggleLagatPurchased() {
+      const isPurchased = document.getElementById("lagatIsPurchased").checked;
+      record.lagat.isPurchased = isPurchased;
+      document.getElementById("lagatPurchasedPanel").classList.toggle("hidden", !isPurchased);
+      const ownerType = document.querySelector('input[name="lagatOwnerType"]:checked')?.value || "अरू";
+      document.getElementById("lagatRelationGroup").classList.toggle("hidden", isPurchased || ownerType === "आफैँ");
+    }
+
     function toggleLagatOwnerType() {
       const val = document.querySelector('input[name="lagatOwnerType"]:checked').value;
       record.lagat.ownerType = val;
+      const isPurchased = document.getElementById("lagatIsPurchased").checked;
       const relGroup = document.getElementById("lagatRelationGroup");
-      const ownerInput = document.getElementById("lagatOwnerName");
       if (val === "आफैँ") {
         relGroup.classList.add("hidden");
         fillLagatOwnerFromApplicants();
       } else {
-        relGroup.classList.remove("hidden");
+        relGroup.classList.toggle("hidden", isPurchased);
       }
     }
-
     function fillLagatOwnerFromApplicants() {
       const names = record.applicants.map(a => a.name).filter(Boolean).join(", ");
       const typedName = document.getElementById("appName").value.trim();
@@ -3080,15 +3170,21 @@
         addOrUpdateApplicant(true);
       }
 
-      // Step 3
+// Step 3
       record.lagat.panchayat = document.getElementById("lagatPanchayat").value.trim();
       record.lagat.lagatNo = document.getElementById("lagatNo").value.trim();
+      record.lagat.isPurchased = document.getElementById("lagatIsPurchased").checked;
       const lOwnerEl = document.querySelector('input[name="lagatOwnerType"]:checked');
       record.lagat.ownerType = lOwnerEl ? lOwnerEl.value : "अरू";
       record.lagat.relation = document.getElementById("lagatRelation").value.trim();
       record.lagat.ownerName = document.getElementById("lagatOwnerName").value.trim();
       record.lagat.landName = document.getElementById("lagatLandName").value.trim();
-
+      record.lagat.buyerName = document.getElementById("lagatBuyerName").value.trim();
+      record.lagat.passOffice = document.getElementById("lagatPassOffice").value.trim();
+      record.lagat.regNo = document.getElementById("lagatRegNo").value.trim();
+      record.lagat.passDate = document.getElementById("lagatPassDate").value.trim();
+      record.lagat.docType = document.getElementById("lagatDocType").value.trim() || "राजिनामा";
+      record.lagat.buyerRelation = document.getElementById("lagatBuyerRelation").value.trim();
       // Step 4
       record.sifaris.hak = {
         local: document.getElementById("sifHakLocal").value.trim(),
@@ -3242,15 +3338,22 @@
       document.getElementById("btnCancelApplicantEdit").classList.add("hidden");
       renderApplicantsList();
 
-      // Step 3
+// Step 3
       document.getElementById("lagatPanchayat").value = record.lagat.panchayat || "";
       document.getElementById("lagatNo").value = record.lagat.lagatNo || "";
+      document.getElementById("lagatIsPurchased").checked = !!record.lagat.isPurchased;
       document.querySelectorAll('input[name="lagatOwnerType"]').forEach(r => r.checked = (r.value === record.lagat.ownerType));
       document.getElementById("lagatRelation").value = record.lagat.relation || "";
       document.getElementById("lagatOwnerName").value = record.lagat.ownerName || "";
       document.getElementById("lagatLandName").value = record.lagat.landName || "";
+      document.getElementById("lagatBuyerName").value = record.lagat.buyerName || "";
+      document.getElementById("lagatPassOffice").value = record.lagat.passOffice || "";
+      document.getElementById("lagatRegNo").value = record.lagat.regNo || "";
+      document.getElementById("lagatPassDate").value = record.lagat.passDate || "";
+      document.getElementById("lagatDocType").value = record.lagat.docType || "राजिनामा";
+      document.getElementById("lagatBuyerRelation").value = record.lagat.buyerRelation || "";
       toggleLagatOwnerType();
-
+      toggleLagatPurchased();
       // Step 4
       document.getElementById("sifHakLocal").value = record.sifaris.hak.local || "";
       document.getElementById("sifHakWard").value = record.sifaris.hak.ward || "";
@@ -3829,6 +3932,7 @@
       }
 
       renderDashboardTable(all);
+      if (typeof SarjaminSchedule !== "undefined") SarjaminSchedule.render();
     }
 
     function filterByStage(stageKey) {
@@ -4076,6 +4180,33 @@
     }
 
     function renderTipotModalLists(r) {
+      const docLabels = [
+        { key: "suchana_aadesh", label: "सुचनाको आदेश" },
+        { key: "suchana", label: "सूचना" },
+        { key: "suchana_chithi", label: "सुचनाको चिठी" },
+        { key: "sarjamin_aadesh", label: "सर्जमिनको आदेश" },
+        { key: "sarjamin_chithi", label: "सर्जमिनको चिठी" },
+        { key: "samiti_nirnaya", label: "समितीमा राख्ने निर्णय" },
+        { key: "darta_aadesh", label: "जग्गा दर्ता हुने आदेश" },
+        { key: "tiro_patra", label: "तिरोको लागि पत्र" },
+        { key: "napi_patra", label: "नापीलाई पत्र" }
+      ];
+      const act = r.docActivity || {};
+      const actGrid = document.getElementById("tipotActivityGrid");
+      if (actGrid) {
+        actGrid.innerHTML = docLabels.map(d => {
+          const info = act[d.key];
+          return `
+            <div style="background:#fff; border:1px solid var(--border); padding:5px 8px; border-radius:5px;">
+              <strong>${d.label}:</strong>
+              ${info
+                ? `<span style="color:var(--success); font-weight:600;">✓ ${escapeHtml(info.by)}</span> <span style="color:var(--muted); font-size:11px;">(${escapeHtml(info.date || "")})</span>`
+                : `<span style="color:#94a3b8;">बाँकी</span>`}
+            </div>
+          `;
+        }).join("");
+      }
+      
       const mList = r.missingDocs || [];
       const mCont = document.getElementById("tipotMissingDocsList");
       mCont.innerHTML = mList.length
