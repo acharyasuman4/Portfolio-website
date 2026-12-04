@@ -1278,14 +1278,14 @@ const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(
 
       convertDomDigitsToNepali(document.getElementById("print-preview"));
     }
-
     function notifyDocActivity(docKey) {
-            notifyDocActivity('sarjamin_chithi'); window.print();
-
       if (!currentRecord) return;
       try { window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey }, "*"); } catch {}
     }
+
     function exportToWord() {
+                  notifyDocActivity('sarjamin_chithi'); window.print();
+
       ensureLetterhead();
       const clone = document.getElementById("print-preview").cloneNode(true);
       convertDomDigitsToNepali(clone);
