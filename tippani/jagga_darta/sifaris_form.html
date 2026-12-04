@@ -376,11 +376,10 @@
         document.getElementById("reg_no").value = rec.darta?.startNo || "";
         document.getElementById("date").value = rec.darta?.startDate || "";
 
-        if (rec.darta?.subjectDetail) {
+if (rec.darta?.subjectDetail && rec.darta.subjectDetail.trim()) {
             document.getElementById("subject_opt").value = "custom";
-            const base = isNamsari ? "छुट जग्गा दर्ता नामसारी गरी ज.ध. प्रमाणपुर्जा पाउँ ।" : "छुट जग्गा दर्ता गरी ज.ध. प्रमाणपुर्जा पाउँ ।";
-            document.getElementById("subject_custom").value = `${base} (${rec.darta.subjectDetail})`;
-        } else {
+            document.getElementById("subject_custom").value = rec.darta.subjectDetail.trim();
+                } else {
             document.getElementById("subject_opt").value = isNamsari
                 ? "छुट जग्गा दर्ता नामसारी गरी ज.ध. प्रमाणपुर्जा पाउँ ।"
                 : "छुट जग्गा दर्ता गरी ज.ध. प्रमाणपुर्जा पाउँ ।";

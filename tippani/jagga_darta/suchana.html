@@ -428,7 +428,7 @@
         <input type="text" id="tableTitleInput" value="फिल्डबुकमा भएको व्यहोरा" oninput="renderPreview()" />
       </div>
 
-      <button type="button" class="btn btn-print" onclick="window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
+      <button type="button" class="btn btn-print" onclick="notifyDocActivity('suchana'); window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
       <button type="button" class="btn btn-word" onclick="exportToWord()">⬇️ Word (.doc) डाउनलोड गर्नुहोस्</button>
     </div>
 
@@ -464,6 +464,7 @@
   <script src="reuse/letterhead.js"></script>
   <script src="/tippani/common/letterhead.js" onerror="this.onerror=null; this.src='/reuse/letterhead.js';"></script>
   <script src="script/common_helpers.js"></script>
+  <script src="script/nepali_date_tool.js"></script>
 
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
@@ -749,10 +750,7 @@
 
       const lagatNo = (rec.lagat?.lagatNo || "").trim();
       const lagatName = (rec.lagat?.landName || "").trim();
-      let lagatPhrase = "साविक लगतबाट";
-      if (lagatNo && lagatName) lagatPhrase = `साविक लगत नं. ${lagatNo} को ${lagatName}बाट`;
-      else if (lagatNo) lagatPhrase = `साविक लगत नं. ${lagatNo} बाट`;
-
+const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(rec) : "साविक लगतबाट";
       const sifLocal = (rec.sifaris?.hak?.local || ".......").trim();
       const sifWard = (rec.sifaris?.hak?.ward || "...").trim();
       const sifChNo = (rec.sifaris?.hak?.chNo || "...").trim();
@@ -868,6 +866,7 @@
       document.getElementById("popupDateInput").value = cur;
       document.getElementById("datePopupModal").classList.add("open");
       setTimeout(() => document.getElementById("popupDateInput").focus(), 60);
+      
     }
 
     function closeDatePopup() {
@@ -950,9 +949,15 @@
 
       convertDomDigitsToNepali(document.getElementById("print-preview"));
     }
+    function notifyDocActivity(docKey) {
+      if (!currentRecord) return;
+      try { window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey }, "*"); } catch {}
+    }
 
     // ================= WORD DOWNLOAD (.doc) =================
     function exportToWord() {
+            notifyDocActivity('suchana'); window.print();
+
       // Letterhead लाई Word-friendly Table मा बदल्ने (मुख्य preview नबिगारी clone गरेर)
       const clone = document.getElementById("print-preview").cloneNode(true);
       const flexHeader = clone.querySelector(".common-office-header");

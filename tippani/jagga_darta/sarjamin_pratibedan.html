@@ -292,7 +292,7 @@
         <textarea id="bodyInput" rows="10" oninput="renderPreview()"></textarea>
       </div>
 
-      <button type="button" class="btn btn-print" onclick="window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
+      <button type="button" class="btn btn-print" onclick="notifyDocActivity('sarjamin_pratibedan'); window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
       <button type="button" class="btn btn-word" onclick="exportToWord()">⬇️ Word (.doc) डाउनलोड गर्नुहोस्</button>
     </div>
 
@@ -574,9 +574,7 @@ const joinedApplicants = buildApplicantsGroupPhrase(apps);
       const landSuffix = (rec.lands?.length > 1) ? "का जग्गाहरू" : "को जग्गा";
       const lagatNo = (rec.lagat?.lagatNo || "").trim();
       const lagatName = (rec.lagat?.landName || "").trim();
-      let lagatPhrase = "साविक लगतबाट";
-      if (lagatNo && lagatName) lagatPhrase = `साविक लगत नं. ${lagatNo} को ${lagatName}बाट`;
-      else if (lagatNo) lagatPhrase = `साविक लगत नं. ${lagatNo} बाट`;
+const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(rec) : "साविक लगतबाट";
 
       const sif = rec.sifaris?.hak || {};
       const isNamsari = (rec.darta?.type === "दर्ता नामसारी");
@@ -711,8 +709,14 @@ function renderPreview() {
 
       convertDomDigitsToNepali(document.getElementById("print-preview"));
     }
+    function notifyDocActivity(docKey) {
+      if (!currentRecord) return;
+      try { window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey }, "*"); } catch {}
+    }
 
     function exportToWord() {
+            notifyDocActivity('sarjamin_pratibedan'); window.print();
+
       const clone = document.getElementById("print-preview").cloneNode(true);
       convertDomDigitsToNepali(clone);
 

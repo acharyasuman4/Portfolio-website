@@ -483,9 +483,7 @@
       const landSuffix = (rec?.lands?.length > 1) ? "का जग्गाहरू" : "को जग्गा";
       const lagatNo = (rec?.lagat?.lagatNo || "").trim();
       const lagatName = (rec?.lagat?.landName || "").trim();
-      let lagatPhrase = "साविक लगतबाट";
-      if (lagatNo && lagatName) lagatPhrase = `साविक लगत नं. ${lagatNo} को ${lagatName}बाट`;
-      else if (lagatNo) lagatPhrase = `साविक लगत नं. ${lagatNo} बाट`;
+const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(rec) : "साविक लगतबाट";
 
       const sif = rec?.sifaris?.hak || {};
       const isNamsari = (rec?.darta?.type === "दर्ता नामसारी");

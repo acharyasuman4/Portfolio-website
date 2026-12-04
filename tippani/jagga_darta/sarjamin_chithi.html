@@ -483,7 +483,7 @@
         <div id="bodharthaSummary" style="font-size:12.5px; color:#475569; margin-top:6px;"></div>
       </div>
 
-      <button type="button" class="btn btn-print" onclick="window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
+      <button type="button" class="btn btn-print" onclick="notifyDocActivity('sarjamin_chithi'); window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
       <button type="button" class="btn btn-word" onclick="exportToWord()">⬇️ Word (.doc) डाउनलोड गर्नुहोस्</button>
     </div>
 
@@ -551,6 +551,7 @@
 
   <script src="reuse/letterhead.js"></script>
   <script src="script/common_helpers.js"></script>
+  <script src="script/nepali_date_tool.js"></script>
 
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
@@ -1078,9 +1079,7 @@
       const landSuffix = (rec?.lands?.length > 1) ? "का जग्गाहरू" : "को जग्गा";
       const lagatNo = (rec?.lagat?.lagatNo || "").trim();
       const lagatName = (rec?.lagat?.landName || "").trim();
-      let lagatPhrase = "साविक लगतबाट";
-      if (lagatNo && lagatName) lagatPhrase = `साविक लगत नं. ${lagatNo} को ${lagatName}बाट`;
-      else if (lagatNo) lagatPhrase = `साविक लगत नं. ${lagatNo} बाट`;
+const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(rec) : "साविक लगतबाट";
 
       const sif = rec?.sifaris?.hak || {};
       const isNamsari = (rec?.darta?.type === "दर्ता नामसारी");
@@ -1191,6 +1190,9 @@
       document.getElementById("popupDateInput").value = document.getElementById("dateInput").value.trim();
       document.getElementById("datePopupModal").classList.add("open");
       setTimeout(() => document.getElementById("popupDateInput").focus(), 60);
+      const cur = document.getElementById("dateInput").value.trim();
+    const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getTodayBS() : null;
+    document.getElementById("popupDateInput").value = cur || (todayBs ? todayBs.formatted : "");
     }
 
     function closeDatePopup() {
@@ -1277,6 +1279,12 @@
       convertDomDigitsToNepali(document.getElementById("print-preview"));
     }
 
+    function notifyDocActivity(docKey) {
+            notifyDocActivity('sarjamin_chithi'); window.print();
+
+      if (!currentRecord) return;
+      try { window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey }, "*"); } catch {}
+    }
     function exportToWord() {
       ensureLetterhead();
       const clone = document.getElementById("print-preview").cloneNode(true);
@@ -1371,6 +1379,16 @@
           if (el.setSelectionRange && s !== null && end !== null) el.setSelectionRange(s, end);
         }
       });
+      const tickedEmps = employees.filter(e => e.checked);
+      if (currentRecord && tickedEmps.length > 0) {
+        try {
+          window.parent.postMessage({
+            type: "UPDATE_SARJAMIN_CHITHI_EMPS",
+            recordId: currentRecord.recordId,
+            employees: tickedEmps
+          }, "*");
+        } catch {}
+      }
 
       document.getElementById("empOfficeInput").value = getDefaultOfficeFullName();
       renderEmployeesList();

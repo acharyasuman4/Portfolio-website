@@ -343,7 +343,7 @@
         <div id="bodharthaContainer"></div>
       </div>
 
-      <button type="button" class="btn btn-print" onclick="markTiroPrintedAndLock(); window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
+      <button type="button" class="btn btn-print"onclick="markTiroPrintedAndLock(); notifyDocActivity('tiro_patra'); window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
       <button type="button" class="btn btn-word" onclick="exportToWord()">⬇️ Word (.doc) डाउनलोड गर्नुहोस्</button>
     </div>
 
@@ -369,6 +369,8 @@
   </div>
 
   <script src="reuse/letterhead.js"></script>
+    <script src="script/nepali_date_tool.js"></script>
+
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
     const ACTIVE_RECORD_KEY = "bhumi_active_record_id";
@@ -770,6 +772,9 @@
       document.getElementById("popupDateInput").value = document.getElementById("dateInput").value.trim();
       document.getElementById("datePopupModal").classList.add("open");
       setTimeout(() => document.getElementById("popupDateInput").focus(), 60);
+      const cur = document.getElementById("dateInput").value.trim();
+    const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getTodayBS() : null;
+    document.getElementById("popupDateInput").value = cur || (todayBs ? todayBs.formatted : "");
     }
 
     function closeDatePopup() {
@@ -927,9 +932,15 @@
         window.parent.postMessage({ type: "UPDATE_TIRO_PRINTED", recordId: currentRecord.recordId }, "*");
       } catch {}
     }
+    function notifyDocActivity(docKey) {
+      if (!currentRecord) return;
+      try { window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey }, "*"); } catch {}
+    }
 
     // ================= WORD EXPORT (SEPARATE PAGES) =================
     function exportToWord() {
+            notifyDocActivity('tiro_patra'); window.print();
+
       renderAllLetters();
       markTiroPrintedAndLock();
       const paneClone = document.getElementById("previewPane").cloneNode(true);

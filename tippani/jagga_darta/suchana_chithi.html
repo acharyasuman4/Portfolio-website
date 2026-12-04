@@ -276,7 +276,7 @@
         <div id="selectedOfficeSummary" style="font-size:12.5px; color:#475569; margin-top:6px;"></div>
       </div>
 
-      <button type="button" class="btn btn-print" onclick="window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
+      <button type="button" class="btn btn-print" onclick="notifyDocActivity('suchana_chithi'); window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
       <button type="button" class="btn btn-word" onclick="exportToWord()">⬇️ Word (.doc) डाउनलोड गर्नुहोस्</button>
     </div>
 
@@ -342,6 +342,8 @@
   </div>
 
   <script src="reuse/letterhead.js"></script>
+    <script src="script/nepali_date_tool.js"></script>
+
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
     const ACTIVE_RECORD_KEY = "bhumi_active_record_id";
@@ -751,6 +753,9 @@ function buildChithiApplicantsPhrase(apps, defaultDist) {
       document.getElementById("popupDateInput").value = document.getElementById("dateInput").value.trim();
       document.getElementById("datePopupModal").classList.add("open");
       setTimeout(() => document.getElementById("popupDateInput").focus(), 60);
+      const cur = document.getElementById("dateInput").value.trim();
+    const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getTodayBS() : null;
+    document.getElementById("popupDateInput").value = cur || (todayBs ? todayBs.formatted : "");
     }
 
     function closeDatePopup() {
@@ -835,8 +840,13 @@ function buildChithiApplicantsPhrase(apps, defaultDist) {
 
       convertDomDigitsToNepali(document.getElementById("print-preview"));
     }
-
+function notifyDocActivity(docKey) {
+      if (!currentRecord) return;
+      try { window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey }, "*"); } catch {}
+    }
     function exportToWord() {
+            notifyDocActivity('suchana_chithi'); window.print();
+
       ensureLetterhead();
       const clone = document.getElementById("print-preview").cloneNode(true);
       convertDomDigitsToNepali(clone);
