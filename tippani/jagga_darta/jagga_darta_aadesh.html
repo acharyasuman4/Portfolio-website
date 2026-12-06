@@ -373,6 +373,8 @@
   </div>
 
   <script src="reuse/letterhead.js"></script>
+    <script src="script/common_helpers.js"></script>
+
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
     const ACTIVE_RECORD_KEY = "bhumi_active_record_id";
@@ -540,19 +542,23 @@
     }
 
     // ================= BUILD ORDER & TAPASIL =================
-    function buildOrderBody(rec) {
-      const apps = rec?.applicants || [];
-      const appNames = joinWithRa(apps.map(a => a.name)) || ".......";
-      const isMultiple = apps.length > 1;
-      const appPoss = isMultiple ? "निवेदकहरूको" : "निवेदकको";
-      const appWord = isMultiple ? "निवेदकहरू" : "निवेदक";
+function buildOrderBody(rec) {
+    const hc = (typeof getHakChhodneSummary === "function") ? getHakChhodneSummary(rec) : { hasAny: false };
+    const apps = rec?.applicants || [];
+    const appNames = joinWithRa(apps.map(a => a.name)) || ".......";
+    const isMultiple = apps.length > 1;
+    const appPoss = isMultiple ? "निवेदकहरूको" : "निवेदकको";
 
-      return toNepaliDigits(
-        `यसमा भूमि प्रशासन अधिकृत समेतको राय र जग्गा दर्ता समितिको सिफारिसलाई ध्यानमा राखी ${appPoss} माग दावी बमोजिम निम्नलिखित जग्गा ${appWord} ${appNames}को नाममा मालपोत ऐन २०३४ को दफा ७(२), ८(१) अनुसार दर्ता हुने ठहर्छ । सो ठहर्नाले तपशिल बमोजिम गर्नू ।`
-      );
-    }
+    const hcInsert = hc.hasAny ? `, ${hc.phrase} ` : "";
+    const targetOwnerPhrase = hc.hasApplicantRelinquished
+      ? `निवेदकमध्येका ${hc.remainingNamesText}को नाममा`
+      : `${isMultiple ? "निवेदकहरू" : "निवेदक"} ${appNames}को नाममा`;
 
-    function buildTapasilPoints(rec) {
+    return toNepaliDigits(
+      `यसमा भूमि प्रशासन अधिकृत समेतको राय${hcInsert} र जग्गा दर्ता समितिको सिफारिसलाई ध्यानमा राखी ${appPoss} माग दावी बमोजिम निम्नलिखित जग्गा ${targetOwnerPhrase} मालपोत ऐन २०३४ को दफा ७(२), ८(१) अनुसार दर्ता हुने ठहर्छ । सो ठहर्नाले तपशिल बमोजिम गर्नू ।`
+    );
+  }
+      function buildTapasilPoints(rec) {
       const points = [
         "१. नापी भएको सालदेखिको मालपोत असुली गर्ने ।",
         "२. साविक लगतमा जनाउने ।",
@@ -741,8 +747,12 @@
     function getLandOwnerDisplay(l) {
       const mode = document.getElementById("ownerSourceSelect").value;
       if (mode === "fieldbook") return l.fbOwner || "-";
+            if(mode === "applicant"){const hc = (typeof getHakChhodneSummary === "function") ? getHakChhodneSummary(currentRecord) : null;
+      if (hc && hc.remainingNamesText) return hc.remainingNamesText;}
+
       const appNames = joinWithRa((currentRecord?.applicants || []).map(a => a.name));
       return appNames || l.fbOwner || "-";
+
     }
 
     function renderPreview() {

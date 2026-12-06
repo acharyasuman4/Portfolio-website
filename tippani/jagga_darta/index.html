@@ -940,9 +940,7 @@
         <button class="btn btn-sm btn-outline hidden" id="btnManualSync"
           style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
           onclick="manualCloudSync()">🔄 Sync</button>
-        <button class="btn btn-sm btn-outline hidden" id="btnUploadLocal"
-          style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
-          onclick="uploadAllToCloudUI()">☁️ लोकल अपलोड</button>
+<button class="btn btn-sm btn-outline hidden" id="btnUploadLocal" style="background:rgba(245,158,11,0.3);color:#fff;border-color:rgba(253,224,71,0.5)" onclick="openOfflineUploadModal()">☁️ अफलाइन अपलोड (<span id="offlinePendingCount">०</span>)</button>
         <button class="btn btn-sm btn-outline"
           style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"
           onclick="openSettingsModal()">⚙️ सेटिङ</button>
@@ -1190,6 +1188,38 @@
             </div>
 
             <div id="applicantsListContainer"></div>
+            <!-- हक छोड्ने छ? -->
+          <div class="sub-panel" style="margin-top:16px; background:#fffbeb; border-color:#fcd34d;">
+            <div class="sub-panel-title">हक छोड्ने छ? (मञ्जुरीनामा विवरण)</div>
+
+            <div class="form-group" style="margin-bottom:10px;">
+              <label>हक छाड्ने निवेदक छान्नुहोस्ः</label>
+              <div id="hakChhodneApplicantsChecks" class="checkbox-group" style="background:#fff; padding:8px 10px; border:1px solid var(--border); border-radius:6px;">
+                <span style="color:var(--muted); font-size:12.5px;">माथि निवेदक थपेपछि यहाँ छान्न देखिनेछ।</span>
+              </div>
+            </div>
+
+            <div class="form-grid" style="align-items:end;">
+              <div class="form-group">
+                <label for="hcOtherNamesInput">निवेदक बाहेकका अन्य भए (कमा दिएर लेख्नुहोस्)</label>
+                <input type="text" id="hcOtherNamesInput" placeholder="जस्तैः राम श्रेष्ठ, सीता श्रेष्ठ" />
+              </div>
+              <div class="form-group">
+                <label for="hcDartaNoInput">द.नं.</label>
+                <input type="text" id="hcDartaNoInput" placeholder="जस्तैः १२०" />
+              </div>
+              <div class="form-group">
+                <label for="hcDateInput">मिति</label>
+                <input type="text" id="hcDateInput" class="nepali-date" maxlength="10" placeholder="२०८३।०५।१०" oninput="handleDateInput(this)" />
+              </div>
+              <div class="form-group">
+                <button type="button" class="btn btn-primary" id="btnAddHakChhodne" onclick="addOrUpdateHakChhodne()">+ थप्नुहोस्</button>
+                <button type="button" class="btn btn-outline hidden" id="btnCancelHakChhodneEdit" onclick="cancelHakChhodneEdit()">रद्द</button>
+              </div>
+            </div>
+
+            <div id="hakChhodneListContainer"></div>
+          </div>
           </section>
 
 <!-- STEP 3: लगतको विवरण -->
@@ -1839,6 +1869,28 @@
     </div>
   </div>
 
+  <!-- Selective Offline-to-Cloud Upload Modal -->
+  <div class="modal-backdrop" id="offlineUploadModal">
+    <div class="modal-box" style="max-width:840px;">
+      <div class="section-title">
+        <span>☁️ अफलाइन फाइलहरू अनलाइनमा अपलोड गर्नुहोस्</span>
+        <button type="button" class="btn btn-sm btn-outline" onclick="closeOfflineUploadModal()">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
+        अफलाइनमा इन्ट्री गरिएका फाइलहरूमध्ये अनलाइनमा थप्नुपर्ने १ वा सोभन्दा बढी फाइल छान्नुहोस्।
+        युनिक आईडी पहिले नै अनलाइनमा भए सोही फाइलमा अपडेट हुनेछ, नभए नयाँ फाइल बन्नेछ।
+      </p>
+      <div style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <label class="check-label">
+          <input type="checkbox" id="chkSelectAllOffline" checked onchange="toggleAllOfflineUploadChks(this.checked)" />
+          <span>सबै छान्नुहोस्</span>
+        </label>
+        <button type="button" class="btn btn-success btn-sm" onclick="uploadSelectedOfflineFilesUI()">☁️ छानिएका फाइल अपलोड गर्नुहोस्</button>
+      </div>
+      <div id="offlineUploadListContainer"></div>
+    </div>
+  </div>
+
 
   <!-- Cloud Login Modal -->
   <div class="modal-backdrop" id="cloudLoginModal">
@@ -1921,7 +1973,7 @@
 
     const DEFAULT_DOCS = [
       { name: "फिल्डबुक", checked: true, custom: false },
-      { name: "हकभोगको सिफारिस", checked: true, custom: false },
+      { name: "७ नं. फाँटवारी", checked: false, custom: false },
       { name: "१ नं. अनुसुची", checked: false, custom: false },
       { name: "२ नं. अनुसुची", checked: false, custom: false },
       { name: "रैतानी लगत", checked: false, custom: false },
@@ -1993,6 +2045,7 @@
         missingDocs: [],
         otherNotes: [],
         applicants: [],
+        hakChhodne: [],
 lagat: {
           panchayat: "",
           lagatNo: "",
@@ -2098,6 +2151,32 @@ lagat: {
    if (tab === "schedule" && typeof SarjaminSchedule !== "undefined") SarjaminSchedule.render();
  }
 
+ function filterByStage(stageKey) {
+      activeStageFilter = stageKey;
+      activeSearchQuery = "";
+      document.getElementById("searchFileInput").value = "";
+      switchDashSubTab("all_files");
+      renderDashboard();
+    }
+
+    function clearSearchAndShowAll() {
+      activeStageFilter = "all";
+      activeSearchQuery = "";
+      document.getElementById("searchFileInput").value = "";
+      switchDashSubTab("all_files");
+      renderDashboard();
+    }
+
+    function searchFile() {
+      const q = document.getElementById("searchFileInput").value.trim();
+      if (!q) {
+        clearSearchAndShowAll();
+        return;
+      }
+      activeSearchQuery = q;
+      switchDashSubTab("all_files");
+      renderDashboard();
+    }
     // Fiscal Year Calculation (Shrawan = 04 to Ashadh = 03)
     // Example: 2083.01.01 -> 8283, 2083.12.20 -> 8384, 2082.12.20 -> 8283
     function calculateFiscalYear(dateStr) {
@@ -2210,51 +2289,82 @@ lagat: {
       resetFormFromRecord();
       updateSavedCount();
 
-      window.addEventListener("message", function (event) {
+window.addEventListener("message", async function (event) {
         if (!event.data || !event.data.type) return;
         const { type, recordId } = event.data;
-        if (record && record.recordId === recordId) {
-          if (type === "UPDATE_SUCHANA_DATE") record.suchanaDate = event.data.suchanaDate;
-          if (type === "UPDATE_SARJAMIN_DATE") record.sarjaminDate = event.data.sarjaminDate;
-          if (type === "UPDATE_PRATIBEDAN_DATE") record.sarjaminPratibedanDate = event.data.sarjaminPratibedanDate;
-          if (type === "UPDATE_DARTA_AADESH_DATE") record.dartaAadeshDate = event.data.dartaAadeshDate;
-          if (type === "UPDATE_SARJAMIN_VIVARAN") {
-            record.sarjaminVivaran = event.data.sarjaminVivaran;
-            if (!record.sifarisForm) record.sifarisForm = {};
-            if (!record.sifarisForm.q11Manual) record.sifarisForm.q11 = event.data.sarjaminVivaran;
-          }
-          if (type === "UPDATE_FINAL_KAIFIYAT" && Array.isArray(event.data.lands)) {
-            record.lands = event.data.lands;
-          }
-          if (type === "UPDATE_TIRO_PRINTED") {
-            record.tiroPrinted = true;
-            record.isLocked = true;
-          }
-          autoSaveSilently();
-          renderDashboard();
-          updateActiveFileBanner();
+
+        let target = (record && record.recordId === recordId)
+          ? record
+          : cachedRecords.find(r => r.recordId === recordId);
+
+        if (!target) return;
+
+        if (type === "UPDATE_SUCHANA_DATE") target.suchanaDate = event.data.suchanaDate;
+        if (type === "UPDATE_SARJAMIN_DATE") target.sarjaminDate = event.data.sarjaminDate;
+        if (type === "UPDATE_PRATIBEDAN_DATE") target.sarjaminPratibedanDate = event.data.sarjaminPratibedanDate;
+        if (type === "UPDATE_DARTA_AADESH_DATE") target.dartaAadeshDate = event.data.dartaAadeshDate;
+        if (type === "UPDATE_SARJAMIN_VIVARAN") {
+          target.sarjaminVivaran = event.data.sarjaminVivaran;
+          if (!target.sifarisForm) target.sifarisForm = {};
+          if (!target.sifarisForm.q11Manual) target.sifarisForm.q11 = event.data.sarjaminVivaran;
         }
-        
-      });
+        if (type === "UPDATE_FINAL_KAIFIYAT" && Array.isArray(event.data.lands)) {
+          target.lands = event.data.lands;
+        }
+        if (type === "UPDATE_TIRO_PRINTED") {
+          target.tiroPrinted = true;
+          target.isLocked = true;
+        }
+        if (type === "UPDATE_SARJAMIN_CHITHI_EMPS") {
+          target.sarjaminChithiEmployees = event.data.employees || [];
+          target.sarjaminChithiCreated = true;
+        }
+        if (type === "UPDATE_DOC_ACTIVITY") {
+          if (!target.docActivity) target.docActivity = {};
+          const email = CloudSync?.getCurrentUser()?.email || "कर्मचारी";
+          const empName = (typeof SarjaminSchedule !== "undefined")
+            ? SarjaminSchedule.getEmployeeNameByEmail(email)
+            : email;
+          const todayBs = (typeof NepaliDateTool !== "undefined" && NepaliDateTool.getTodayBS())
+            ? NepaliDateTool.getTodayBS().formatted
+            : new Date().toLocaleDateString();
+          target.docActivity[event.data.docKey] = { by: empName, email, date: todayBs };
+        }
+
+        if (record && record.recordId === target.recordId) {
+          record = target;
+        }
+        const idx = cachedRecords.findIndex(r => r.recordId === target.recordId);
+        if (idx >= 0) cachedRecords[idx] = target;
+        setAllRecords(cachedRecords);
+        if (target.uniqueId) {
+          await CloudSync.saveRecord(target).catch(() => {});
+        }
+        renderDashboard();
+        updateActiveFileBanner();
+        autoSaveSilently();
+      });        
       renderDashboard();
 
-      refreshFromIDB().then(() => {
+refreshFromIDB().then(() => {
         CloudSync.init(
           async ({ mode, user }) => {
+            if (mode === "online" && typeof SarjaminSchedule !== "undefined") {
+              await SarjaminSchedule.syncEmployeesFromCloud();
+            }
             updateCloudHeaderUI(mode, user);
             await refreshFromIDB();
-            if (mode === "needs_login") {
-              // पहिलो पटक खोल्दा लगइन गर्न सजिलो पपअप देखाउन चाहेमा:
-              // openCloudLoginModal();
+            if (typeof activeDashSubTab !== "undefined" && activeDashSubTab === "schedule" && typeof SarjaminSchedule !== "undefined") {
+              SarjaminSchedule.render();
             }
           },
           async () => {
-            // अर्को कर्मचारीले सेभ गरेको १ सेकेन्डमै ड्यासबोर्ड स्वतः अपडेट हुने!
+            // अर्को कर्मचारीले सेभ वा सर्जमिन मिति अपडेट गरेको १ सेकेन्डमै ड्यासबोर्ड स्वतः अपडेट हुने
             await refreshFromIDB();
           }
         );
       });
-      // सबै इनपुट र टेक्स्टएरियामा अङ्कलाई स्वतः नेपाली (०-९) बनाउने
+            // सबै इनपुट र टेक्स्टएरियामा अङ्कलाई स्वतः नेपाली (०-९) बनाउने
       document.addEventListener("input", function (e) {
         const el = e.target;
         if (!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;
@@ -2349,11 +2459,6 @@ lagat: {
       }
     }
 
-    async function doCloudLogout() {
-      await CloudSync.logout();
-      closeCloudLoginModal();
-      showToast("लगआउट गरियो।");
-    }
 
     async function manualCloudSync() {
       showToast("🔄 अनलाइनबाट नयाँ फाइलहरू तानिँदैछ...");
@@ -2392,36 +2497,6 @@ lagat: {
       return OWNER_EMAILS.includes(email);
     }
 
-    function updateCloudHeaderUI(mode, user) {
-      const btnStatus = document.getElementById("btnCloudStatus");
-      const btnSync = document.getElementById("btnManualSync");
-      const btnUp = document.getElementById("btnUploadLocal");
-      const btnTrash = document.getElementById("btnOpenTrash");
-      const loginBanner = document.getElementById("loginPromptBanner");
-
-      if (mode === "online" && user) {
-        btnStatus.textContent = `🟢 ${user.email.split("@")[0]}${isOwnerUser() ? " (Owner)" : ""}`;
-        btnSync.classList.remove("hidden");
-        btnUp.classList.remove("hidden");
-        if (loginBanner) loginBanner.classList.add("hidden");
-        if (btnTrash) btnTrash.classList.toggle("hidden", !isOwnerUser());
-      } else if (mode === "needs_login") {
-        btnStatus.textContent = "🔐 अनलाइन लगइन";
-        btnSync.classList.add("hidden");
-        btnUp.classList.add("hidden");
-        if (loginBanner) loginBanner.classList.remove("hidden");
-        if (btnTrash) btnTrash.classList.add("hidden");
-      } else {
-        btnStatus.textContent = "🟡 अफलाइन मोड";
-        btnSync.classList.add("hidden");
-        btnUp.classList.add("hidden");
-        if (loginBanner) loginBanner.classList.remove("hidden");
-        if (btnTrash) btnTrash.classList.add("hidden");
-      }
-
-      // Owner लगइन भएको आधारमा ड्यासबोर्डको डिलेट/अनलक बटन रिफ्रेस गर्ने
-      if (typeof renderDashboard === "function") renderDashboard();
-    }
     function renderModuleTabs() {
       const bar = document.getElementById("moduleTabsBar");
       const homeBtn = `<button class="module-tab" style="background:rgba(16,185,129,0.28); color:#fff;" onclick="location.href='/'">🏠 Home</button>`;
@@ -2779,6 +2854,128 @@ lagat: {
                   </td>
                 </tr>
               `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+      renderHakChhodneApplicantsChecks(); renderHakChhodneList();
+    }
+
+    let editingHakChhodneIdx = -1;
+
+    function renderHakChhodneApplicantsChecks(preselectedNames = []) {
+      const box = document.getElementById("hakChhodneApplicantsChecks");
+      if (!box) return;
+      const apps = record.applicants || [];
+      if (apps.length === 0) {
+        box.innerHTML = `<span style="color:var(--muted); font-size:12.5px;">माथि निवेदक थपेपछि यहाँ छान्न देखिनेछ।</span>`;
+        return;
+      }
+      box.innerHTML = apps.map(a => {
+        const checked = preselectedNames.includes(a.name) ? "checked" : "";
+        return `
+          <label class="check-label">
+            <input type="checkbox" class="hc-app-chk" value="${escapeHtml(a.name)}" ${checked} />
+            <span>${escapeHtml(a.name)}</span>
+          </label>
+        `;
+      }).join("");
+    }
+
+    function addOrUpdateHakChhodne() {
+      if (!record.hakChhodne) record.hakChhodne = [];
+      const selectedApps = Array.from(document.querySelectorAll(".hc-app-chk:checked")).map(c => c.value);
+      const otherNames = toNepaliDigits(document.getElementById("hcOtherNamesInput").value.trim());
+      const dartaNo = toNepaliDigits(document.getElementById("hcDartaNoInput").value.trim());
+      const date = toNepaliDigits(document.getElementById("hcDateInput").value.trim());
+
+      if (selectedApps.length === 0 && !otherNames) {
+        showToast("कृपया हक छाड्ने व्यक्ति छान्नुहोस् वा नाम लेख्नुहोस्।");
+        return;
+      }
+
+      // सुरक्षा: सबै निवेदकले एकैसाथ हक छोड्न नमिल्ने जाँच
+      const totalApps = (record.applicants || []).length;
+      if (totalApps > 0 && selectedApps.length >= totalApps) {
+        alert("सबै निवेदकले हक छोड्न मिल्दैन — कम्तिमा १ जना निवेदक बाँकी रहनुपर्छ!");
+        return;
+      }
+
+      const item = { applicantNames: selectedApps, otherNames, dartaNo, date };
+      if (editingHakChhodneIdx >= 0) {
+        record.hakChhodne[editingHakChhodneIdx] = item;
+        editingHakChhodneIdx = -1;
+        document.getElementById("btnAddHakChhodne").textContent = "+ थप्नुहोस्";
+        document.getElementById("btnCancelHakChhodneEdit").classList.add("hidden");
+      } else {
+        record.hakChhodne.push(item);
+      }
+
+      document.getElementById("hcOtherNamesInput").value = "";
+      document.getElementById("hcDartaNoInput").value = "";
+      document.getElementById("hcDateInput").value = "";
+      renderHakChhodneApplicantsChecks([]);
+      renderHakChhodneList();
+      autoSaveSilently();
+    }
+
+    function editHakChhodne(idx) {
+      const h = (record.hakChhodne || [])[idx];
+      if (!h) return;
+      editingHakChhodneIdx = idx;
+      renderHakChhodneApplicantsChecks(h.applicantNames || []);
+      document.getElementById("hcOtherNamesInput").value = h.otherNames || "";
+      document.getElementById("hcDartaNoInput").value = h.dartaNo || "";
+      document.getElementById("hcDateInput").value = h.date || "";
+      document.getElementById("btnAddHakChhodne").textContent = "💾 अपडेट";
+      document.getElementById("btnCancelHakChhodneEdit").classList.remove("hidden");
+    }
+
+    function cancelHakChhodneEdit() {
+      editingHakChhodneIdx = -1;
+      renderHakChhodneApplicantsChecks([]);
+      document.getElementById("hcOtherNamesInput").value = "";
+      document.getElementById("hcDartaNoInput").value = "";
+      document.getElementById("hcDateInput").value = "";
+      document.getElementById("btnAddHakChhodne").textContent = "+ थप्नुहोस्";
+      document.getElementById("btnCancelHakChhodneEdit").classList.add("hidden");
+    }
+
+    function deleteHakChhodne(idx) {
+      if (editingHakChhodneIdx === idx) cancelHakChhodneEdit();
+      record.hakChhodne.splice(idx, 1);
+      renderHakChhodneList();
+      autoSaveSilently();
+    }
+
+    function renderHakChhodneList() {
+      const list = record.hakChhodne || [];
+      const cont = document.getElementById("hakChhodneListContainer");
+      if (!cont) return;
+      if (list.length === 0) {
+        cont.innerHTML = "";
+        return;
+      }
+      cont.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>क्र.सं.</th><th>हक छाड्ने व्यक्तिहरू</th><th>द.नं.</th><th>मिति</th><th>कार्य</th></tr></thead>
+            <tbody>
+              ${list.map((h, i) => {
+                const names = [...(h.applicantNames || []), h.otherNames].filter(Boolean).join(", ");
+                return `
+                  <tr>
+                    <td>${toNepaliDigits(i + 1)}</td>
+                    <td><strong>${escapeHtml(names)}</strong></td>
+                    <td>${escapeHtml(h.dartaNo || "-")}</td>
+                    <td>${escapeHtml(h.date || "-")}</td>
+                    <td style="white-space:nowrap;">
+                      <button type="button" class="btn btn-outline btn-sm" onclick="editHakChhodne(${i})">✏️</button>
+                      <button type="button" class="btn btn-danger btn-sm" onclick="deleteHakChhodne(${i})">🗑️</button>
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
             </tbody>
           </table>
         </div>
@@ -3337,6 +3534,7 @@ function toggleLagatPurchased() {
       document.getElementById("btnSaveApplicant").textContent = "+ निवेदक थप्नुहोस्";
       document.getElementById("btnCancelApplicantEdit").classList.add("hidden");
       renderApplicantsList();
+      renderHakChhodneApplicantsChecks(); renderHakChhodneList();
 
 // Step 3
       document.getElementById("lagatPanchayat").value = record.lagat.panchayat || "";
@@ -3653,13 +3851,145 @@ function toggleLagatPurchased() {
       saveCurrentRecord(false);
     }
 
-    async function refreshFromIDB() {
+async function refreshFromIDB() {
       cachedRecords = await CloudSync.getAllLocal();
       CloudSync.syncChildTabCache(record, cachedRecords);
       updateSavedCount();
       renderDashboard();
       updateActiveFileBanner();
+      await updateOfflinePendingBadge();
     }
+
+    async function updateOfflinePendingBadge() {
+      const offList = await CloudSync.getOfflineRecords();
+      const countEl = document.getElementById("offlinePendingCount");
+      const btnUp = document.getElementById("btnUploadLocal");
+      if (countEl) countEl.textContent = toNepaliDigits(offList.length);
+      if (btnUp && CloudSync.getCurrentUser()) {
+        btnUp.classList.toggle("hidden", offList.length === 0);
+      }
+    }
+
+    async function doCloudLogout() {
+      await CloudSync.logout();
+      record = createEmptyRecord();
+      resetFormFromRecord();
+      closeCloudLoginModal();
+      closeFileTipotModal();
+      document.getElementById("wizardModal")?.classList.remove("open");
+      document.body.classList.remove("modal-open");
+      await refreshFromIDB();
+      showToast("लगआउट गरियो। अनलाइन फाइलहरू सुरक्षित लुकाइएको छ।");
+    }
+
+    function updateCloudHeaderUI(mode, user) {
+      const btnStatus = document.getElementById("btnCloudStatus");
+      const btnSync = document.getElementById("btnManualSync");
+      const btnUp = document.getElementById("btnUploadLocal");
+      const btnTrash = document.getElementById("btnOpenTrash");
+      const loginBanner = document.getElementById("loginPromptBanner");
+
+      if (mode === "online" && user) {
+        btnStatus.textContent = `🟢 ${user.email.split("@")[0]}${isOwnerUser() ? " (Owner)" : ""}`;
+        btnSync.classList.remove("hidden");
+        if (loginBanner) loginBanner.classList.add("hidden");
+        if (btnTrash) btnTrash.classList.toggle("hidden", !isOwnerUser());
+        updateOfflinePendingBadge();
+      } else if (mode === "needs_login") {
+        btnStatus.textContent = "🔐 अनलाइन लगइन";
+        btnSync.classList.add("hidden");
+        btnUp.classList.add("hidden");
+        if (loginBanner) loginBanner.classList.remove("hidden");
+        if (btnTrash) btnTrash.classList.add("hidden");
+      } else {
+        btnStatus.textContent = "🟡 अफलाइन मोड";
+        btnSync.classList.add("hidden");
+        btnUp.classList.add("hidden");
+        if (loginBanner) loginBanner.classList.remove("hidden");
+        if (btnTrash) btnTrash.classList.add("hidden");
+      }
+
+      if (typeof renderDashboard === "function") renderDashboard();
+    }
+
+    async function openOfflineUploadModal() {
+      if (!CloudSync.getCurrentUser()) {
+        alert("अफलाइन फाइल अनलाइनमा पठाउन पहिले लगइन गर्नुहोस्।");
+        return;
+      }
+      const offList = await CloudSync.getOfflineRecords();
+      const cloudUids = new Set(cachedRecords.map(r => toEnglishDigits(r.uniqueId || "").trim()));
+      const cont = document.getElementById("offlineUploadListContainer");
+
+      if (offList.length === 0) {
+        cont.innerHTML = `<p style="color:var(--muted);">कुनै अफलाइन फाइल बाँकी छैन।</p>`;
+      } else {
+        cont.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th width="40">छान्नुहोस्</th>
+                  <th>Unique ID</th>
+                  <th>निवेदक</th>
+                  <th>जग्गा (गा.वि.स.)</th>
+                  <th>अनलाइन स्थिती</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${offList.map(r => {
+                  const existsOnline = cloudUids.has(toEnglishDigits(r.uniqueId || "").trim());
+                  const appNames = (r.applicants || []).map(a => a.name).join(", ") || "-";
+                  const vdcs = Array.from(new Set((r.lands || []).map(l => l.sabik).filter(Boolean))).join(", ") || "-";
+                  return `
+                    <tr>
+                      <td align="center"><input type="checkbox" class="off-up-chk" value="${escapeHtml(r.recordId)}" checked /></td>
+                      <td><strong>${escapeHtml(r.uniqueId)}</strong></td>
+                      <td>${escapeHtml(appNames)}</td>
+                      <td>${escapeHtml(vdcs)}</td>
+                      <td>
+                        ${existsOnline
+                          ? `<span class="status-pill st-suchana">🔄 युनिक आईडी मिल्यो — पुरानैमा अपडेट हुने</span>`
+                          : `<span class="status-pill st-darta-aadesh">🆕 नयाँ फाइल — थपिने</span>`}
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      document.getElementById("chkSelectAllOffline").checked = true;
+      document.getElementById("offlineUploadModal").classList.add("open");
+    }
+
+    function closeOfflineUploadModal() {
+      document.getElementById("offlineUploadModal").classList.remove("open");
+    }
+
+    function toggleAllOfflineUploadChks(checked) {
+      document.querySelectorAll(".off-up-chk").forEach(cb => cb.checked = checked);
+    }
+
+    async function uploadSelectedOfflineFilesUI() {
+      const selectedIds = Array.from(document.querySelectorAll(".off-up-chk:checked")).map(cb => cb.value);
+      if (selectedIds.length === 0) {
+        showToast("कम्तिमा एउटा फाइल छान्नुहोस्।");
+        return;
+      }
+      showToast("☁️ छानिएका फाइलहरू अनलाइनमा अपलोड हुँदैछन्...");
+      try {
+        const res = await CloudSync.uploadSelectedOfflineToCloud(selectedIds, uid => toEnglishDigits(uid).trim());
+        closeOfflineUploadModal();
+        await refreshFromIDB();
+        showToast(`✓ ${toNepaliDigits(res.uploaded)} फाइल अपलोड भयो (${toNepaliDigits(res.created)} नयाँ, ${toNepaliDigits(res.updated)} अपडेट)!`);
+      } catch (e) {
+        alert("अपलोड असफल: " + e.message);
+      }
+    }
+
+
 
     function saveCurrentRecord(notify = true) {
       collectCurrentStepData();
@@ -3808,28 +4138,19 @@ function toggleLagatPurchased() {
       showToast("सम्पूर्ण डाटाको बैकअप फाइल डाउनलोड भयो!");
     }
 
-    function importFullBackup(input) {
+function importFullBackup(input) {
       const file = input.files && input.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function (e) {
+      reader.onload = async function (e) {
         try {
           const data = JSON.parse(e.target.result);
           if (!data || !Array.isArray(data.records)) {
             alert("यो मान्य बैकअप फाइल होइन।");
             return;
           }
-          // हालका रेकर्डहरू नगुम्ने गरी Merge गर्ने
-          const current = getAllRecords();
-          const map = new Map(current.map(r => [r.recordId, r]));
-          let added = 0, updated = 0;
-          data.records.forEach(r => {
-            if (!r || !r.recordId) return;
-            if (map.has(r.recordId)) updated++;
-            else added++;
-            map.set(r.recordId, r);
-          });
-          setAllRecords(Array.from(map.values()));
+
+          const importedRecords = data.records.filter(r => r && r.recordId && r.uniqueId);
 
           if (data.globalOfficeSettings) localStorage.setItem("global_office_settings", JSON.stringify(data.globalOfficeSettings));
           if (data.employees) localStorage.setItem("sarjamin_karmachari_list_v1", JSON.stringify(data.employees));
@@ -3839,10 +4160,19 @@ function toggleLagatPurchased() {
           if (data.chiefPad) localStorage.setItem("darta_aadesh_chief_pad_v1", data.chiefPad);
           if (data.chiefName) localStorage.setItem("darta_aadesh_chief_name_v1", data.chiefName);
 
+          // ब्याकअप फाइलहरूलाई offline_records मा सुरक्षित राख्ने
+          // (यदि लगइन भएको छ भने हेडरको "☁️ अफलाइन अपलोड" बाट छानीछानी अनलाइन पठाउन मिल्छ)
+          await CloudSync.putOfflineMany(importedRecords);
+          await refreshFromIDB();
           loadSettings();
-          if (typeof renderDashboard === "function") renderDashboard();
-          showToast(`रिस्टोर सफल! (${added} नयाँ थपियो, ${updated} अपडेट भयो)`);
-        } catch {
+
+          if (CloudSync.getCurrentUser()) {
+            showToast(`✓ ${toNepaliDigits(importedRecords.length)} फाइल रिस्टोर भयो! अनलाइनमा पठाउन माथिको '☁️ अफलाइन अपलोड' थिच्नुहोस्।`);
+          } else {
+            showToast(`✓ ${toNepaliDigits(importedRecords.length)} फाइल अफलाइनमा रिस्टोर गरियो!`);
+          }
+        } catch (err) {
+          console.error(err);
           alert("बैकअप फाइल पढ्न सकिएन।");
         } finally {
           input.value = "";
@@ -3850,7 +4180,6 @@ function toggleLagatPurchased() {
       };
       reader.readAsText(file);
     }
-
 
 
     // ================= DASHBOARD, STATUS & WIZARD MODAL =================

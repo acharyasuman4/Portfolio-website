@@ -198,5 +198,127 @@
   global.buildNivedakPaxiBibaran = buildNivedakPaxiBibaran;
   global.buildApplicantsGroupPhrase = buildApplicantsGroupPhrase;
   global.buildLagatPhrase = buildLagatPhrase;
+
+  // हक छोड्ने (मञ्जुरीनामा) सारांश र वाक्य बनाउने
+// हक छोड्ने (मञ्जुरीनामा) सारांश र वाक्य बनाउने
+  function getHakChhodneSummary(rec) {
+    const list = Array.isArray(rec?.hakChhodne) ? rec.hakChhodne : [];
+    const norm = s => String(s || "").trim().replace(/\s+/g, " ");
+
+    const allApps = rec?.applicants || [];
+    const relinquishedAppSet = new Set();
+    const allRelinquishedNames = [];
+
+    const entries = [];
+    list.forEach(item => {
+      const appNames = (item.applicantNames || []).map(norm).filter(Boolean);
+      appNames.forEach(n => relinquishedAppSet.add(n));
+
+      const otherNames = String(item.otherNames || "")
+        .split(/[,،]/)
+        .map(norm)
+        .filter(Boolean);
+
+      const combinedNames = Array.from(new Set([...appNames, ...otherNames]));
+      combinedNames.forEach(n => {
+        if (!allRelinquishedNames.includes(n)) allRelinquishedNames.push(n);
+      });
+
+      if (combinedNames.length > 0) {
+        entries.push({
+          names: combinedNames,
+          dartaNo: norm(item.dartaNo),
+          date: norm(item.date)
+        });
+      }
+    });
+
+    if (entries.length === 0) {
+      const allAppNames = _toNepaliDigits(_joinWithRa(allApps.map(a => a.name)));
+      return {
+        hasAny: false,
+        phrase: "",
+        consent2GhaText: "",
+        allRelinquishedNamesText: "",
+        hasApplicantRelinquished: false,
+        remainingApplicants: allApps,
+        remainingNamesText: allAppNames
+      };
+    }
+
+    // १. एउटै द.नं. र मिति भए नामहरू जोड्ने
+    const mergedByDartaDate = [];
+    const ddMap = {};
+    entries.forEach(e => {
+      const ddKey = `${e.dartaNo}||${e.date}`;
+      if (!ddMap[ddKey]) {
+        ddMap[ddKey] = { names: [...e.names], dartaNo: e.dartaNo, date: e.date };
+        mergedByDartaDate.push(ddMap[ddKey]);
+      } else {
+        e.names.forEach(n => {
+          if (!ddMap[ddKey].names.includes(n)) ddMap[ddKey].names.push(n);
+        });
+      }
+    });
+
+    // २. एउटै नाम र मितिमा एकभन्दा बढी द.नं. भए द.नं. कमा ले जोड्ने
+    const finalGrouped = [];
+    const nameDateMap = {};
+    mergedByDartaDate.forEach(g => {
+      const ndKey = `${g.names.join("|")}||${g.date}`;
+      if (!nameDateMap[ndKey]) {
+        nameDateMap[ndKey] = { names: g.names, dartaNos: g.dartaNo ? [g.dartaNo] : [], date: g.date };
+        finalGrouped.push(nameDateMap[ndKey]);
+      } else if (g.dartaNo && !nameDateMap[ndKey].dartaNos.includes(g.dartaNo)) {
+        nameDateMap[ndKey].dartaNos.push(g.dartaNo);
+      }
+    });
+
+    // ३. आदेश/राय/सिफारिस बुँदा २२ को लागि वाक्य (द.नं. वा मिति खाली भए नराख्ने)
+    const clauses = finalGrouped.map(g => {
+      const nText = _joinWithRa(g.names);
+      const dNoText = g.dartaNos.join(", ");
+      const dtText = g.date;
+      const metaParts = [];
+      if (dNoText) metaParts.push(`द.नं. ${dNoText}`);
+      if (dtText) metaParts.push(`मिति ${dtText}`);
+      return metaParts.length > 0
+        ? `${nText}ले ${metaParts.join(" ")} मा`
+        : `${nText}ले`;
+    });
+
+    const phrase = _toNepaliDigits(`हकदारमध्येका ${clauses.join(", ")} दिएको मञ्जुरीनामा`);
+
+    // ४. सिफारिस फर्मको २.घ. को लागि विशेष वाक्य
+    const ghaClauses = finalGrouped.map(g => {
+      const nText = _joinWithRa(g.names);
+      const dNoText = g.dartaNos.join(", ");
+      const dtText = g.date;
+      const metaParts = [];
+      if (dNoText) metaParts.push(`द.नं. ${dNoText}`);
+      if (dtText) metaParts.push(`मिति ${dtText}`);
+      return metaParts.length > 0
+        ? `${nText}को ${metaParts.join(" ")} को मञ्जुरीनामा`
+        : `${nText}को मञ्जुरीनामा`;
+    });
+    const consent2GhaText = _toNepaliDigits(`${_joinWithRa(ghaClauses)} मिसिल संलग्न रहेको ।`);
+
+    const remainingApplicants = allApps.filter(a => !relinquishedAppSet.has(norm(a.name)));
+    const hasApplicantRelinquished = relinquishedAppSet.size > 0 && remainingApplicants.length < allApps.length;
+    const remainingNamesText = _toNepaliDigits(
+      _joinWithRa((remainingApplicants.length ? remainingApplicants : allApps).map(a => a.name))
+    );
+
+    return {
+      hasAny: true,
+      phrase,
+      consent2GhaText,
+      allRelinquishedNamesText: _toNepaliDigits(allRelinquishedNames.join(", ")),
+      hasApplicantRelinquished,
+      remainingApplicants,
+      remainingNamesText
+    };
+  }
+  global.getHakChhodneSummary = getHakChhodneSummary;
 })(window);
 

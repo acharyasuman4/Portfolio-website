@@ -292,7 +292,7 @@
         <textarea id="bodyInput" rows="10" oninput="renderPreview()"></textarea>
       </div>
 
-      <button type="button" class="btn btn-print" onclick="notifyDocActivity('sarjamin_pratibedan'); window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
+      <button type="button" class="btn btn-print" onclick="notifyDocActivity('sarjamin_pratibedan'); window.print(); onpratibedanprinted()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
       <button type="button" class="btn btn-word" onclick="exportToWord()">⬇️ Word (.doc) डाउनलोड गर्नुहोस्</button>
     </div>
 
@@ -303,7 +303,7 @@
       </div>
     </div>
   </div>
-
+<script src="script/nepali_date_tool.js"></script>
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
     const ACTIVE_RECORD_KEY = "bhumi_active_record_id";
@@ -713,8 +713,26 @@ function renderPreview() {
       if (!currentRecord) return;
       try { window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey }, "*"); } catch {}
     }
+    function onPratibedanPrinted() {
+      let dt = document.getElementById("reportDateInput").value.trim();
+      if (!dt && typeof NepaliDateTool !== "undefined") {
+        const today = NepaliDateTool.getTodayBS();
+        if (today) {
+          dt = today.formatted;
+          document.getElementById("reportDateInput").value = dt;
+          renderPreview();
+        }
+      }
+      if (dt) saveReportDate(dt);
+      if (currentRecord) {
+        try {
+          window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey: "sarjamin_pratibedan" }, "*");
+        } catch {}
+      }
+    }
 
     function exportToWord() {
+      onPratibedanPrinted();
             notifyDocActivity('sarjamin_pratibedan'); window.print();
 
       const clone = document.getElementById("print-preview").cloneNode(true);

@@ -436,9 +436,14 @@ if (rec?.nibedakBibaran?.customEdited && rec.nibedakBibaran.nivedakPaxiBibaran) 
       const dartaAction = isNamsari ? "दर्ता नामसारी" : "दर्ता";
 
       const docsPart = docsListText ? `, ${docsListText}` : "";
+      const hc = (typeof getHakChhodneSummary === "function") ? getHakChhodneSummary(rec) : { hasAny: false };
+    const hcPart = hc.hasAny ? `, ${hc.phrase}` : "";
+    const targetOwnerPhrase = hc.hasApplicantRelinquished
+      ? `निवेदकमध्येका ${hc.remainingNamesText}को नाममा`
+      : `${appWord} ${appNames}को नाममा`;
 
       return toNepaliDigits(
-        `मिसिल संलग्न ${sifarisDesc}${docsPart}, ३५ दिने हकदावीको सूचना प्रकाशित गर्दा दावी नपरेको, सर्जमिन मुचुल्का लगायतका आधारमा ${landSummary} ${landSuffix} ${appWord} ${appNames}को नाममा ${dartaAction} हुने ठहर्छ ।`
+        `मिसिल संलग्न ${sifarisDesc}${docsPart}, ३५ दिने हकदावीको सूचना प्रकाशित गर्दा दावी नपरेको, सर्जमिन मुचुल्का${hcPart} लगायतका आधारमा ${landSummary} ${landSuffix} ${targetOwnerPhrase} ${dartaAction} हुने ठहर्छ ।`
       );
     }
 

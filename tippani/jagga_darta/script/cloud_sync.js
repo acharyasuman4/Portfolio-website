@@ -10,7 +10,9 @@ const CloudSync = (function () {
   };
 
   const IDB_NAME = "bhumi_jagga_darta_db";
-  const IDB_STORE = "records";
+  const IDB_VERSION = 2;
+  const CLOUD_STORE = "cloud_records";
+  const OFFLINE_STORE = "offline_records";
   const LAST_SYNC_KEY = "bhumi_cloud_last_sync_ms";
   const LEGACY_LS_KEY = "bhumi_land_records_v1";
 
@@ -25,11 +27,35 @@ const CloudSync = (function () {
   function openIDB() {
     if (idb) return Promise.resolve(idb);
     return new Promise((resolve, reject) => {
-      const req = indexedDB.open(IDB_NAME, 1);
+      const req = indexedDB.open(IDB_NAME, IDB_VERSION);
       req.onupgradeneeded = (e) => {
         const database = e.target.result;
-        if (!database.objectStoreNames.contains(IDB_STORE)) {
-          database.createObjectStore(IDB_STORE, { keyPath: "recordId" });
+        const tx = e.target.transaction;
+
+        if (!database.objectStoreNames.contains(CLOUD_STORE)) {
+          database.createObjectStore(CLOUD_STORE, { keyPath: "recordId" });
+        }
+        if (!database.objectStoreNames.contains(OFFLINE_STORE)) {
+          database.createObjectStore(OFFLINE_STORE, { keyPath: "recordId" });
+        }
+
+        // पुरानो v1 'records' स्टोर भए डाटा सुरक्षित माइग्रेट गर्ने
+        if (database.objectStoreNames.contains("records")) {
+          const oldStore = tx.objectStore("records");
+          const getAllReq = oldStore.getAll();
+          getAllReq.onsuccess = () => {
+            const oldList = getAllReq.result || [];
+            const offStore = tx.objectStore(OFFLINE_STORE);
+            const cldStore = tx.objectStore(CLOUD_STORE);
+            oldList.forEach(r => {
+              if (!r || !r.recordId || r._deleted) return;
+              if (!r.updatedBy || r.updatedBy === "offline") {
+                offStore.put(r);
+              } else {
+                cldStore.put(r);
+              }
+            });
+          };
         }
       };
       req.onsuccess = (e) => { idb = e.target.result; resolve(idb); };
@@ -37,11 +63,11 @@ const CloudSync = (function () {
     });
   }
 
-  async function idbGetAll() {
+  async function idbGetFromStore(storeName) {
     const database = await openIDB();
     return new Promise((resolve, reject) => {
-      const tx = database.transaction(IDB_STORE, "readonly");
-      const req = tx.objectStore(IDB_STORE).getAll();
+      const tx = database.transaction(storeName, "readonly");
+      const req = tx.objectStore(storeName).getAll();
       req.onsuccess = () => {
         const list = (req.result || []).filter(r => r && r.uniqueId && !r._deleted);
         list.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
@@ -51,12 +77,12 @@ const CloudSync = (function () {
     });
   }
 
-  async function idbPutMany(records) {
+  async function idbPutManyInStore(storeName, records) {
     if (!records || records.length === 0) return;
     const database = await openIDB();
     return new Promise((resolve, reject) => {
-      const tx = database.transaction(IDB_STORE, "readwrite");
-      const store = tx.objectStore(IDB_STORE);
+      const tx = database.transaction(storeName, "readwrite");
+      const store = tx.objectStore(storeName);
       records.forEach(r => {
         if (r && r.recordId) {
           if (r._deleted) store.delete(r.recordId);
@@ -68,35 +94,68 @@ const CloudSync = (function () {
     });
   }
 
-  async function idbDelete(recordId) {
+  async function idbDeleteFromStore(storeName, recordId) {
     const database = await openIDB();
     return new Promise((resolve, reject) => {
-      const tx = database.transaction(IDB_STORE, "readwrite");
-      tx.objectStore(IDB_STORE).delete(recordId);
+      const tx = database.transaction(storeName, "readwrite");
+      tx.objectStore(storeName).delete(recordId);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
   }
 
-  // Child tabs (सूचना, सर्जमिन, सिफारिस आदि) को लागि सक्रिय फाइल localStorage मा सुरक्षित राख्ने (५MB ननाघ्ने गरी)
+  async function idbClearStore(storeName) {
+    const database = await openIDB();
+    return new Promise((resolve, reject) => {
+      const tx = database.transaction(storeName, "readwrite");
+      tx.objectStore(storeName).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  // हाल लगइन छ भने cloud_records मात्र, नत्र offline_records मात्र दिने
+  async function getActiveRecords() {
+    if (currentUser) {
+      return idbGetFromStore(CLOUD_STORE);
+    }
+    return idbGetFromStore(OFFLINE_STORE);
+  }
+
+  async function getOfflineRecords() {
+    return idbGetFromStore(OFFLINE_STORE);
+  }
+
+  async function putOfflineMany(records) {
+    return idbPutManyInStore(OFFLINE_STORE, records);
+  }
+
+  async function putCloudMany(records) {
+    return idbPutManyInStore(CLOUD_STORE, records);
+  }
+
   function syncChildTabCache(activeRec, allRecords) {
     try {
-      if (activeRec && activeRec.recordId) {
+      if (activeRec && activeRec.recordId && activeRec.uniqueId) {
         localStorage.setItem("bhumi_active_record_id", activeRec.recordId);
+      } else {
+        localStorage.removeItem("bhumi_active_record_id");
       }
-      // यदि कुल आकार ३.५ MB भन्दा कम छ भने पूरा लिस्ट, नत्र पछिल्ला ५० + सक्रिय फाइल मात्र राख्ने
+
       let payload = JSON.stringify(allRecords || []);
       if (payload.length > 3500000) {
         const subset = (allRecords || []).slice(0, 50);
-        if (activeRec && !subset.some(r => r.recordId === activeRec.recordId)) {
+        if (activeRec && activeRec.uniqueId && !subset.some(r => r.recordId === activeRec.recordId)) {
           subset.unshift(activeRec);
         }
         payload = JSON.stringify(subset);
       }
       localStorage.setItem(LEGACY_LS_KEY, payload);
     } catch (e) {
-      if (activeRec) {
+      if (activeRec && activeRec.uniqueId) {
         try { localStorage.setItem(LEGACY_LS_KEY, JSON.stringify([activeRec])); } catch {}
+      } else {
+        try { localStorage.setItem(LEGACY_LS_KEY, "[]"); } catch {}
       }
     }
   }
@@ -124,7 +183,7 @@ const CloudSync = (function () {
           if ((d.updatedAtMs || 0) > maxMs) maxMs = d.updatedAtMs;
         });
         if (changed.length > 0) {
-          await idbPutMany(changed);
+          await idbPutManyInStore(CLOUD_STORE, changed);
           localStorage.setItem(LAST_SYNC_KEY, String(maxMs));
           if (typeof _onRealtimeUpdate === "function") _onRealtimeUpdate(changed);
         }
@@ -147,30 +206,23 @@ const CloudSync = (function () {
       if ((d.updatedAtMs || 0) > maxMs) maxMs = d.updatedAtMs;
     });
     if (fetched.length > 0) {
-      await idbPutMany(fetched);
+      await idbPutManyInStore(CLOUD_STORE, fetched);
       localStorage.setItem(LAST_SYNC_KEY, String(maxMs));
     }
     return fetched.length;
+  }
+
+  async function clearCloudSessionCache() {
+    await idbClearStore(CLOUD_STORE);
+    localStorage.removeItem(LAST_SYNC_KEY);
+    localStorage.removeItem("bhumi_active_record_id");
+    localStorage.setItem(LEGACY_LS_KEY, "[]");
   }
 
   async function init(onReadyCallback, onRealtimeCallback) {
     _onAuthAndSync = onReadyCallback;
     _onRealtimeUpdate = onRealtimeCallback;
     await openIDB();
-
-    // पहिले localStorage मा भएका फाइलहरू IndexedDB मा सुरक्षित सार्ने
-    try {
-      const legacy = JSON.parse(localStorage.getItem(LEGACY_LS_KEY) || "[]");
-      if (Array.isArray(legacy) && legacy.length > 0) {
-        const existing = await idbGetAll();
-        const existingIds = new Set(existing.map(x => x.recordId));
-        const toAdd = legacy.filter(r => r && r.uniqueId && !existingIds.has(r.recordId)).map(r => ({
-          ...r,
-          updatedAtMs: r.updatedAtMs || Date.now()
-        }));
-        if (toAdd.length > 0) await idbPutMany(toAdd);
-      }
-    } catch {}
 
     if (typeof firebase === "undefined") {
       if (_onAuthAndSync) _onAuthAndSync({ mode: "offline", user: null });
@@ -193,6 +245,9 @@ const CloudSync = (function () {
         } catch (err) {
           console.error("Sync error:", err);
         }
+      } else {
+        // लगआउट अवस्थामा अनलाइन फाइलहरू लोकल क्यासबाट पूर्ण रूपमा लुकाउने/हटाउने
+        await clearCloudSessionCache();
       }
       if (_onAuthAndSync) _onAuthAndSync({ mode: user ? "online" : "needs_login", user });
     });
@@ -205,7 +260,9 @@ const CloudSync = (function () {
 
   async function logout() {
     stopRealtimeListener();
+    currentUser = null;
     if (auth) await auth.signOut();
+    await clearCloudSessionCache();
   }
 
   async function saveRecord(rec) {
@@ -215,61 +272,104 @@ const CloudSync = (function () {
     clean.updatedBy = currentUser ? currentUser.email : "offline";
     clean._deleted = false;
 
-    await idbPutMany([clean]);
-
     if (db && currentUser) {
+      await idbPutManyInStore(CLOUD_STORE, [clean]);
       await db.collection("records").doc(clean.recordId).set(clean);
       localStorage.setItem(LAST_SYNC_KEY, String(clean.updatedAtMs));
+    } else {
+      await idbPutManyInStore(OFFLINE_STORE, [clean]);
     }
     return clean;
   }
 
   async function deleteRecord(recId) {
-    await idbDelete(recId);
     if (db && currentUser) {
+      await idbDeleteFromStore(CLOUD_STORE, recId);
       await db.collection("records").doc(recId).set({
         recordId: recId,
         _deleted: true,
         updatedAtMs: Date.now(),
         deletedBy: currentUser.email
       }, { merge: true });
+    } else {
+      await idbDeleteFromStore(OFFLINE_STORE, recId);
     }
   }
 
-  async function uploadAllLocalToCloud(onProgress) {
-    if (!db || !currentUser) throw new Error("पहिले लगइन गर्नुहोस्।");
-    const all = await idbGetAll();
+  // छानिएका अफलाइन फाइलहरू अनलाइनमा अपलोड गर्ने:
+  // यदि Unique ID अनलाइनमा पहिले नै भए सोही recordId मा अपडेट हुने, नभए नयाँ फाइल थपिने
+  async function uploadSelectedOfflineToCloud(selectedIds, normalizeUidFn) {
+    if (!db || !currentUser) throw new Error("पहिले अनलाइन लगइन गर्नुहोस्।");
+    const offlineList = await getOfflineRecords();
+    const cloudList = await idbGetFromStore(CLOUD_STORE);
+
+    const normUid = typeof normalizeUidFn === "function"
+      ? normalizeUidFn
+      : (s => String(s || "").trim());
+
+    const cloudByUid = {};
+    cloudList.forEach(c => {
+      if (c.uniqueId) cloudByUid[normUid(c.uniqueId)] = c;
+    });
+
+    const chosen = offlineList.filter(r => selectedIds.includes(r.recordId));
+    if (chosen.length === 0) return { uploaded: 0, updated: 0, created: 0 };
+
+    let updated = 0, created = 0;
     const chunkSize = 400;
-    for (let i = 0; i < all.length; i += chunkSize) {
+
+    for (let i = 0; i < chosen.length; i += chunkSize) {
       const batch = db.batch();
-      const chunk = all.slice(i, i + chunkSize);
-      chunk.forEach(rec => {
-        const ref = db.collection("records").doc(rec.recordId);
-        const item = {
-          ...rec,
-          updatedAtMs: rec.updatedAtMs || Date.now(),
-          updatedBy: rec.updatedAtBy || currentUser.email,
+      const chunk = chosen.slice(i, i + chunkSize);
+      const uploadedForCloudStore = [];
+
+      chunk.forEach(offRec => {
+        const uidKey = normUid(offRec.uniqueId);
+        const existingCloud = cloudByUid[uidKey];
+        const targetRecordId = existingCloud ? existingCloud.recordId : offRec.recordId;
+
+        if (existingCloud) updated++;
+        else created++;
+
+        const payload = {
+          ...JSON.parse(JSON.stringify(offRec)),
+          recordId: targetRecordId,
+          updatedAtMs: Date.now(),
+          updatedAt: new Date().toLocaleString(),
+          updatedBy: currentUser.email,
           _deleted: false
         };
-        batch.set(ref, item);
+
+        const ref = db.collection("records").doc(targetRecordId);
+        batch.set(ref, payload);
+        uploadedForCloudStore.push(payload);
       });
+
       await batch.commit();
-      if (onProgress) onProgress(Math.min(i + chunkSize, all.length), all.length);
+      await idbPutManyInStore(CLOUD_STORE, uploadedForCloudStore);
     }
+
+    // अपलोड भइसकेका फाइलहरूलाई offline_records बाट हटाउने
+    for (const offRec of chosen) {
+      await idbDeleteFromStore(OFFLINE_STORE, offRec.recordId);
+    }
+
     localStorage.setItem(LAST_SYNC_KEY, String(Date.now()));
-    return all.length;
+    return { uploaded: chosen.length, updated, created };
   }
 
   return {
     init,
     login,
     logout,
-    getAllLocal: idbGetAll,
-    putLocalMany: idbPutMany,
+    getAllLocal: getActiveRecords,
+    getOfflineRecords,
+    putLocalMany: async (recs) => currentUser ? putCloudMany(recs) : putOfflineMany(recs),
+    putOfflineMany,
     saveRecord,
     deleteRecord,
     deltaSyncFromCloud,
-    uploadAllLocalToCloud,
+    uploadSelectedOfflineToCloud,
     syncChildTabCache,
     getCurrentUser: () => currentUser
   };

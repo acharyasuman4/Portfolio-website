@@ -370,6 +370,7 @@
 
   <script src="reuse/letterhead.js"></script>
     <script src="script/nepali_date_tool.js"></script>
+    <script src="script/common_helpers.js"></script>
 
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
@@ -816,6 +817,8 @@
       if (mode === "fieldbook") {
         return l.fbOwner || "-";
       }
+      if(mode === "applicant"){const hc = (typeof getHakChhodneSummary === "function") ? getHakChhodneSummary(currentRecord) : null;
+      if (hc && hc.remainingNamesText) return hc.remainingNamesText;}
       const appNames = joinWithRa((currentRecord?.applicants || []).map(a => a.name));
       return appNames || l.fbOwner || "-";
     }

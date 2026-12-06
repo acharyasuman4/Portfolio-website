@@ -483,7 +483,7 @@
         <div id="bodharthaSummary" style="font-size:12.5px; color:#475569; margin-top:6px;"></div>
       </div>
 
-      <button type="button" class="btn btn-print" onclick="notifyDocActivity('sarjamin_chithi'); window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
+      <button type="button" class="btn btn-print" onclick="assignSarjaminEmployeesToRecord(); notifyDocActivity('sarjamin_chithi'); window.print(), onPrintSarjaminChithi()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
       <button type="button" class="btn btn-word" onclick="exportToWord()">⬇️ Word (.doc) डाउनलोड गर्नुहोस्</button>
     </div>
 
@@ -629,6 +629,7 @@
       document.getElementById("empNameInput").focus();
       renderEmployeesList();
       renderPreview();
+      assignSarjaminEmployeesToRecord();
     }
 
     function editEmployee(idx) {
@@ -664,6 +665,7 @@
       employees[idx].checked = checked;
       saveEmployees(employees);
       renderPreview();
+      assignSarjaminEmployeesToRecord();
     }
 
     function renderEmployeesList() {
@@ -686,6 +688,7 @@
       `).join("");
     }
 
+
     function toggleRecipientMode() {
       const mode = document.querySelector('input[name="recipientMode"]:checked').value;
       document.getElementById("karmachariPane").classList.toggle("hidden", mode !== "karmachari");
@@ -693,6 +696,26 @@
       renderPreview();
     }
 
+    function assignSarjaminEmployeesToRecord() {
+      employees = loadEmployees();
+      renderEmployeesList();
+      if (!currentRecord) return;
+      const mode = document.querySelector('input[name="recipientMode"]:checked')?.value;
+      if (mode !== "karmachari") return;
+      const ticked = employees.filter(e => e.checked);
+      if (ticked.length === 0) return;
+
+      currentRecord.sarjaminChithiEmployees = ticked;
+      currentRecord.sarjaminChithiCreated = true;
+
+      try {
+        window.parent.postMessage({
+          type: "UPDATE_SARJAMIN_CHITHI_EMPS",
+          recordId: currentRecord.recordId,
+          employees: ticked
+        }, "*");
+      } catch {}
+    }
     // Build Recipient HTML:
     // पद + श्री + कर्मचारीको नाम,
     // कार्यालयको नाम (एउटै कार्यालयका एकभन्दा बढी कर्मचारी भए कार्यालयको नाम नदोहोरिने)
@@ -1161,6 +1184,9 @@ const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(
     }
 
     function loadRecordData(rec) {
+      employees = loadEmployees();
+      renderEmployeesList();
+      onPrintSarjaminChithi(); 
       currentRecord = rec;
       const sel = document.getElementById("recordSelect");
       if (sel) sel.value = rec.recordId;
@@ -1278,12 +1304,47 @@ const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(
 
       convertDomDigitsToNepali(document.getElementById("print-preview"));
     }
-    function notifyDocActivity(docKey) {
+function assignSarjaminEmployeesToRecord() {
       if (!currentRecord) return;
-      try { window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey }, "*"); } catch {}
+      const mode = document.querySelector('input[name="recipientMode"]:checked')?.value;
+      if (mode !== "karmachari") return;
+      const ticked = employees.filter(e => e.checked);
+      if (ticked.length === 0) return;
+
+      currentRecord.sarjaminChithiEmployees = ticked.map(e => ({
+        id: e.id || "",
+        name: (e.name || "").trim(),
+        pad: (e.pad || "").trim(),
+        office: (e.office || "").trim(),
+        email: (e.email || "").trim()
+      }));
+      currentRecord.sarjaminChithiCreated = true;
+
+      try {
+        window.parent.postMessage({
+          type: "UPDATE_SARJAMIN_CHITHI_EMPS",
+          recordId: currentRecord.recordId,
+          employees: currentRecord.sarjaminChithiEmployees
+        }, "*");
+      } catch {}
     }
 
+    function notifyDocActivity(docKey) {
+      if (!currentRecord) return;
+      try {
+        window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey }, "*");
+      } catch {}
+    }
+
+    function onPrintSarjaminChithi() {
+      assignSarjaminEmployeesToRecord();
+      notifyDocActivity("sarjamin_chithi");
+      setTimeout(() => window.print(), 80);
+    }
     function exportToWord() {
+      employees = loadEmployees();
+      renderEmployeesList();
+      assignSarjaminEmployeesToRecord();
                   notifyDocActivity('sarjamin_chithi'); window.print();
 
       ensureLetterhead();

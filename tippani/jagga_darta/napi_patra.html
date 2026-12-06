@@ -289,6 +289,7 @@
   </div>
 
   <script src="reuse/letterhead.js"></script>
+  <script src="script/common_helpers.js"></script>
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
     const ACTIVE_RECORD_KEY = "bhumi_active_record_id";
@@ -550,6 +551,8 @@
     function getLandOwnerDisplay(l) {
       const mode = document.getElementById("ownerSourceSelect").value;
       if (mode === "fieldbook") return l.fbOwner || "-";
+      if(mode === "applicant"){const hc = (typeof getHakChhodneSummary === "function") ? getHakChhodneSummary(currentRecord) : null;
+      if (hc && hc.remainingNamesText) return hc.remainingNamesText;}
       const appNames = joinWithRa((currentRecord?.applicants || []).map(a => a.name));
       return appNames || l.fbOwner || "-";
     }
