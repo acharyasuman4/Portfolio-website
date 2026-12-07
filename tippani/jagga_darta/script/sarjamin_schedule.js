@@ -28,6 +28,16 @@
     try { return JSON.parse(localStorage.getItem(EMP_STORAGE_KEY) || "[]"); }
     catch { return []; }
   }
+  function getDefaultEmpOffice() {
+    try {
+      const gs = JSON.parse(localStorage.getItem("global_office_settings") || "null");
+      if (gs && gs.office) {
+        const dist = gs.def_dist || gs.addr || "सिन्धुपाल्चोक";
+        return `${gs.office}, ${dist}`;
+      }
+    } catch {}
+    return "भूमि प्रशासन कार्यालय, सिन्धुपाल्चोक";
+  }
 
   function saveEmployees(list) {
     localStorage.setItem(EMP_STORAGE_KEY, JSON.stringify(list));
@@ -176,14 +186,15 @@
     const startUtc = todayUtc - 7 * 86400000; // आज भन्दा ७ दिन अगाडी
     const totalDays = 30; // जम्मा ३० दिन
 
-    // मिति अनुसार सर्जमिन फाइलहरूको नक्सा बनाउने
+// मिति अनुसार सर्जमिन हुन बाँकी फाइलहरूको मात्र नक्सा बनाउने
     const byDateKey = {};
     allRecords.forEach(r => {
+      if (r.sarjaminPratibedanDate && r.sarjaminPratibedanDate.trim() !== "") return;
       const key = normalizeBsDateKey(r.sarjaminScheduledDate);
       if (!key) return;
       if (!byDateKey[key]) byDateKey[key] = [];
       byDateKey[key].push(r);
-    });
+    });   
 
     const daysArr = [];
     const monthHeaders = [];
@@ -320,28 +331,30 @@
     const selEmpEl = document.getElementById("schEmpFilter");
     const selStatusEl = document.getElementById("schStatusFilter");
     const empFilter = selEmpEl ? selEmpEl.value : "all";
-    const statusFilter = selStatusEl ? selStatusEl.value : "all";
+const statusFilter = selStatusEl ? selStatusEl.value : "active";
 
-    let list = all.filter(r =>
+let list = all.filter(r =>
+      (r.sarjaminDate && r.sarjaminDate.trim() !== "") ||
       r.sarjaminChithiCreated ||
       (Array.isArray(r.sarjaminChithiEmployees) && r.sarjaminChithiEmployees.length > 0) ||
       (r.sarjaminScheduledDate && r.sarjaminScheduledDate.trim() !== "")
     );
-
     if (empFilter === "MINE" && myEmp) {
       list = list.filter(r => isRecordAssignedToMe(r, curEmail, myEmp));
     } else if (empFilter !== "all") {
       list = list.filter(r => (r.sarjaminChithiEmployees || []).some(e => e.name === empFilter));
     }
 
-    if (statusFilter === "pending_date") {
-      list = list.filter(r => !r.sarjaminScheduledDate);
+    if (statusFilter === "active") {
+      // प्रतिवेदन प्रिन्ट (सर्जमिन भई आएको) भएपछि कार्यतालिकाबाट स्वतः हट्ने
+      list = list.filter(r => !r.sarjaminPratibedanDate || r.sarjaminPratibedanDate.trim() === "");
+    } else if (statusFilter === "pending_date") {
+      list = list.filter(r => !r.sarjaminScheduledDate && (!r.sarjaminPratibedanDate || r.sarjaminPratibedanDate.trim() === ""));
     } else if (statusFilter === "scheduled") {
-      list = list.filter(r => r.sarjaminScheduledDate && !r.sarjaminPratibedanDate);
+      list = list.filter(r => r.sarjaminScheduledDate && (!r.sarjaminPratibedanDate || r.sarjaminPratibedanDate.trim() === ""));
     } else if (statusFilter === "done") {
-      list = list.filter(r => !!r.sarjaminPratibedanDate);
+      list = list.filter(r => !!(r.sarjaminPratibedanDate && r.sarjaminPratibedanDate.trim() !== ""));
     }
-
     const calendarSidebarHtml = build30DayCalendarHtml(all, curEmail, myEmp);
 
     cont.innerHTML = `
@@ -360,13 +373,12 @@
               </div>
               <div class="form-group">
                 <label>अवस्था</label>
-                <select id="schStatusFilter" onchange="SarjaminSchedule.render()">
-                  <option value="all" ${statusFilter === "all" ? "selected" : ""}>सबै</option>
+<select id="schStatusFilter" onchange="SarjaminSchedule.render()">
+                  <option value="active" ${statusFilter === "active" ? "selected" : ""}>सबै बाँकी (सक्रिय कार्यतालिका)</option>
                   <option value="pending_date" ${statusFilter === "pending_date" ? "selected" : ""}>मिति तोक्न बाँकी</option>
                   <option value="scheduled" ${statusFilter === "scheduled" ? "selected" : ""}>मिति तोकिएको (सर्जमिन बाँकी)</option>
-                  <option value="done" ${statusFilter === "done" ? "selected" : ""}>सर्जमिन भई आएको</option>
-                </select>
-              </div>
+                  <option value="done" ${statusFilter === "done" ? "selected" : ""}>सम्पन्न भएका (सर्जमिन भई आएको)</option>
+                </select>              </div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               ${ownerCheck ? `<button type="button" class="btn btn-outline btn-sm" onclick="SarjaminSchedule.openEmpLinkModal()">👥 कर्मचारी र आईडी मिलाउनुहोस्</button>` : ""}
@@ -468,8 +480,7 @@
     renderSarjaminScheduleDashboard();
   }
 
-  // Owner-only Employee & Email Link Modal
-  function openEmpLinkModal() {
+function openEmpLinkModal() {
     if (typeof isOwnerUser === "function" && !isOwnerUser()) {
       alert("कर्मचारी र आईडी लिङ्क गर्ने अधिकार केवल Owner सँग मात्र छ।");
       return;
@@ -480,7 +491,7 @@
       modal.className = "modal-backdrop";
       modal.id = "empLinkModal";
       modal.innerHTML = `
-        <div class="modal-box" style="max-width:760px;">
+        <div class="modal-box" style="max-width:860px;">
           <div class="section-title">
             <span>👥 कर्मचारी र लगइन आईडी (Email) लिङ्क (Owner Only)</span>
             <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('empLinkModal').classList.remove('open')">✕</button>
@@ -488,6 +499,7 @@
           <div class="form-grid" style="margin-bottom:10px; align-items:end;">
             <div class="form-group"><label>नाम</label><input type="text" id="elName" placeholder="कर्मचारीको नाम" /></div>
             <div class="form-group"><label>पद</label><input type="text" id="elPad" placeholder="ना.सु./खरिदार" /></div>
+            <div class="form-group"><label>कार्यालयको नाम</label><input type="text" id="elOffice" /></div>
             <div class="form-group"><label>लगइन Email (ID)</label><input type="email" id="elEmail" placeholder="staff@office.com" /></div>
             <div class="form-group"><button type="button" class="btn btn-primary" onclick="SarjaminSchedule.addEmployeeFromModal()">+ थप्नुहोस्</button></div>
           </div>
@@ -496,6 +508,7 @@
       `;
       document.body.appendChild(modal);
     }
+    document.getElementById("elOffice").value = getDefaultEmpOffice();
     renderEmpLinkTable();
     modal.classList.add("open");
   }
@@ -504,15 +517,17 @@
     const list = loadEmployees();
     const wrap = document.getElementById("empLinkTableWrap");
     if (!wrap) return;
+    const defOff = getDefaultEmpOffice();
     wrap.innerHTML = list.length ? `
       <div class="table-wrap">
         <table>
-          <thead><tr><th>नाम</th><th>पद</th><th>लिङ्क गरिएको Email (ID)</th><th>कार्य</th></tr></thead>
+          <thead><tr><th>नाम</th><th>पद</th><th>कार्यालयको नाम</th><th>लिङ्क गरिएको Email (ID)</th><th>कार्य</th></tr></thead>
           <tbody>
             ${list.map((e, i) => `
               <tr>
                 <td><input type="text" value="${esc(e.name)}" onchange="SarjaminSchedule.updateEmp(${i},'name',this.value)" /></td>
                 <td><input type="text" value="${esc(e.pad)}" onchange="SarjaminSchedule.updateEmp(${i},'pad',this.value)" /></td>
+                <td><input type="text" value="${esc(e.office || defOff)}" onchange="SarjaminSchedule.updateEmp(${i},'office',this.value)" /></td>
                 <td><input type="email" value="${esc(e.email || "")}" placeholder="email@office.com" onchange="SarjaminSchedule.updateEmp(${i},'email',this.value)" /></td>
                 <td><button type="button" class="btn btn-danger btn-sm" onclick="SarjaminSchedule.deleteEmp(${i})">🗑️</button></td>
               </tr>
@@ -527,18 +542,20 @@
     if (typeof isOwnerUser === "function" && !isOwnerUser()) return;
     const name = document.getElementById("elName").value.trim();
     const pad = document.getElementById("elPad").value.trim();
+    const office = document.getElementById("elOffice").value.trim() || getDefaultEmpOffice();
     const email = document.getElementById("elEmail").value.trim();
-    if (!name) return;
+    if (!name) { alert("कृपया कर्मचारीको नाम भर्नुहोस्।"); return; }
     const list = loadEmployees();
-    list.push({ id: "E-" + Date.now(), name, pad, office: "भूमि प्रशासन कार्यालय", email, checked: true });
+    list.push({ id: "E-" + Date.now(), name, pad, office, email, checked: true });
     saveEmployees(list);
     document.getElementById("elName").value = "";
     document.getElementById("elPad").value = "";
+    document.getElementById("elOffice").value = getDefaultEmpOffice();
     document.getElementById("elEmail").value = "";
     renderEmpLinkTable();
     renderSarjaminScheduleDashboard();
   }
-
+  
   function updateEmp(i, field, val) {
     if (typeof isOwnerUser === "function" && !isOwnerUser()) return;
     const list = loadEmployees();

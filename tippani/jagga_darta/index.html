@@ -2319,6 +2319,15 @@ window.addEventListener("message", async function (event) {
           target.sarjaminChithiEmployees = event.data.employees || [];
           target.sarjaminChithiCreated = true;
         }
+        if (type === "UPDATE_PRATIBEDAN_DATE") {
+          target.sarjaminPratibedanDate = event.data.sarjaminPratibedanDate;
+          if (event.data.markActivity) {
+            if (!target.docActivity) target.docActivity = {};
+            const email = CloudSync?.getCurrentUser()?.email || "कर्मचारी";
+            const empName = (typeof SarjaminSchedule !== "undefined") ? SarjaminSchedule.getEmployeeNameByEmail(email) : email;
+            target.docActivity["sarjamin_pratibedan"] = { by: empName, email, date: event.data.sarjaminPratibedanDate };
+          }
+        }
         if (type === "UPDATE_DOC_ACTIVITY") {
           if (!target.docActivity) target.docActivity = {};
           const email = CloudSync?.getCurrentUser()?.email || "कर्मचारी";
@@ -2330,6 +2339,9 @@ window.addEventListener("message", async function (event) {
             : new Date().toLocaleDateString();
           target.docActivity[event.data.docKey] = { by: empName, email, date: todayBs };
         }
+                renderDashboard();
+        updateActiveFileBanner();
+
 
         if (record && record.recordId === target.recordId) {
           record = target;
@@ -2340,8 +2352,6 @@ window.addEventListener("message", async function (event) {
         if (target.uniqueId) {
           await CloudSync.saveRecord(target).catch(() => {});
         }
-        renderDashboard();
-        updateActiveFileBanner();
         autoSaveSilently();
       });        
       renderDashboard();

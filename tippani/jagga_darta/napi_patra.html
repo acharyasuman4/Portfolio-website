@@ -275,7 +275,7 @@
         <div id="bodharthaContainer"></div>
       </div>
 
-      <button type="button" class="btn btn-print" onclick="notifyDocActivity('napi_patra'); window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
+      <button type="button" class="btn btn-print" onclick="onPrintNapiPatra()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
       <button type="button" class="btn btn-word" onclick="exportToWord()">⬇️ Word (.doc) डाउनलोड गर्नुहोस्</button>
     </div>
 
@@ -290,6 +290,8 @@
 
   <script src="reuse/letterhead.js"></script>
   <script src="script/common_helpers.js"></script>
+    <script src="script/nepali_date_tool.js"></script>
+
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
     const ACTIVE_RECORD_KEY = "bhumi_active_record_id";
@@ -531,8 +533,15 @@
       const sel = document.getElementById("recordSelect");
       if (sel) sel.value = rec.recordId;
 
-      const dt = toNepaliDigits(rec.napiDate || rec.tiroDate || "");
+const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getTodayBS() : null;
+      const dt = toNepaliDigits(rec.napiDate || rec.tiroDate || (todayBs ? todayBs.formatted : ""));
       document.getElementById("dateInput").value = dt;
+      if (dt) {
+        updateFiscalFromDate(dt);
+      } else if (rec.fiscalYear && rec.fiscalYear.length === 4) {
+        document.getElementById("psInput").value = `०${rec.fiscalYear.slice(0, 2)}।${rec.fiscalYear.slice(2, 4)}`;
+      }
+            document.getElementById("dateInput").value = dt;
       if (dt) {
         updateFiscalFromDate(dt);
       } else if (rec.fiscalYear && rec.fiscalYear.length === 4) {
@@ -641,13 +650,19 @@
 
       convertDomDigitsToNepali(document.getElementById("print-preview"));
     }
-    function notifyDocActivity(docKey) {
+function notifyDocActivity(docKey) {
       if (!currentRecord) return;
       try { window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey }, "*"); } catch {}
     }
 
+    function onPrintNapiPatra() {
+      saveNapiDate(document.getElementById("dateInput").value.trim());
+      notifyDocActivity("napi_patra");
+      setTimeout(() => window.print(), 100);
+    }
+    
     function exportToWord() {
-      notifyDocActivity('napi_patra'); window.print();
+saveNapiDate(document.getElementById("dateInput").value.trim()); notifyDocActivity("napi_patra");
       ensureLetterhead();
       const clone = document.getElementById("print-preview").cloneNode(true);
       convertDomDigitsToNepali(clone);
@@ -760,8 +775,12 @@
       if (found) {
         loadRecordData(found);
       } else {
-        renderPreview();
-      }
+const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getTodayBS() : null;
+        if (todayBs) {
+          document.getElementById("dateInput").value = todayBs.formatted;
+          updateFiscalFromDate(todayBs.formatted);
+        }
+        renderPreview();      }
     };
   </script>
 </body>

@@ -292,7 +292,7 @@
         <textarea id="bodyInput" rows="10" oninput="renderPreview()"></textarea>
       </div>
 
-      <button type="button" class="btn btn-print" onclick="notifyDocActivity('sarjamin_pratibedan'); window.print(); onpratibedanprinted()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
+      <button type="button" class="btn btn-print" onclick="onPratibedanPrintClick()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
       <button type="button" class="btn btn-word" onclick="exportToWord()">⬇️ Word (.doc) डाउनलोड गर्नुहोस्</button>
     </div>
 
@@ -304,6 +304,7 @@
     </div>
   </div>
 <script src="script/nepali_date_tool.js"></script>
+
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
     const ACTIVE_RECORD_KEY = "bhumi_active_record_id";
@@ -633,7 +634,7 @@ const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(
       if (id) onSelectRecord(id);
     }
 
-    function saveReportDate(val) {
+function saveReportDate(val, markActivity = false) {
       if (!currentRecord) return;
       currentRecord.sarjaminPratibedanDate = val;
       if (currentRecord.uniqueId) {
@@ -646,8 +647,17 @@ const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(
           }
         } catch {}
       }
+      try {
+        window.parent.postMessage({
+          type: "UPDATE_PRATIBEDAN_DATE",
+          recordId: currentRecord.recordId,
+          sarjaminPratibedanDate: val,
+          markActivity: markActivity
+        }, "*");
+      } catch {}
     }
 
+    
     function loadRecordData(rec) {
       currentRecord = rec;
       const sel = document.getElementById("recordSelect");
@@ -657,8 +667,11 @@ const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(
       employees = loadEmployees();
       renderEmployeesList();
 
-      document.getElementById("reportDateInput").value = toNepaliDigits(rec.sarjaminPratibedanDate || "");
-      document.getElementById("sarjaminLetterDateInput").value = toNepaliDigits(rec.sarjaminDate || "");
+const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getTodayBS() : null;
+      document.getElementById("reportDateInput").value = toNepaliDigits(
+        rec.sarjaminPratibedanDate || (todayBs ? todayBs.formatted : "")
+      );
+            document.getElementById("sarjaminLetterDateInput").value = toNepaliDigits(rec.sarjaminDate || "");
       document.getElementById("bodyInput").value = buildPratibedanBody(rec);
       document.getElementById("syncStatus").textContent = `✓ फाइल लोड भयो: ${rec.uniqueId || rec.darta?.startNo || rec.recordId}`;
       renderPreview();
@@ -713,27 +726,29 @@ function renderPreview() {
       if (!currentRecord) return;
       try { window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey }, "*"); } catch {}
     }
-    function onPratibedanPrinted() {
+function onPratibedanPrinted() {
       let dt = document.getElementById("reportDateInput").value.trim();
       if (!dt && typeof NepaliDateTool !== "undefined") {
         const today = NepaliDateTool.getTodayBS();
-        if (today) {
-          dt = today.formatted;
-          document.getElementById("reportDateInput").value = dt;
-          renderPreview();
-        }
+        if (today && today.formatted) dt = today.formatted;
       }
-      if (dt) saveReportDate(dt);
-      if (currentRecord) {
-        try {
-          window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey: "sarjamin_pratibedan" }, "*");
-        } catch {}
+      if (!dt) {
+        const manual = prompt("सर्जमिन प्रतिवेदन बुझाएको मिति लेख्नुहोस् (YYYY।MM।DD):", "");
+        if (manual) dt = toNepaliDigits(manual.trim());
+      }
+      if (dt) {
+        document.getElementById("reportDateInput").value = dt;
+        renderPreview();
+        saveReportDate(dt, true);
       }
     }
 
+    function onPratibedanPrintClick() {
+      onPratibedanPrinted();
+      setTimeout(() => window.print(), 100);
+    }
     function exportToWord() {
       onPratibedanPrinted();
-            notifyDocActivity('sarjamin_pratibedan'); window.print();
 
       const clone = document.getElementById("print-preview").cloneNode(true);
       convertDomDigitsToNepali(clone);
@@ -803,6 +818,8 @@ function renderPreview() {
       if (found) {
         loadRecordData(found);
       } else {
+        const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getTodayBS() : null;
+        if (todayBs) document.getElementById("reportDateInput").value = todayBs.formatted;
         rebuildBody();
       }
     };

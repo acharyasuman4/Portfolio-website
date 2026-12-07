@@ -359,7 +359,7 @@
         <div id="finalKaifiyatSummary" style="margin-top:8px; font-size:12px; color:#475569;"></div>
       </div>
 
-      <button type="button" class="btn btn-print" onclick="notifyDocActivity('jagga_darta_aadesh'); window.print()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
+      <button type="button" class="btn btn-print" onclick="onPrintDartaAadesh()">🖨️ प्रिन्ट / PDF सेभ गर्नुहोस्</button>
       <button type="button" class="btn btn-word" onclick="exportToWord()">⬇️ Word (.doc) डाउनलोड गर्नुहोस्</button>
     </div>
 
@@ -374,6 +374,7 @@
 
   <script src="reuse/letterhead.js"></script>
     <script src="script/common_helpers.js"></script>
+  <script src="script/nepali_date_tool.js"></script>
 
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
@@ -445,7 +446,7 @@
       if (el.value !== formatted) el.value = formatted;
     }
 
-    function autoFillItiFromBs(dateStr) {
+function autoFillItiFromBs(dateStr) {
       const eng = toEnglishDigits(dateStr);
       const parts = eng.split(/[।/.\-]/).filter(Boolean);
       if (parts[0] && parts[0].length === 4) {
@@ -463,8 +464,22 @@
           document.getElementById("itiGateInput").value = toNepaliDigits(d);
         }
       }
+      if (typeof NepaliDateTool !== "undefined") {
+        const bar = NepaliDateTool.getWeekdayFromBSString(dateStr);
+        if (bar) document.getElementById("itiBarSelect").value = bar;
+      }
     }
 
+    function fillTodayItiDateUI() {
+      if (typeof NepaliDateTool === "undefined") return;
+      const todayBs = NepaliDateTool.getTodayBS();
+      if (!todayBs) return;
+      document.getElementById("quickBsDateInput").value = todayBs.formatted;
+      document.getElementById("itiSalInput").value = toNepaliDigits(todayBs.year);
+      document.getElementById("itiMahinaSelect").value = todayBs.monthName;
+      document.getElementById("itiGateInput").value = toNepaliDigits(todayBs.day);
+      document.getElementById("itiBarSelect").value = todayBs.weekday;
+    }
     function convertDomDigitsToNepali(rootEl) {
       if (!rootEl) return;
       const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null, false);
@@ -678,11 +693,16 @@ function buildOrderBody(rec) {
         loadRecordData(found);
       }
     }
-    function notifyDocActivity(docKey) {
+function notifyDocActivity(docKey) {
       if (!currentRecord) return;
       try { window.parent.postMessage({ type: "UPDATE_DOC_ACTIVITY", recordId: currentRecord.recordId, docKey }, "*"); } catch {}
     }
 
+    function onPrintDartaAadesh() {
+      if (typeof saveDartaAadeshDate === "function") saveDartaAadeshDate();
+      notifyDocActivity("darta_aadesh");
+      setTimeout(() => window.print(), 100);
+    }
     function reloadActiveRecord() {
       const id = document.getElementById("recordSelect").value || localStorage.getItem(ACTIVE_RECORD_KEY);
       if (id) onSelectRecord(id);
@@ -729,11 +749,12 @@ function buildOrderBody(rec) {
 
       rebuildOrderAndTapasil();
 
-      if (rec.dartaAadeshDate) {
+if (rec.dartaAadeshDate && rec.dartaAadeshDate.trim()) {
         document.getElementById("quickBsDateInput").value = toNepaliDigits(rec.dartaAadeshDate);
         autoFillItiFromBs(rec.dartaAadeshDate);
-      }
-      
+      } else {
+        fillTodayItiDateUI();
+      }      
       renderFinalKaifiyatControls();
       document.getElementById("syncStatus").textContent = `✓ फाइल लोड भयो: ${rec.uniqueId || rec.darta?.startNo || rec.recordId}`;
       renderPreview();
@@ -828,8 +849,9 @@ function buildOrderBody(rec) {
     }
 
     function exportToWord() {
-      notifyDocActivity('jagga_darta_aadesh'); window.print();
-      ensureLetterhead();
+saveDartaAadeshDate(); notifyDocActivity('darta_aadesh');
+
+ensureLetterhead();
       const clone = document.getElementById("print-preview").cloneNode(true);
       convertDomDigitsToNepali(clone);
 
@@ -925,6 +947,7 @@ function buildOrderBody(rec) {
       if (found) {
         loadRecordData(found);
       } else {
+        fillTodayItiDateUI();
         rebuildOrderAndTapasil();
         renderFinalKaifiyatControls();
         renderPreview();
