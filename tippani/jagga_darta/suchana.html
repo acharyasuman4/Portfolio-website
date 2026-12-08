@@ -756,8 +756,11 @@ const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(
       const sifChNo = (rec.sifaris?.hak?.chNo || "...").trim();
       const sifDate = (rec.sifaris?.hak?.date || ".......").trim();
       const isNamsari = (rec.darta?.type === "दर्ता नामसारी");
+      const hakPhrase = (typeof buildHakSifarisPhrase === "function")
+        ? buildHakSifarisPhrase(rec)
+        : `${sif.local || "......."} वडा नं. ${sif.ward || "..."} को च.नं. ${sif.chNo || "..."} मिति ${sif.date || "......."} को`;
 
-      const nivedakBibaran = `${joinedApplicants}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landPhraseSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${pron} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${sifLocal} वडा नं. ${sifWard} को च.नं. ${sifChNo} मिति ${sifDate} को हकभोग${isNamsari ? " र हकदार" : ""} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`;
+      const nivedakBibaran = `${joinedApplicants}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landPhraseSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${pron} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${hakPhrase} हकभोग${isNamsari ? " र हकदार" : ""} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`;
 
       const docs = (rec.documents || []).filter(d => d.checked).map(d => d.name);
       const nivedakPaxiBibaran = buildNivedakPaxiBibaran(rec);
@@ -794,7 +797,7 @@ const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(
 
       // Join continuously on the same line without breaking
       const joinedNivedak = nivedakBibaran.trimEnd() + nivedakPaxiBibaran.trimStart();
-      return toNepaliDigits(`${joinedNivedak} ${commonText} ${closingText}`);
+      return toNepaliDigits(`${joinedNivedak} पछि प्रमाण बुझ्दा ठहरे बमोजिम हुनेगरि हाललाई ${commonText} ${closingText}`);
     }
 
     // ================= LOAD & POPULATE RECORD =================
@@ -910,8 +913,14 @@ const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(
       const rowsHtml = lands.length
         ? lands.map(l => {
           const virahKisim = [l.fbBiraha, l.fbKisim].filter(Boolean).join(" / ");
-          const kaifiyat = l.fbKaifiyat || l.fbOtherKaifiyat || "";
-          return `
+const baseKaifiyat = (l.fbKaifiyat || l.fbOtherKaifiyat || "").trim();
+          const mohiName = (l.fbMohi || "").trim();
+          const hasMohi = mohiName && mohiName !== "छैन" && mohiName !== "-";
+          let kaifiyatDisplay = baseKaifiyat || "-";
+          if (hasMohi) {
+            const mohiTxt = `मोही ${mohiName} जनिएको`;
+            kaifiyatDisplay = baseKaifiyat ? `${baseKaifiyat} (${mohiTxt})` : mohiTxt;
+          }          return `
               <tr>
                 <td>${escapeHtml(l.sabik || "-")}</td>
                 <td>${escapeHtml(l.ward || "-")}</td>
@@ -919,7 +928,7 @@ const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(
                 <td>${escapeHtml(formatTableArea(l))}</td>
                 <td>${escapeHtml(virahKisim || "-")}</td>
                 <td>${escapeHtml(l.fbOwner || "-")}</td>
-                <td>${escapeHtml(kaifiyat || "-")}</td>
+                <td>${escapeHtml(kaifiyatDisplay)}</td>
               </tr>
             `;
         }).join("")

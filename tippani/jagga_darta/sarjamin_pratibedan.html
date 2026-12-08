@@ -561,27 +561,40 @@
       return joinWithRa(groupStrings) || ".......";
     }
 
-    function computeNivedakBibaran(rec) {
+function computeNivedakBibaran(rec) {
       if (rec?.nibedakBibaran?.customEdited && rec.nibedakBibaran.nivedakBibaran) {
         return rec.nibedakBibaran.nivedakBibaran;
       }
       if (!rec) return "....... ले ....... जग्गा छुट दर्ता गरिपाउँ भनि निवेदन माग गर्नुभएको";
 
       const apps = (rec.applicants?.length) ? rec.applicants : [{}];
-const joinedApplicants = buildApplicantsGroupPhrase(apps);
+      const joinedApplicants = (typeof buildApplicantsGroupPhrase === "function")
+        ? buildApplicantsGroupPhrase(apps)
+        : joinWithRa(apps.map(a => {
+            const distRaw = (a.permDistrict || "").trim();
+            const distPart = distRaw ? (distRaw.includes("जिल्ला") ? distRaw : `${distRaw} जिल्ला`) : "";
+            const place = [distPart, (a.address || "").trim()].filter(Boolean).join(" ") || ".......";
+            const { grand, parent } = getRelationWords(a.relationType);
+            return `${place} बस्ने ${(a.grandFatherName || ".......").trim()}को ${grand} ${(a.fatherName || ".......").trim()}को ${parent} ${(a.name || ".......").trim()}`;
+          })) || ".......";
+
       const fbOwners = Array.from(new Set((rec.lands || []).map(l => (l.fbOwner || "").trim()).filter(Boolean)));
       const fbOwner = joinWithRa(fbOwners) || rec.lagat?.ownerName || ".......";
       const landSummary = buildLandSummary(rec.lands || []);
       const landSuffix = (rec.lands?.length > 1) ? "का जग्गाहरू" : "को जग्गा";
-      const lagatNo = (rec.lagat?.lagatNo || "").trim();
-      const lagatName = (rec.lagat?.landName || "").trim();
-const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(rec) : "साविक लगतबाट";
+      const lagatPhrase = (typeof buildLagatPhrase === "function")
+        ? buildLagatPhrase(rec)
+        : "साविक लगतबाट";
 
       const sif = rec.sifaris?.hak || {};
-      const isNamsari = (rec.darta?.type === "दर्ता नामसारी");
-      return toNepaliDigits(`${joinedApplicants}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${apps.length > 1 ? "हामी" : "म"} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${sif.local || "......."} वडा नं. ${sif.ward || "..."} को च.नं. ${sif.chNo || "..."} मिति ${sif.date || "......."} को हकभोग${isNamsari ? " र हकदार" : ""} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`);
-    }
+      const hakPhrase = (typeof buildHakSifarisPhrase === "function")
+        ? buildHakSifarisPhrase(rec)
+        : `${sif.local || "......."} वडा नं. ${sif.ward || "..."} को च.नं. ${sif.chNo || "..."} मिति ${sif.date || "......."} को`;
 
+      const isNamsari = (rec.darta?.type === "दर्ता नामसारी");
+      return toNepaliDigits(`${joinedApplicants}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${apps.length > 1 ? "हामी" : "म"} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${hakPhrase} हकभोग${isNamsari ? " र हकदार" : ""} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`);
+    }
+    
     function buildPratibedanBody(rec) {
       const nivedak = computeNivedakBibaran(rec).trim();
       const letterDate = document.getElementById("sarjaminLetterDateInput").value.trim() || "..............";

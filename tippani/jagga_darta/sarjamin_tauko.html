@@ -484,10 +484,13 @@ padding: 2in 0.5in 0.5in 1.5in;
       const lagatNo = (rec?.lagat?.lagatNo || "").trim();
       const lagatName = (rec?.lagat?.landName || "").trim();
 const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(rec) : "साविक लगतबाट";
+const hakPhrase = (typeof buildHakSifarisPhrase === "function")
+        ? buildHakSifarisPhrase(rec)
+        : `${sif.local || "......."} वडा नं. ${sif.ward || "..."} को च.नं. ${sif.chNo || "..."} मिति ${sif.date || "......."} को`;
 
       const sif = rec?.sifaris?.hak || {};
       const isNamsari = (rec?.darta?.type === "दर्ता नामसारी");
-      const nivedakBibaran = `${joinedApplicants}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${apps.length > 1 ? "हामी" : "म"} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${sif.local || "......."} वडा नं. ${sif.ward || "..."} को च.नं. ${sif.chNo || "..."} मिति ${sif.date || "......."} को हकभोग${isNamsari ? " र हकदार" : ""} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`;
+      const nivedakBibaran = `${joinedApplicants}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${apps.length > 1 ? "हामी" : "म"} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${hakPhrase} हकभोग${isNamsari ? " र हकदार" : ""} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`;
 
       const docs = (rec?.documents || []).filter(d => d.checked).map(d => d.name);
       const nivedakPaxiBibaran = buildNivedakPaxiBibaran(rec);

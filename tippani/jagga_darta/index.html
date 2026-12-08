@@ -915,6 +915,62 @@
       margin-top: 20px;
       border-top: 1px solid var(--border);
     }
+
+    /* Floating Draggable Tipot Button */
+    .floating-tipot-btn {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 950;
+      background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+      color: #fff;
+      border: 2px solid #99f6e4;
+      border-radius: 30px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: grab;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      user-select: none;
+      touch-action: none;
+    }
+    .floating-tipot-btn:active { cursor: grabbing; }
+    .floating-tipot-badge {
+      background: #f59e0b;
+      color: #0f172a;
+      border-radius: 12px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    /* ड्र्याग गर्दा भित्रको iframe ले माउस नरोकोस् */
+    body.is-dragging-tipot iframe {
+      pointer-events: none !important;
+      user-select: none !important;
+    }
+    /* टिपोट पपअप विजार्ड (#wizardModal) को पनि माथि देखियोस् */
+    #fileTipotModal {
+      z-index: 1000 !important;
+    }
+
+    /* Print Improvements: Table Header Repeat & Continuous Print */
+    @media print {
+      #step-10 table thead {
+        display: table-header-group !important;
+      }
+      #step-10 table tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      body.continuous-print .preview-section {
+        break-inside: auto !important;
+        page-break-inside: auto !important;
+      }
+    }
   </style>
 </head>
 
@@ -930,6 +986,7 @@
       <div class="header-actions">
         <button class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)" onclick="openReportsModal()">📊 प्रतिवेदन</button>
         <button class="btn btn-sm btn-outline hidden" id="btnOpenTrash" style="background:rgba(220,38,38,0.35);color:#fff;border-color:rgba(252,165,165,0.5)" onclick="openTrashModal()">🗑️ Trash</button>
+       <button class="btn btn-sm btn-outline hidden" id="btnOfficeAdmin" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)" onclick="OfficeAdmin.openOfficeAdminModal()">🏢 कार्यालय/युजर</button>
         <button class="btn btn-sm btn-outline"
           style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"
           onclick="openSavedFilesModal()">📂 सेभ भएका फाइलहरू (<span id="savedCount">०</span>)</button>
@@ -1312,28 +1369,33 @@
               <span>४. सिफारिस विवरण</span>
             </div>
 
-            <div class="sub-panel">
-              <div class="sub-panel-title">हकदार हकभोगको सिफारिसः</div>
-              <div class="form-grid">
-                <div class="form-group">
-                  <label for="sifHakLocal">स्थानीय तहको नाम</label>
-                  <input type="text" id="sifHakLocal" placeholder="गाउँपालिका / नगरपालिका" />
-                </div>
-                <div class="form-group">
-                  <label for="sifHakWard">वडा नं.</label>
-                  <input type="text" id="sifHakWard" placeholder="वडा नं." />
-                </div>
-                <div class="form-group">
-                  <label for="sifHakChNo">च.नं.</label>
-                  <input type="text" id="sifHakChNo" placeholder="चलानी नं." />
-                </div>
-                <div class="form-group">
-                  <label for="sifHakDate">मिति</label>
-                  <input type="text" id="sifHakDate" class="nepali-date" maxlength="10" placeholder="२०८३।०१।१०"
-                    oninput="handleDateInput(this)" />
-                </div>
+<div class="sub-panel">
+            <div class="sub-panel-title">हकदार हकभोगको सिफारिसः</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="sifHakLocal">स्थानीय तहको नाम</label>
+                <input type="text" id="sifHakLocal" placeholder="गाउँपालिका / नगरपालिका" oninput="syncHakToFarakPreview()" />
+              </div>
+              <div class="form-group">
+                <label for="sifHakWard">वडा नं.</label>
+                <input type="text" id="sifHakWard" placeholder="वडा नं." oninput="syncHakToFarakPreview()" />
+              </div>
+              <div class="form-group">
+                <label for="sifHakChNo">च.नं.</label>
+                <input type="text" id="sifHakChNo" placeholder="चलानी नं." />
+              </div>
+              <div class="form-group">
+                <label for="sifHakDate">मिति</label>
+                <input type="text" id="sifHakDate" class="nepali-date" maxlength="10" placeholder="२०८३।०१।१०" oninput="handleDateInput(this)" />
               </div>
             </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <button type="button" class="btn btn-primary btn-sm" id="btnSaveHak" onclick="addOrUpdateHakSifaris()">+ हकभोगको सिफारिस थप्नुहोस्</button>
+              <button type="button" class="btn btn-outline btn-sm hidden" id="btnCancelHakEdit" onclick="cancelHakEdit()">रद्द गर्नुहोस्</button>
+            </div>
+            <div id="hakSifarisListContainer"></div>
+          </div>
+                    </div>
 
             <div class="sub-panel">
               <div class="sub-panel-title">फरक परेकोमा सिफारिसः (एकभन्दा बढी भएमा + थप्नुहोस्)</div>
@@ -1688,16 +1750,18 @@
 
         <!-- STEP 10: प्रिभ्यु -->
         <section id="step-10" class="step-panel hidden">
-          <div class="section-title">
-            <span>९. सम्पूर्ण विवरण प्रिभ्यु</span>
-            <div style="display:flex; gap:8px;" class="no-print">
-              <button type="button" class="btn btn-accent btn-sm" onclick="window.print()">🖨️ प्रिन्ट
-                गर्नुहोस्</button>
-              <button type="button" class="btn btn-success btn-sm" onclick="saveCurrentRecord(true)">💾 सेभ
-                गर्नुहोस्</button>
+<div class="section-title">
+            <span>१०. सम्पूर्ण विवरण प्रिभ्यु</span>
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;" class="no-print">
+              <label class="check-label" style="font-size:12.5px; background:#eff6ff; padding:4px 10px; border:1px solid #bfdbfe; border-radius:6px;">
+                <input type="checkbox" id="chkContinuousPrint" checked onchange="toggleContinuousPrintMode()" />
+                <span>कन्टिन्यु प्रिन्ट (खाली नराखी)</span>
+              </label>
+              <button type="button" class="btn btn-accent btn-sm" onclick="printWizardPreview()">🖨️ प्रिन्ट गर्नुहोस्</button>
+              <button type="button" class="btn btn-success btn-sm" onclick="saveCurrentRecord(true)">💾 सेभ गर्नुहोस्</button>
             </div>
           </div>
-          <div id="previewContainer"></div>
+                    <div id="previewContainer"></div>
         </section>
 
         <!-- Footer Next / Prev Buttons -->
@@ -1740,6 +1804,11 @@
           style="color:var(--primary-dark);">acharyasuman874@gmail.com</a></strong>
     </footer>
   </main>
+  <!-- Floating Draggable Tipot Icon (जुनसुकै ट्याब वा पपअपमा देखिने) -->
+  <button type="button" id="floatingTipotBtn" class="floating-tipot-btn hidden no-print" title="टिपोट">
+    <span>📝 टिपोट</span>
+    <span id="floatingTipotPendingBadge" class="floating-tipot-badge hidden">०</span>
+  </button>
 
   <!-- Settings Modal -->
   <!-- Settings Modal (global_office_settings सँग मिल्ने) -->
@@ -1907,6 +1976,15 @@
           <button class="btn btn-primary" onclick="manualCloudSync()">🔄 अहिले Sync गर्नुहोस्</button>
           <button class="btn btn-danger" onclick="doCloudLogout()">🚪 लगआउट गर्नुहोस्</button>
         </div>
+        <hr style="margin:12px 0; border:none; border-top:1px solid #bbf7d0;" />
+        <div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">🔑 मेरो पासवर्ड परिवर्तन गर्नुहोस्</div>
+        <div class="form-group" style="margin-bottom:6px;">
+          <input type="password" id="cpOldPass" placeholder="हालको पासवर्ड" />
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <input type="password" id="cpNewPass" placeholder="नयाँ पासवर्ड (६+ अक्षर)" />
+        </div>
+        <button type="button" class="btn btn-accent btn-sm" onclick="doChangePasswordUI()">पासवर्ड परिवर्तन गर्नुहोस्</button>
       </div>
 
       <div id="cloudLoginFormBox">
@@ -1946,9 +2024,12 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="script/cloud_sync.js"></script>
+  <script src="script/office_admin.js"></script>
   <script src="script/reports.js"></script>
   <script src="script/sarjamin_schedule.js"></script>
   <script src="script/nepali_date_tool.js"></script>
+  <script src="script/floating_tipot.js"></script>
+  <script src="script/sifaris.js"></script>
 
   <script>
 
@@ -2004,6 +2085,18 @@
       }
       if (el.value !== formatted) {
         el.value = formatted;
+      }
+    }
+    async function doChangePasswordUI() {
+      const oldP = document.getElementById("cpOldPass").value;
+      const newP = document.getElementById("cpNewPass").value;
+      try {
+        await OfficeAdmin.changeOwnPassword(oldP, newP);
+        document.getElementById("cpOldPass").value = "";
+        document.getElementById("cpNewPass").value = "";
+        showToast("✓ पासवर्ड सफलतापूर्वक परिवर्तन गरियो!");
+      } catch (e) {
+        alert("पासवर्ड परिवर्तन भएन: " + e.message);
       }
     }
 
@@ -2069,7 +2162,7 @@ lagat: {
         sifaris: {
           hak: { local: "", ward: "", chNo: "", date: "" },
           farak: { local: "", ward: "", chNo: "", date: "", details: "" },
-          farakList: []
+          farakList: [], hakList: []
 
         },
         lands: [],
@@ -2362,6 +2455,9 @@ refreshFromIDB().then(() => {
             if (mode === "online" && typeof SarjaminSchedule !== "undefined") {
               await SarjaminSchedule.syncEmployeesFromCloud();
             }
+            if (mode === "online" && typeof OfficeAdmin !== "undefined") {
+  await OfficeAdmin.syncOfficeLetterheadOnLogin();
+}
             updateCloudHeaderUI(mode, user);
             await refreshFromIDB();
             if (typeof activeDashSubTab !== "undefined" && activeDashSubTab === "schedule" && typeof SarjaminSchedule !== "undefined") {
@@ -2379,7 +2475,7 @@ refreshFromIDB().then(() => {
         const el = e.target;
         if (!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;
         if (["checkbox", "radio", "password", "email", "file", "number"].includes(el.type)) return;
-        if (el.readOnly || el.closest("#cloudLoginModal")) return;
+if (el.readOnly || el.closest("#cloudLoginModal") || el.hasAttribute("data-no-nepali")) return;
         if (/[0-9]/.test(el.value)) {
           const start = el.selectionStart;
           const end = el.selectionEnd;
@@ -2389,45 +2485,6 @@ refreshFromIDB().then(() => {
           }
         }
       });
-      // window.addEventListener("message", function (event) {
-      //   if (event.data && event.data.type === "UPDATE_SUCHANA_DATE") {
-      //     if (record && record.recordId === event.data.recordId) {
-      //       record.suchanaDate = event.data.suchanaDate;
-      //       autoSaveSilently();
-      //     }
-      //   }
-      // });
-
-      // window.addEventListener("message", function (event) {
-      //   if (event.data && event.data.type === "UPDATE_SUCHANA_DATE") {
-      //     if (record && record.recordId === event.data.recordId) {
-      //       record.suchanaDate = event.data.suchanaDate;
-      //       autoSaveSilently();
-      //     }
-      //   }
-      //   if (event.data && event.data.type === "UPDATE_SARJAMIN_DATE") {
-      //     if (record && record.recordId === event.data.recordId) {
-      //       record.sarjaminDate = event.data.sarjaminDate;
-      //       autoSaveSilently();
-      //     }
-      //   }
-      // });
-      // if (event.data && event.data.type === "UPDATE_SARJAMIN_VIVARAN") {
-      //     if (record && record.recordId === event.data.recordId) {
-      //       record.sarjaminVivaran = event.data.sarjaminVivaran;
-      //       if (!record.sifarisForm) record.sifarisForm = {};
-      //       if (!record.sifarisForm.q11Manual) {
-      //         record.sifarisForm.q11 = event.data.sarjaminVivaran;
-      //       }
-      //       autoSaveSilently();
-      //     }
-      //   }
-      //   if (event.data && event.data.type === "UPDATE_FINAL_KAIFIYAT") {
-      //     if (record && record.recordId === event.data.recordId && Array.isArray(event.data.lands)) {
-      //       record.lands = event.data.lands;
-      //       autoSaveSilently();
-      //     }
-      //   }
       if (type === "UPDATE_SARJAMIN_CHITHI_EMPS") {
          record.sarjaminChithiEmployees = event.data.employees || [];
          record.sarjaminChithiCreated = true;
@@ -2439,6 +2496,7 @@ refreshFromIDB().then(() => {
          const todayBs = (typeof NepaliDateTool !== "undefined" && NepaliDateTool.getTodayBS()) ? NepaliDateTool.getTodayBS().formatted : new Date().toLocaleDateString();
          record.docActivity[event.data.docKey] = { by: empName, email, date: todayBs };
        }
+       updateFloatingTipotButton();
     }
 
     // ================= CLOUD LOGIN & SYNC UI =================
@@ -2494,17 +2552,6 @@ refreshFromIDB().then(() => {
       } catch (e) {
         alert("अपलोड असफल: " + e.message);
       }
-    }
-
-// विशेष अधिकार प्राप्त Owner इमेलहरू
-    const OWNER_EMAILS = [
-      "muddafaat.bhumisipa@gmail.com",
-      "acharyasuman874@gmail.com"
-    ];
-
-    function isOwnerUser() {
-      const email = (CloudSync?.getCurrentUser()?.email || "").trim().toLowerCase();
-      return OWNER_EMAILS.includes(email);
     }
 
     function renderModuleTabs() {
@@ -3394,6 +3441,7 @@ function toggleLagatPurchased() {
       record.lagat.buyerRelation = document.getElementById("lagatBuyerRelation").value.trim();
       // Step 4
       record.sifaris.hak = {
+        
         local: document.getElementById("sifHakLocal").value.trim(),
         ward: document.getElementById("sifHakWard").value.trim(),
         chNo: document.getElementById("sifHakChNo").value.trim(),
@@ -3411,6 +3459,12 @@ function toggleLagatPurchased() {
         if (record.sifaris.farak.details || record.sifaris.farak.chNo || record.sifaris.farak.date) {
           addOrUpdateFarakSifaris(true);
         }
+        if (!record.sifaris.hakList) record.sifaris.hakList = [];
+      if (currentStep === 4 && editingHakIdx === -1 && record.sifaris.hakList.length === 0) {
+        if (record.sifaris.hak.local || record.sifaris.hak.chNo || record.sifaris.hak.date) {
+          addOrUpdateHakSifaris(true);
+        }
+      }
       }
 
       // Step 6 relation
@@ -3575,6 +3629,12 @@ function toggleLagatPurchased() {
       document.getElementById("sifFarakDetails").value = record.sifaris.farak.details || "";
       if ((!record.sifaris.farakList || record.sifaris.farakList.length === 0) && record.sifaris.farak && (record.sifaris.farak.details || record.sifaris.farak.chNo || record.sifaris.farak.date)) {
         record.sifaris.farakList = [{ ...record.sifaris.farak }];
+        
+        if ((!record.sifaris.hakList || record.sifaris.hakList.length === 0) && record.sifaris.hak && (record.sifaris.hak.local || record.sifaris.hak.chNo || record.sifaris.hak.date)) {
+        record.sifaris.hakList = [{ ...record.sifaris.hak }];
+      }
+      renderHakSifarisList();
+      syncHakToFarakPreview();
       }
       renderFarakSifarisList();
 
@@ -3820,7 +3880,6 @@ function toggleLagatPurchased() {
           </div>
           <div class="preview-body">
             <div style="margin-bottom:6px;"><strong>संलग्न कागजातहरूः</strong> ${checkedDocs.length ? checkedDocs.map(d => `✓ ${escapeHtml(d)}`).join(", ") : "कुनै छैन"}</div>
-            <div><strong>सिफारिस फाराम टिपोटः</strong> ${escapeHtml(record.sifarisFormNote || "लिङ्क हुन बाँकी")}</div>
           </div>
         </div>
 
@@ -3836,8 +3895,57 @@ function toggleLagatPurchased() {
           : `<span style="color:var(--muted);">थप प्रश्न छैन।</span>`}
           </div>
         </div>
+
+        <!-- १०. फाइल टिपोट, थप्नुपर्ने कागजात र कार्य प्रगति -->
+        <div class="preview-section">
+          <div class="preview-header">
+            <span>१०. फाइल टिपोट, थप्नुपर्ने कागजात र कार्य प्रगति</span>
+            <button type="button" class="btn btn-outline btn-sm no-print" onclick='openFileTipotModal("${record.recordId}")'>📝 टिपोट खोल्नुहोस्</button>
+          </div>
+          <div class="preview-body">
+            <div style="margin-bottom:8px;">
+              <strong>निवेदनको स्थितीः</strong> ${escapeHtml(getRecordStatus(record).label)}
+            </div>
+            ${(record.missingDocs && record.missingDocs.length) ? `
+              <div class="table-wrap" style="margin-bottom:10px;">
+                <table>
+                  <thead><tr><th>क्र.सं.</th><th>थप्नुपर्ने कागजात</th><th>कैफियत</th><th>स्थिती</th></tr></thead>
+                  <tbody>
+                    ${record.missingDocs.map((d, i) => `
+                      <tr>
+                        <td>${toNepaliDigits(i + 1)}</td>
+                        <td>${escapeHtml(d.name)}</td>
+                        <td>${escapeHtml(d.remark || "-")}</td>
+                        <td>${d.received ? `✓ प्राप्त भएको (${escapeHtml(d.receivedBy || "कर्मचारी")})` : "⏳ प्राप्त हुन बाँकी"}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            ` : `<div style="margin-bottom:6px; color:var(--muted);">थप्नुपर्ने कागजात छैन।</div>`}
+
+            ${(record.otherNotes && record.otherNotes.length) ? `
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>क्र.सं.</th><th>अन्य टिपोट</th></tr></thead>
+                  <tbody>
+                    ${record.otherNotes.map((n, i) => `
+                      <tr>
+                        <td>${toNepaliDigits(i + 1)}</td>
+                        <td>${escapeHtml(n.text)}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            ` : `<div style="color:var(--muted);">अन्य टिपोट छैन।</div>`}
+          </div>
+        </div>
+
       `;
       convertDomDigitsToNepali(document.getElementById("previewContainer"));
+
+      
     }
 
 
@@ -3863,10 +3971,25 @@ function toggleLagatPurchased() {
 
 async function refreshFromIDB() {
       cachedRecords = await CloudSync.getAllLocal();
+
+      // यदि हाल कुनै फाइल सेलेक्ट छैन भने अन्तिम पटक छानिएको फाइल पुनः सेलेक्ट राख्ने
+      if (!record || !record.uniqueId) {
+        const lastId = localStorage.getItem(getLastSelectedStorageKey());
+        if (lastId) {
+          const lastRec = cachedRecords.find(r => r.recordId === lastId);
+          if (lastRec) {
+            record = JSON.parse(JSON.stringify(lastRec));
+            visitedSteps = new Set([1,2,3,4,5,6,7,8,9,10]);
+            resetFormFromRecord();
+          }
+        }
+      }
+
       CloudSync.syncChildTabCache(record, cachedRecords);
       updateSavedCount();
       renderDashboard();
       updateActiveFileBanner();
+      updateFloatingTipotButton();
       await updateOfflinePendingBadge();
     }
 
@@ -3892,36 +4015,48 @@ async function refreshFromIDB() {
       showToast("लगआउट गरियो। अनलाइन फाइलहरू सुरक्षित लुकाइएको छ।");
     }
 
+function isOwnerUser() {
+      return (typeof OfficeAdmin !== "undefined") ? OfficeAdmin.isOwner() : false;
+    }
+
+    function isAdminOrOwnerUser() {
+      return (typeof OfficeAdmin !== "undefined") ? OfficeAdmin.isAdmin() : false;
+    }
+
     function updateCloudHeaderUI(mode, user) {
       const btnStatus = document.getElementById("btnCloudStatus");
       const btnSync = document.getElementById("btnManualSync");
       const btnUp = document.getElementById("btnUploadLocal");
       const btnTrash = document.getElementById("btnOpenTrash");
+      const btnOfficeAdmin = document.getElementById("btnOfficeAdmin");
       const loginBanner = document.getElementById("loginPromptBanner");
 
       if (mode === "online" && user) {
-        btnStatus.textContent = `🟢 ${user.email.split("@")[0]}${isOwnerUser() ? " (Owner)" : ""}`;
-        btnSync.classList.remove("hidden");
+        const roleLabel = isOwnerUser() ? "Owner" : (isAdminOrOwnerUser() ? "Admin" : "Staff");
+        if (btnStatus) btnStatus.textContent = `🟢 ${user.email.split("@")[0]} (${roleLabel})`;
+        if (btnSync) btnSync.classList.remove("hidden");
         if (loginBanner) loginBanner.classList.add("hidden");
-        if (btnTrash) btnTrash.classList.toggle("hidden", !isOwnerUser());
-        updateOfflinePendingBadge();
+        if (btnTrash) btnTrash.classList.toggle("hidden", !isAdminOrOwnerUser());
+        if (btnOfficeAdmin) btnOfficeAdmin.classList.toggle("hidden", !isAdminOrOwnerUser());
+        if (typeof updateOfflinePendingBadge === "function") updateOfflinePendingBadge();
       } else if (mode === "needs_login") {
-        btnStatus.textContent = "🔐 अनलाइन लगइन";
-        btnSync.classList.add("hidden");
-        btnUp.classList.add("hidden");
+        if (btnStatus) btnStatus.textContent = "🔐 अनलाइन लगइन";
+        if (btnSync) btnSync.classList.add("hidden");
+        if (btnUp) btnUp.classList.add("hidden");
         if (loginBanner) loginBanner.classList.remove("hidden");
         if (btnTrash) btnTrash.classList.add("hidden");
+        if (btnOfficeAdmin) btnOfficeAdmin.classList.add("hidden");
       } else {
-        btnStatus.textContent = "🟡 अफलाइन मोड";
-        btnSync.classList.add("hidden");
-        btnUp.classList.add("hidden");
+        if (btnStatus) btnStatus.textContent = "🟡 अफलाइन मोड";
+        if (btnSync) btnSync.classList.add("hidden");
+        if (btnUp) btnUp.classList.add("hidden");
         if (loginBanner) loginBanner.classList.remove("hidden");
         if (btnTrash) btnTrash.classList.add("hidden");
+        if (btnOfficeAdmin) btnOfficeAdmin.classList.add("hidden");
       }
 
       if (typeof renderDashboard === "function") renderDashboard();
     }
-
     async function openOfflineUploadModal() {
       if (!CloudSync.getCurrentUser()) {
         alert("अफलाइन फाइल अनलाइनमा पठाउन पहिले लगइन गर्नुहोस्।");
@@ -4015,7 +4150,7 @@ async function refreshFromIDB() {
         }
         return;
       }
-      if (record.isLocked && !isOwnerUser()) {
+      if (record.isLocked && !isAdminOrOwnerUser()) {
         if (notify) alert("🔒 यो फाइल लक भइसकेको छ, सेभ गर्न मिल्दैन।");
         return;
       }
@@ -4031,6 +4166,8 @@ async function refreshFromIDB() {
       setAllRecords(cachedRecords);
       if (notify) showToast(`फाइल (${record.uniqueId}) सेभ भइरहेको छ...`);
 
+      saveLastSelectedRecId(record.recordId);
+
       // IndexedDB + Cloud Firestore मा पठाउने
       CloudSync.saveRecord(snapshot)
         .then(() => {
@@ -4042,83 +4179,174 @@ async function refreshFromIDB() {
         });
     }
 
-    function openTrashModal() {
-      if (!isOwnerUser()) { alert("यो सुविधा Owner को लागि मात्र हो।"); return; }
-      const trash = JSON.parse(localStorage.getItem("bhumi_land_trash_v1") || "[]");
-      const cont = document.getElementById("trashListContainer");
-      if (trash.length === 0) {
-        cont.innerHTML = `<p style="color:var(--muted);">रद्दीटोकरी खाली छ।</p>`;
-      } else {
-        cont.innerHTML = `
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Unique ID</th><th>निवेदक</th><th>हटाइएको समय</th><th>कार्य</th></tr></thead>
-              <tbody>
-                ${trash.map((t, i) => `
-                  <tr>
-                    <td><strong>${escapeHtml(t.uniqueId || "-")}</strong></td>
-                    <td>${escapeHtml((t.applicants || []).map(a => a.name).join(", ") || "-")}</td>
-                    <td>${escapeHtml(t.deletedAt || "-")}</td>
-                    <td style="white-space:nowrap;">
-                      <button class="btn btn-success btn-sm" onclick="restoreFromTrash(${i})">♻️ Restore</button>
-                      <button class="btn btn-danger btn-sm" onclick="permanentlyDeleteTrash(${i})">✕ सधैँका लागि हटाउने</button>
-                    </td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-        `;
-      }
-      document.getElementById("trashModal").classList.add("open");
-    }
+let currentTrashList = [];
 
-    async function restoreFromTrash(idx) {
-      const trash = JSON.parse(localStorage.getItem("bhumi_land_trash_v1") || "[]");
-      const item = trash[idx];
-      if (!item) return;
-      delete item.deletedAt;
-      item._deleted = false;
-      item.updatedAtMs = Date.now();
-
-      trash.splice(idx, 1);
-      localStorage.setItem("bhumi_land_trash_v1", JSON.stringify(trash));
-
-      cachedRecords.unshift(item);
-      setAllRecords(cachedRecords);
-      await CloudSync.saveRecord(item);
-      openTrashModal();
-      renderDashboard();
-      showToast(`♻️ फाइल (${item.uniqueId}) पुनर्स्थापना (Restore) गरियो!`);
-    }
-
-    function permanentlyDeleteTrash(idx) {
-      if (!confirm("सधैँका लागि मेटाउने? पछि फर्काउन मिल्दैन।")) return;
-      if (!isOwnerUser()) { alert("हटाउने अधिकार केवल Owner सँग मात्र छ।"); return; };
-      const trash = JSON.parse(localStorage.getItem("bhumi_land_trash_v1") || "[]");
-      trash.splice(idx, 1);
-      localStorage.setItem("bhumi_land_trash_v1", JSON.stringify(trash));
-      openTrashModal();
-    }
-
-    // सुरक्षा २: डिलिट गर्नुअघि सोध्ने र सिधै नष्ट नगरी Trash मा सार्ने
     async function deleteSavedRecord(recId) {
+      if (CloudSync?.getCurrentUser() && !isAdminOrOwnerUser()) {
+        alert("फाइल हटाउने अधिकार केवल Office Admin वा Owner सँग मात्र छ।");
+        return;
+      }
+
       const target = cachedRecords.find(r => r.recordId === recId);
       if (!target) return;
+
+      if (CloudSync?.getCurrentUser() && !isOwnerUser()) {
+        const myCode = OfficeAdmin.getCurrentOfficeCode();
+        if (target.officeCode && target.officeCode !== myCode) {
+          alert("तपाईंले अर्को कार्यालयको फाइल हटाउन मिल्दैन।");
+          return;
+        }
+      }
+
       if (!confirm(`के तपाईं साँच्चै फाइल "${target.uniqueId || recId}" हटाउन चाहनुहुन्छ?`)) return;
 
       try {
         const trash = JSON.parse(localStorage.getItem("bhumi_land_trash_v1") || "[]");
-        target.deletedAt = new Date().toLocaleString();
-        trash.unshift(target);
-        localStorage.setItem("bhumi_land_trash_v1", JSON.stringify(trash.slice(0, 50)));
-      } catch { }
+        const copy = JSON.parse(JSON.stringify(target));
+        copy.deletedAt = new Date().toLocaleString();
+        copy.deletedBy = CloudSync?.getCurrentUser()?.email || "offline";
+        const filtered = trash.filter(t => t.recordId !== copy.recordId);
+        filtered.unshift(copy);
+        localStorage.setItem("bhumi_land_trash_v1", JSON.stringify(filtered.slice(0, 100)));
+      } catch {}
 
       setAllRecords(cachedRecords.filter(r => r.recordId !== recId));
       await CloudSync.deleteRecord(recId);
-      openSavedFilesModal();
+      if (document.getElementById("savedFilesModal")?.classList.contains("open")) {
+        openSavedFilesModal();
+      }
       renderDashboard();
-      showToast("फाइल हटाइयो।");
+      showToast("फाइल हटाइयो (रद्दीटोकरीमा सुरक्षित छ)।");
+    }
+
+    async function openTrashModal() {
+      if (!isAdminOrOwnerUser()) {
+        alert("रद्दीटोकरी हेर्ने अधिकार केवल Office Admin वा Owner सँग मात्र छ।");
+        return;
+      }
+
+      const modal = document.getElementById("trashModal");
+      const cont = document.getElementById("trashListContainer");
+      cont.innerHTML = `<p style="color:var(--muted);">🔄 रद्दीटोकरी लोड हुँदैछ...</p>`;
+      modal.classList.add("open");
+
+      const myCode = OfficeAdmin.getCurrentOfficeCode();
+      let localTrash = [];
+      try {
+        localTrash = JSON.parse(localStorage.getItem("bhumi_land_trash_v1") || "[]");
+        if (!isOwnerUser()) {
+          localTrash = localTrash.filter(t => !t.officeCode || t.officeCode === myCode);
+        }
+      } catch {}
+
+      let cloudTrash = [];
+      if (CloudSync?.getCurrentUser() && typeof OfficeAdmin !== "undefined") {
+        try {
+          cloudTrash = await OfficeAdmin.fetchCloudTrashRecords();
+        } catch (err) {
+          console.warn("Cloud trash fetch error:", err);
+        }
+      }
+
+      // Local र Cloud Trash लाई recordId अनुसार मिलाउने
+      const map = new Map();
+      localTrash.forEach(t => { if (t && t.recordId) map.set(t.recordId, t); });
+      cloudTrash.forEach(t => { if (t && t.recordId) map.set(t.recordId, t); });
+      currentTrashList = Array.from(map.values()).sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+
+      if (currentTrashList.length === 0) {
+        cont.innerHTML = `<p style="color:var(--muted);">रद्दीटोकरी खाली छ।</p>`;
+        return;
+      }
+
+      cont.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Unique ID</th>
+                <th>निवेदक</th>
+                <th>कार्यालय कोड</th>
+                <th>हटाउने / समय</th>
+                <th>कार्य</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${currentTrashList.map((t, i) => `
+                <tr>
+                  <td><strong>${escapeHtml(t.uniqueId || "-")}</strong></td>
+                  <td>${escapeHtml((t.applicants || []).map(a => a.name).join(", ") || "-")}</td>
+                  <td><code>${escapeHtml(t.officeCode || "-")}</code></td>
+                  <td>${escapeHtml(t.deletedBy || "-")} <br><span style="font-size:11px; color:var(--muted);">${escapeHtml(t.deletedAt || "-")}</span></td>
+                  <td style="white-space:nowrap;">
+                    <button type="button" class="btn btn-success btn-sm" onclick="restoreFromTrashItem(${i})">♻️ Restore</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="permanentlyDeleteTrashItem(${i})">✕ सधैँका लागि हटाउने</button>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function restoreFromTrashItem(idx) {
+      const item = currentTrashList[idx];
+      if (!item) return;
+
+      const restored = JSON.parse(JSON.stringify(item));
+      delete restored.deletedAt;
+      delete restored.deletedBy;
+      restored._deleted = false;
+      restored.updatedAtMs = Date.now();
+      if (!restored.officeCode && typeof OfficeAdmin !== "undefined") {
+        restored.officeCode = OfficeAdmin.getCurrentOfficeCode();
+      }
+
+      // Local Trash बाट हटाउने
+      try {
+        const localTrash = JSON.parse(localStorage.getItem("bhumi_land_trash_v1") || "[]");
+        localStorage.setItem(
+          "bhumi_land_trash_v1",
+          JSON.stringify(localTrash.filter(t => t.recordId !== restored.recordId))
+        );
+      } catch {}
+
+      const existingIdx = cachedRecords.findIndex(r => r.recordId === restored.recordId);
+      if (existingIdx >= 0) cachedRecords[existingIdx] = restored;
+      else cachedRecords.unshift(restored);
+
+      setAllRecords(cachedRecords);
+      await CloudSync.saveRecord(restored);
+      await openTrashModal();
+      renderDashboard();
+      showToast(`♻️ फाइल (${restored.uniqueId}) पुनर्स्थापना (Restore) गरियो!`);
+    }
+
+    async function permanentlyDeleteTrashItem(idx) {
+      const item = currentTrashList[idx];
+      if (!item) return;
+      if (!confirm(`फाइल "${item.uniqueId || item.recordId}" सधैँका लागि मेटाउने? पछि फर्काउन मिल्दैन।`)) return;
+
+      try {
+        const localTrash = JSON.parse(localStorage.getItem("bhumi_land_trash_v1") || "[]");
+        localStorage.setItem(
+          "bhumi_land_trash_v1",
+          JSON.stringify(localTrash.filter(t => t.recordId !== item.recordId))
+        );
+      } catch {}
+
+      const db = CloudSync?.getFirestore ? CloudSync.getFirestore() : null;
+      if (db && CloudSync.getCurrentUser()) {
+        try {
+          await db.collection("records").doc(item.recordId).delete();
+        } catch (err) {
+          alert("क्लाउडबाट मेटाउन समस्या आयो: " + err.message);
+        }
+      }
+
+      await openTrashModal();
+      showToast("फाइल सधैँका लागि मेटाइयो।");
     }
 
     // सुरक्षा ३: सम्पूर्ण डाटा JSON फाइलमा डाउनलोड (Backup) र रिस्टोर (Restore)
@@ -4366,9 +4594,9 @@ function importFullBackup(input) {
 <td style="white-space:nowrap;">
                       ${r.isLocked ? `<span class="status-pill" style="background:#fef2f2;color:#991b1b;border:1px solid #fca5a5;margin-right:4px;" title="तिरो पत्र प्रिन्ट भई लक भएको">🔒 लक</span>` : ""}
                       <button type="button" class="btn btn-success btn-sm" onclick='selectFileForWork("${r.recordId}")'>📂 छान्नुहोस्</button>
-                      <button type="button" class="btn btn-primary btn-sm" onclick='openWizardForEdit("${r.recordId}")'>${r.isLocked && !isOwnerUser() ? "👁️ हेर्नुहोस्" : "✏️ इडिट/थप"}</button>
-                      ${isOwnerUser() && r.isLocked ? `<button type="button" class="btn btn-outline btn-sm" onclick='toggleFileLock("${r.recordId}", false)'>🔓 अनलक</button>` : ""}
-                      ${isOwnerUser() ? `<button type="button" class="btn btn-danger btn-sm" onclick='deleteSavedRecord("${r.recordId}")'>🗑️</button>` : ""}
+                      <button type="button" class="btn btn-primary btn-sm" onclick='openWizardForEdit("${r.recordId}")'>${r.isLocked && !isAdminOrOwnerUser() ? "👁️ हेर्नुहोस्" : "✏️ इडिट/थप"}</button>
+                      ${isAdminOrOwnerUser() && r.isLocked ? `<button type="button" class="btn btn-outline btn-sm" onclick='toggleFileLock("${r.recordId}", false)'>🔓 अनलक</button>` : ""}
+                      ${isAdminOrOwnerUser() ? `<button type="button" class="btn btn-danger btn-sm" onclick='deleteSavedRecord("${r.recordId}")'>🗑️</button>` : ""}
                     </td>                  </tr>
                 `;
       }).join("")}
@@ -4640,6 +4868,7 @@ function importFullBackup(input) {
       const apps = (record.applicants || []).map(a => a.name).filter(Boolean).join(", ") || "निवेदक नखुलेको";
       document.getElementById("activeFileSummaryText").textContent = `${record.uniqueId} — ${apps} [${st.label}]`;
       banner.classList.remove("hidden");
+      updateFloatingTipotButton();
     }
 
     function selectFileForWork(recId) {
@@ -4648,6 +4877,7 @@ function importFullBackup(input) {
       record = JSON.parse(JSON.stringify(found));
       visitedSteps = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
       localStorage.setItem("bhumi_active_record_id", record.recordId);
+      saveLastSelectedRecId(record.recordId);
       resetFormFromRecord();
       updateActiveFileBanner();
       renderDashboard();
@@ -4669,6 +4899,7 @@ function importFullBackup(input) {
     }
 
     function createNewFileAndOpenWizard() {
+      clearLastSelectedRecId();
       record = createEmptyRecord();
       visitedSteps = new Set([1]);
       resetFormFromRecord();
@@ -4678,7 +4909,7 @@ function importFullBackup(input) {
 
 function openWizardForEdit(recId) {
       const found = getAllRecords().find(r => r.recordId === recId);
-      if (found && found.isLocked && !isOwnerUser()) {
+      if (found && found.isLocked && !isAdminOrOwnerUser()) {
         alert(`🔒 यो फाइल (${found.uniqueId}) तिरोको लागि पत्र प्रिन्ट भइसकेकाले लक गरिएको छ।\n\nयसमा परिवर्तन गर्न Owner लगइन (वा Owner बाट अनलक) आवश्यक छ।`);
         return;
       }
@@ -4688,7 +4919,7 @@ function openWizardForEdit(recId) {
     }
 
     async function toggleFileLock(recId, lockState) {
-      if (!isOwnerUser()) { alert("यो सुविधा केवल Owner को लागि मात्र हो।"); return; }
+      if (!isAdminOrOwnerUser()) { alert("यो सुविधा केवल Owner को लागि मात्र हो।"); return; }
       const target = cachedRecords.find(r => r.recordId === recId);
       if (!target) return;
       target.isLocked = lockState;
@@ -4717,6 +4948,7 @@ function openWizardForEdit(recId) {
       record = JSON.parse(JSON.stringify(rec));
       visitedSteps = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
       localStorage.setItem("bhumi_active_record_id", record.recordId);
+      saveLastSelectedRecId(record.recordId);
       resetFormFromRecord();
       goToStep(1);
       closeSavedFilesModal();
@@ -4842,6 +5074,16 @@ function openWizardForEdit(recId) {
       }));
 
       applySettings();
+      if (CloudSync?.getCurrentUser()) {
+        if (isAdminOrOwnerUser()) {
+          OfficeAdmin.saveOfficeLetterheadToCloud(globalOfficeSettings)
+            .then(() => showToast("✓ कार्यालयको लेटरहेड अनलाइनमा सेभ भयो ।"));
+        } else {
+          if (confirm("तपाईं कर्मचारी हुनुहुन्छ। के यो नयाँ लेटरहेड स्वीकृतिको लागि एडमिनलाई रिक्वेस्ट पठाउने?")) {
+            OfficeAdmin.sendLetterheadRequest(globalOfficeSettings);
+          }
+        }
+      }
       closeSettingsModal();
       showToast("कार्यालय सेटिङ (global_office_settings) सेभ गरियो।");
     }
@@ -5092,7 +5334,28 @@ function openWizardForEdit(recId) {
       localStorage.setItem("bhumi_active_record_id", record.recordId);
       window.open(`sifaris_form.html?id=${encodeURIComponent(record.recordId)}`, "_blank");
     }
+    function getLastSelectedStorageKey() {
+      const email = (CloudSync?.getCurrentUser()?.email || "offline").trim().toLowerCase();
+      return `bhumi_last_selected_rec_${email}`;
+    }
 
+    function saveLastSelectedRecId(recId) {
+      if (!recId) return;
+      localStorage.setItem(getLastSelectedStorageKey(), recId);
+    }
+
+    function clearLastSelectedRecId() {
+      localStorage.removeItem(getLastSelectedStorageKey());
+    }
+function toggleContinuousPrintMode() {
+      const chk = document.getElementById("chkContinuousPrint");
+      document.body.classList.toggle("continuous-print", !!(chk && chk.checked));
+    }
+
+    function printWizardPreview() {
+      toggleContinuousPrintMode();
+      window.print();
+    }
     // Start app
     init();
   </script>

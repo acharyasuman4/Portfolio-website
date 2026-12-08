@@ -20,6 +20,7 @@ const CloudSync = (function () {
   let auth = null;
   let idb = null;
   let currentUser = null;
+  let currentProfile = null;
   let unsubscribeRealtime = null;
   let _onAuthAndSync = null;
   let _onRealtimeUpdate = null;
@@ -31,15 +32,12 @@ const CloudSync = (function () {
       req.onupgradeneeded = (e) => {
         const database = e.target.result;
         const tx = e.target.transaction;
-
         if (!database.objectStoreNames.contains(CLOUD_STORE)) {
           database.createObjectStore(CLOUD_STORE, { keyPath: "recordId" });
         }
         if (!database.objectStoreNames.contains(OFFLINE_STORE)) {
           database.createObjectStore(OFFLINE_STORE, { keyPath: "recordId" });
         }
-
-        // पुरानो v1 'records' स्टोर भए डाटा सुरक्षित माइग्रेट गर्ने
         if (database.objectStoreNames.contains("records")) {
           const oldStore = tx.objectStore("records");
           const getAllReq = oldStore.getAll();
@@ -49,11 +47,8 @@ const CloudSync = (function () {
             const cldStore = tx.objectStore(CLOUD_STORE);
             oldList.forEach(r => {
               if (!r || !r.recordId || r._deleted) return;
-              if (!r.updatedBy || r.updatedBy === "offline") {
-                offStore.put(r);
-              } else {
-                cldStore.put(r);
-              }
+              if (!r.updatedBy || r.updatedBy === "offline") offStore.put(r);
+              else cldStore.put(r);
             });
           };
         }
@@ -114,25 +109,49 @@ const CloudSync = (function () {
     });
   }
 
-  // हाल लगइन छ भने cloud_records मात्र, नत्र offline_records मात्र दिने
+  // Firestore को app_users बाट सिधै role (owner / admin / staff) पढ्ने
+  async function loadUserProfile(user) {
+    if (!user) { currentProfile = null; return null; }
+    const email = (user.email || "").trim().toLowerCase();
+
+    let docData = null;
+    try {
+      const snap = await db.collection("app_users").doc(email).get();
+      if (snap.exists) docData = snap.data();
+    } catch {}
+
+    if (docData && docData.disabled === true) {
+      alert("तपाईंको आईडी Owner/Admin द्वारा हटाइएको छ। कृपया कार्यालय प्रमुखसँग सम्पर्क गर्नुहोस्।");
+      await auth.signOut();
+      currentProfile = null;
+      return null;
+    }
+
+    currentProfile = {
+      email,
+      name: docData?.name || email.split("@")[0],
+      pad: docData?.pad || "",
+      role: docData?.role || "staff",
+      officeCode: docData?.officeCode || ""
+    };
+    return currentProfile;
+  }
+
   async function getActiveRecords() {
     if (currentUser) {
-      return idbGetFromStore(CLOUD_STORE);
+      const all = await idbGetFromStore(CLOUD_STORE);
+      if (currentProfile && currentProfile.role !== "owner") {
+        const myCode = currentProfile.officeCode || "__NONE__";
+        return all.filter(r => r.officeCode === myCode);
+      }
+      return all;
     }
     return idbGetFromStore(OFFLINE_STORE);
   }
 
-  async function getOfflineRecords() {
-    return idbGetFromStore(OFFLINE_STORE);
-  }
-
-  async function putOfflineMany(records) {
-    return idbPutManyInStore(OFFLINE_STORE, records);
-  }
-
-  async function putCloudMany(records) {
-    return idbPutManyInStore(CLOUD_STORE, records);
-  }
+  async function getOfflineRecords() { return idbGetFromStore(OFFLINE_STORE); }
+  async function putOfflineMany(records) { return idbPutManyInStore(OFFLINE_STORE, records); }
+  async function putCloudMany(records) { return idbPutManyInStore(CLOUD_STORE, records); }
 
   function syncChildTabCache(activeRec, allRecords) {
     try {
@@ -141,7 +160,6 @@ const CloudSync = (function () {
       } else {
         localStorage.removeItem("bhumi_active_record_id");
       }
-
       let payload = JSON.stringify(allRecords || []);
       if (payload.length > 3500000) {
         const subset = (allRecords || []).slice(0, 50);
@@ -151,7 +169,7 @@ const CloudSync = (function () {
         payload = JSON.stringify(subset);
       }
       localStorage.setItem(LEGACY_LS_KEY, payload);
-    } catch (e) {
+    } catch {
       if (activeRec && activeRec.uniqueId) {
         try { localStorage.setItem(LEGACY_LS_KEY, JSON.stringify([activeRec])); } catch {}
       } else {
@@ -169,35 +187,68 @@ const CloudSync = (function () {
 
   function startRealtimeListener() {
     stopRealtimeListener();
-    if (!db || !currentUser) return;
+    if (!db || !currentUser || !currentProfile) return;
+    const isOwner = currentProfile.role === "owner";
+    if (!isOwner && !currentProfile.officeCode) return;
+
     const sinceMs = Number(localStorage.getItem(LAST_SYNC_KEY) || "0");
-    unsubscribeRealtime = db.collection("records")
-      .where("updatedAtMs", ">", sinceMs)
-      .onSnapshot(async (snap) => {
-        if (snap.empty) return;
-        const changed = [];
-        let maxMs = sinceMs;
-        snap.docChanges().forEach(change => {
-          const d = change.doc.data();
-          changed.push(d);
-          if ((d.updatedAtMs || 0) > maxMs) maxMs = d.updatedAtMs;
-        });
-        if (changed.length > 0) {
-          await idbPutManyInStore(CLOUD_STORE, changed);
-          localStorage.setItem(LAST_SYNC_KEY, String(maxMs));
-          if (typeof _onRealtimeUpdate === "function") _onRealtimeUpdate(changed);
-        }
-      }, (err) => {
-        console.warn("Realtime sync warning:", err);
+    let query = isOwner
+      ? db.collection("records").where("updatedAtMs", ">", sinceMs)
+      : db.collection("records").where("officeCode", "==", currentProfile.officeCode);
+
+    unsubscribeRealtime = query.onSnapshot(async (snap) => {
+      if (snap.empty) return;
+      const changed = [];
+      let maxMs = sinceMs;
+      snap.docChanges().forEach(change => {
+        const d = change.doc.data();
+        if (!isOwner && (d.updatedAtMs || 0) <= sinceMs) return;
+        changed.push(d);
+        if ((d.updatedAtMs || 0) > maxMs) maxMs = d.updatedAtMs;
       });
+      if (changed.length > 0) {
+        await idbPutManyInStore(CLOUD_STORE, changed);
+        localStorage.setItem(LAST_SYNC_KEY, String(maxMs));
+        if (typeof _onRealtimeUpdate === "function") _onRealtimeUpdate(changed);
+      }
+    }, (err) => {
+      console.warn("Realtime sync warning:", err);
+    });
   }
 
   async function deltaSyncFromCloud(forceFull = false) {
-    if (!db || !currentUser) return 0;
-    const lastMs = forceFull ? 0 : Number(localStorage.getItem(LAST_SYNC_KEY) || "0");
-    let query = db.collection("records");
-    if (lastMs > 0) query = query.where("updatedAtMs", ">", lastMs);
-    const snap = await query.get();
+    if (!db || !currentUser || !currentProfile) return 0;
+    const isOwner = currentProfile.role === "owner";
+    if (!isOwner && !currentProfile.officeCode) return 0;
+
+    const existingCloud = await idbGetFromStore(CLOUD_STORE);
+    const shouldForce = forceFull || existingCloud.length === 0;
+    const lastMs = shouldForce ? 0 : Number(localStorage.getItem(LAST_SYNC_KEY) || "0");
+    let snap;
+
+    if (isOwner) {
+      let q = db.collection("records");
+      if (lastMs > 0) q = q.where("updatedAtMs", ">", lastMs);
+      snap = await q.get();
+    } else {
+      if (lastMs > 0) {
+        try {
+          snap = await db.collection("records")
+            .where("officeCode", "==", currentProfile.officeCode)
+            .where("updatedAtMs", ">", lastMs)
+            .get();
+        } catch (e) {
+          snap = await db.collection("records")
+            .where("officeCode", "==", currentProfile.officeCode)
+            .get();
+        }
+      } else {
+        snap = await db.collection("records")
+          .where("officeCode", "==", currentProfile.officeCode)
+          .get();
+      }
+    }
+
     const fetched = [];
     let maxMs = lastMs;
     snap.forEach(doc => {
@@ -205,6 +256,7 @@ const CloudSync = (function () {
       fetched.push(d);
       if ((d.updatedAtMs || 0) > maxMs) maxMs = d.updatedAtMs;
     });
+
     if (fetched.length > 0) {
       await idbPutManyInStore(CLOUD_STORE, fetched);
       localStorage.setItem(LAST_SYNC_KEY, String(maxMs));
@@ -225,7 +277,7 @@ const CloudSync = (function () {
     await openIDB();
 
     if (typeof firebase === "undefined") {
-      if (_onAuthAndSync) _onAuthAndSync({ mode: "offline", user: null });
+      if (_onAuthAndSync) _onAuthAndSync({ mode: "offline", user: null, profile: null });
       return;
     }
 
@@ -240,16 +292,26 @@ const CloudSync = (function () {
       stopRealtimeListener();
       if (user) {
         try {
-          await deltaSyncFromCloud(false);
-          startRealtimeListener();
+          const prevEmail = localStorage.getItem("bhumi_last_logged_email");
+          if (prevEmail && prevEmail !== (user.email || "").toLowerCase()) {
+            await clearCloudSessionCache();
+          }
+          localStorage.setItem("bhumi_last_logged_email", (user.email || "").toLowerCase());
+          await loadUserProfile(user);
+          if (currentUser) {
+            await deltaSyncFromCloud(false);
+            startRealtimeListener();
+          }
         } catch (err) {
           console.error("Sync error:", err);
         }
       } else {
-        // लगआउट अवस्थामा अनलाइन फाइलहरू लोकल क्यासबाट पूर्ण रूपमा लुकाउने/हटाउने
+        currentProfile = null;
         await clearCloudSessionCache();
       }
-      if (_onAuthAndSync) _onAuthAndSync({ mode: user ? "online" : "needs_login", user });
+      if (_onAuthAndSync) {
+        _onAuthAndSync({ mode: currentUser ? "online" : "needs_login", user: currentUser, profile: currentProfile });
+      }
     });
   }
 
@@ -261,6 +323,7 @@ const CloudSync = (function () {
   async function logout() {
     stopRealtimeListener();
     currentUser = null;
+    currentProfile = null;
     if (auth) await auth.signOut();
     await clearCloudSessionCache();
   }
@@ -271,6 +334,12 @@ const CloudSync = (function () {
     clean.updatedAt = new Date().toLocaleString();
     clean.updatedBy = currentUser ? currentUser.email : "offline";
     clean._deleted = false;
+
+    if (currentProfile && currentProfile.officeCode && !clean.officeCode) {
+      clean.officeCode = currentProfile.officeCode;
+    } else if (!clean.officeCode && typeof OfficeAdmin !== "undefined") {
+      clean.officeCode = OfficeAdmin.getCurrentOfficeCode();
+    }
 
     if (db && currentUser) {
       await idbPutManyInStore(CLOUD_STORE, [clean]);
@@ -289,24 +358,20 @@ const CloudSync = (function () {
         recordId: recId,
         _deleted: true,
         updatedAtMs: Date.now(),
-        deletedBy: currentUser.email
+        deletedBy: currentUser.email,
+        deletedAt: new Date().toLocaleString()
       }, { merge: true });
     } else {
       await idbDeleteFromStore(OFFLINE_STORE, recId);
     }
   }
 
-  // छानिएका अफलाइन फाइलहरू अनलाइनमा अपलोड गर्ने:
-  // यदि Unique ID अनलाइनमा पहिले नै भए सोही recordId मा अपडेट हुने, नभए नयाँ फाइल थपिने
   async function uploadSelectedOfflineToCloud(selectedIds, normalizeUidFn) {
     if (!db || !currentUser) throw new Error("पहिले अनलाइन लगइन गर्नुहोस्।");
     const offlineList = await getOfflineRecords();
-    const cloudList = await idbGetFromStore(CLOUD_STORE);
+    const cloudList = await getActiveRecords();
 
-    const normUid = typeof normalizeUidFn === "function"
-      ? normalizeUidFn
-      : (s => String(s || "").trim());
-
+    const normUid = typeof normalizeUidFn === "function" ? normalizeUidFn : (s => String(s || "").trim());
     const cloudByUid = {};
     cloudList.forEach(c => {
       if (c.uniqueId) cloudByUid[normUid(c.uniqueId)] = c;
@@ -314,6 +379,10 @@ const CloudSync = (function () {
 
     const chosen = offlineList.filter(r => selectedIds.includes(r.recordId));
     if (chosen.length === 0) return { uploaded: 0, updated: 0, created: 0 };
+
+    const activeOfficeCode = (currentProfile && currentProfile.officeCode)
+      ? currentProfile.officeCode
+      : (typeof OfficeAdmin !== "undefined" ? OfficeAdmin.getCurrentOfficeCode() : "");
 
     let updated = 0, created = 0;
     const chunkSize = 400;
@@ -327,21 +396,19 @@ const CloudSync = (function () {
         const uidKey = normUid(offRec.uniqueId);
         const existingCloud = cloudByUid[uidKey];
         const targetRecordId = existingCloud ? existingCloud.recordId : offRec.recordId;
-
-        if (existingCloud) updated++;
-        else created++;
+        if (existingCloud) updated++; else created++;
 
         const payload = {
           ...JSON.parse(JSON.stringify(offRec)),
           recordId: targetRecordId,
+          officeCode: existingCloud?.officeCode || offRec.officeCode || activeOfficeCode,
           updatedAtMs: Date.now(),
           updatedAt: new Date().toLocaleString(),
           updatedBy: currentUser.email,
           _deleted: false
         };
 
-        const ref = db.collection("records").doc(targetRecordId);
-        batch.set(ref, payload);
+        batch.set(db.collection("records").doc(targetRecordId), payload);
         uploadedForCloudStore.push(payload);
       });
 
@@ -349,7 +416,6 @@ const CloudSync = (function () {
       await idbPutManyInStore(CLOUD_STORE, uploadedForCloudStore);
     }
 
-    // अपलोड भइसकेका फाइलहरूलाई offline_records बाट हटाउने
     for (const offRec of chosen) {
       await idbDeleteFromStore(OFFLINE_STORE, offRec.recordId);
     }
@@ -359,6 +425,7 @@ const CloudSync = (function () {
   }
 
   return {
+    FIREBASE_CONFIG,
     init,
     login,
     logout,
@@ -371,6 +438,9 @@ const CloudSync = (function () {
     deltaSyncFromCloud,
     uploadSelectedOfflineToCloud,
     syncChildTabCache,
-    getCurrentUser: () => currentUser
+    getCurrentUser: () => currentUser,
+    getUserProfile: () => currentProfile,
+    getFirestore: () => db,
+    getAuth: () => auth
   };
 })();

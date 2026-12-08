@@ -304,6 +304,8 @@ function buildClosingText(rec) {
         ? `${hc.phrase} र मिसिल संलग्न पेश भएका तथा बुझिएका अन्य प्रमाण`
         : `मिसिल संलग्न पेश भएका तथा बुझिएका प्रमाण`;
 
+        const mohiPhrase = (typeof buildMohiKittaGroupsPhrase === "function") ? buildMohiKittaGroupsPhrase(rec) : "";
+const mohiKeepPart = mohiPhrase ? ` ${mohiPhrase} कायम राखि` : "";
       // २. भिडी आएबमोजिम पछि कसको नाममा के हुने भन्ने भाग
       const targetOwnerPhrase = hc.hasApplicantRelinquished
         ? `निवेदकमध्येका ${hc.remainingNamesText}को नाममा`
@@ -311,7 +313,7 @@ function buildClosingText(rec) {
       const dartaAction = isNamsari ? "जग्गा दर्ता नामसारी हुन" : "जग्गा दर्ता हुन";
 
       return toNepaliDigits(
-        `भनि नापी कार्यालयको फिल्ड निरीक्षण प्रतिवेदन र यस कार्यालयबाट बुझिएको स्थलगत सर्जमिन सिफारिसबाट खुली आएको हुँदा ${pramaanPart} समेतका आधारमा माग भएका जग्गामा साविक देखि हालसम्मका प्रमाण तथा हकभोगको अवस्था समेत भिडी आएबमोजिम ${targetOwnerPhrase} ${dartaAction} मालपोत नियमावली २०३६ को नियम ४ख बमोजिमको जग्गा दर्ता समितिको बैठकमा आवश्यक छलफलका लागि निर्णयार्थ पेश गरेका छौँ । श्रीमानको जो आदेश ।`
+        `भनि नापी कार्यालयको फिल्ड निरीक्षण प्रतिवेदन र यस कार्यालयबाट बुझिएको स्थलगत सर्जमिन सिफारिसबाट खुली आएको हुँदा ${pramaanPart} समेतका आधारमा माग भएका जग्गामा साविक देखि हालसम्मका प्रमाण तथा हकभोगको अवस्था समेत भिडी आएबमोजिम ${targetOwnerPhrase} ${mohiKeepPart} ${dartaAction} मालपोत नियमावली २०३६ को नियम ४ख बमोजिमको जग्गा दर्ता समितिको बैठकमा आवश्यक छलफलका लागि निर्णयार्थ पेश गरेका छौँ । श्रीमानको जो आदेश ।`
       );
     }
 
@@ -575,10 +577,13 @@ function computeNivedakParts(rec) {
       const lagatPhrase = (typeof buildLagatPhrase === "function")
         ? buildLagatPhrase(rec)
         : "साविक लगतबाट";
+        const hakPhrase = (typeof buildHakSifarisPhrase === "function")
+        ? buildHakSifarisPhrase(rec)
+        : `${sif.local || "......."} वडा नं. ${sif.ward || "..."} को च.नं. ${sif.chNo || "..."} मिति ${sif.date || "......."} को`;
 
       const sif = rec?.sifaris?.hak || {};
       const isNamsari = (rec?.darta?.type === "दर्ता नामसारी");
-      const nivedakBibaran = `${joinedApplicants}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${apps.length > 1 ? "हामी" : "म"} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${sif.local || "......."} वडा नं. ${sif.ward || "..."} को च.नं. ${sif.chNo || "..."} मिति ${sif.date || "......."} को हकभोग${isNamsari ? " र हकदार" : ""} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`;
+      const nivedakBibaran = `${joinedApplicants}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${apps.length > 1 ? "हामी" : "म"} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${hakPhrase} हकभोग${isNamsari ? " र हकदार" : ""} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको ।`;
 
       const docs = (rec?.documents || []).filter(d => d.checked).map(d => d.name);
       const fallbackPaxi = `मा मिसिल संलग्न ${docs.length ? joinWithRa(docs) : "......."} समेतको आधारमा`;
@@ -746,7 +751,10 @@ function computeNivedakParts(rec) {
       const p1 = document.getElementById("nivedakParaInput").value.trim();
       const moth = document.getElementById("mothParaInput").value.trim();
       const lagat = document.getElementById("lagatParaInput").value.trim();
-      const p2 = [moth, lagat].filter(Boolean).join(" ");
+
+      const mohiPhrase = (typeof buildMohiKittaGroupsPhrase === "function") ? buildMohiKittaGroupsPhrase(currentRecord) : "";
+const mohiP2 = mohiPhrase ? `फिल्डबुकमा ${mohiPhrase} जनिएको देखिएको ।` : "";
+const p2 = [moth, lagat, mohiP2].filter(Boolean).join(" ");
 
       const nPaxi = document.getElementById("nivedakPaxiInput").value.trim();
       const suchana = document.getElementById("suchanaParaInput").value.trim();

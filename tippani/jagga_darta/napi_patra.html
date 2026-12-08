@@ -582,6 +582,10 @@ const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getToda
       const rowsHtml = lands.length
         ? lands.map((l, i) => {
             const virahKisim = [l.fbBiraha, l.fbKisim].filter(Boolean).join(" / ");
+                  const mohiName = (l.fbMohi || "").trim();
+          const hasMohi = mohiName && mohiName !== "छैन" && mohiName !== "-";
+          const mohiCell = hasMohi ? `मोही ${mohiName}` : "";
+
             return `
               <tr>
                 <td>${toNepaliDigits(i + 1)}</td>
@@ -591,10 +595,11 @@ const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getToda
                 <td>${escapeHtml(formatArea(l))}</td>
                 <td>${escapeHtml(getLandOwnerDisplay(l))}</td>
                 <td>${escapeHtml(virahKisim || "-")}</td>
+                <td>${escapeHtml(l.mohiCell)}</td>
               </tr>
             `;
           }).join("")
-        : `<tr><td colspan="7">कुनै कित्ता विवरण छैन</td></tr>`;
+        : `<tr><td colspan="8">कुनै कित्ता विवरण छैन</td></tr>`;
 
       const ccLines = bodharthaList
         .filter(b => b.name.trim() || b.addr.trim())
@@ -631,6 +636,7 @@ const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getToda
               <th>क्षेत्रफल</th>
               <th>जग्गाधनीको नाम</th>
               <th>विरह</th>
+              <th>कैफियत</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>

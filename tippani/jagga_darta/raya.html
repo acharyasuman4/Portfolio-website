@@ -410,8 +410,11 @@
       const isNamsari = (rec?.darta?.type === "दर्ता नामसारी");
       const hak = rec?.sifaris?.hak || {};
       const farak = rec?.sifaris?.farak || {};
+      const hakPhrase = (typeof buildHakSifarisPhrase === "function")
+        ? buildHakSifarisPhrase(rec)
+        : `${sif.local || "......."} वडा नं. ${sif.ward || "..."} को च.नं. ${sif.chNo || "..."} मिति ${sif.date || "......."} को`;
 
-      let sifarisDesc = `${hak.local || "......."} वडा नं. ${hak.ward || "..."} को च.नं. ${hak.chNo || "..."} मिति ${hak.date || "......."} को हकभोग${isNamsari ? " र हकदार" : ""} खुली आएको सिफारिस`;
+      let sifarisDesc = `${hakPhrase} हकभोग${isNamsari ? " र हकदार" : ""} खुली आएको सिफारिस`;
       if (farak.chNo || farak.date || farak.details) {
         sifarisDesc += ` तथा ${farak.local || hak.local || "......."} वडा नं. ${farak.ward || hak.ward || "..."} को च.नं. ${farak.chNo || "..."} मिति ${farak.date || "......."} को ${farak.details ? farak.details + " भनी " : ""}फरक परेको सिफारिस`;
       }
@@ -441,9 +444,11 @@ if (rec?.nibedakBibaran?.customEdited && rec.nibedakBibaran.nivedakPaxiBibaran) 
     const targetOwnerPhrase = hc.hasApplicantRelinquished
       ? `निवेदकमध्येका ${hc.remainingNamesText}को नाममा`
       : `${appWord} ${appNames}को नाममा`;
+      const mohiPhrase = (typeof buildMohiKittaGroupsPhrase === "function") ? buildMohiKittaGroupsPhrase(rec) : "";
+    const mohiKeepPart = mohiPhrase ? ` ${mohiPhrase} कायम राखि` : "";
 
       return toNepaliDigits(
-        `मिसिल संलग्न ${sifarisDesc}${docsPart}, ३५ दिने हकदावीको सूचना प्रकाशित गर्दा दावी नपरेको, सर्जमिन मुचुल्का${hcPart} लगायतका आधारमा ${landSummary} ${landSuffix} ${targetOwnerPhrase} ${dartaAction} हुने ठहर्छ ।`
+        `मिसिल संलग्न ${sifarisDesc}${docsPart}, ३५ दिने हकदावीको सूचना प्रकाशित गर्दा दावी नपरेको, सर्जमिन मुचुल्का${hcPart} लगायतका आधारमा ${landSummary} ${landSuffix} ${targetOwnerPhrase} ${mohiKeepPart} ${dartaAction} हुने ठहर्छ ।`
       );
     }
 

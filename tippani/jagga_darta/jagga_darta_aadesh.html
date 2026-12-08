@@ -790,6 +790,12 @@ if (rec.dartaAadeshDate && rec.dartaAadeshDate.trim()) {
       const rowsHtml = lands.length
         ? lands.map((l, i) => {
             const virah = [l.fbBiraha, l.fbKisim].filter(Boolean).join(" / ");
+                  const fk = (l.finalKaifiyat || "").trim();
+          const mohiName = (l.fbMohi || "").trim();
+          const hasMohi = mohiName && mohiName !== "छैन" && mohiName !== "-";
+          const mohiLabel = hasMohi ? `मोही ${mohiName}` : "";
+          const finalCell = [fk, mohiLabel].filter(Boolean).join(", ");
+
             return `
               <tr>
                 <td>${toNepaliDigits(i + 1)}.</td>
@@ -799,7 +805,7 @@ if (rec.dartaAadeshDate && rec.dartaAadeshDate.trim()) {
                 <td>${escapeHtml(formatArea(l))}</td>
                 <td>${escapeHtml(virah || "-")}</td>
                 <td>${escapeHtml(getLandOwnerDisplay(l))}</td>
-                <td>${escapeHtml(l.finalKaifiyat || "")}</td>
+                <td>${escapeHtml(finalCell)}</td>
               </tr>
             `;
           }).join("")

@@ -20,16 +20,6 @@
     return { grand: "नाती", parent: "छोरा" };
   }
 
-  // १. रेकर्डबाट फरक परेकोमा सिफारिस सूची निकाल्ने (नयाँ र पुरानो दुवै फर्म्याट सपोर्ट)
-  function getFarakSifarisList(rec) {
-    const list = rec?.sifaris?.farakList;
-    if (Array.isArray(list) && list.length > 0) return list;
-    const single = rec?.sifaris?.farak;
-    if (single && (single.details || single.chNo || single.date || single.local)) {
-      return [single];
-    }
-    return [];
-  }
 
   // २. फरक परेकोमा सिफारिसको प्रत्येक चिठीलाई शर्त अनुसार वाक्य बनाउने
   function buildFarakSifarisPhrases(farakList) {
@@ -320,5 +310,96 @@
     };
   }
   global.getHakChhodneSummary = getHakChhodneSummary;
+
+  // फरक परेको सिफारिस: च.नं., मिति वा व्यहोरा भरिएको भए मात्र गन्ने (केवल स्थानीय तह/वडा अटो-भरिँदा नगन्ने)
+  function getFarakSifarisList(rec) {
+    const list = rec?.sifaris?.farakList;
+    if (Array.isArray(list) && list.length > 0) {
+      return list.filter(f => (f.details && f.details.trim()) || (f.chNo && f.chNo.trim()) || (f.date && f.date.trim()));
+    }
+    const single = rec?.sifaris?.farak;
+    if (single && ((single.details && single.details.trim()) || (single.chNo && single.chNo.trim()) || (single.date && single.date.trim()))) {
+      return [single];
+    }
+    return [];
+  }
+
+  // १. एक वा सोभन्दा बढी हकभोगको सिफारिसको सूची र वाक्य बनाउने
+  function getHakSifarisList(rec) {
+    const list = rec?.sifaris?.hakList;
+    if (Array.isArray(list) && list.length > 0) {
+      return list.filter(h => (h.local && h.local.trim()) || (h.ward && h.ward.trim()) || (h.chNo && h.chNo.trim()) || (h.date && h.date.trim()));
+    }
+    const single = rec?.sifaris?.hak;
+    if (single && ((single.local && single.local.trim()) || (single.ward && single.ward.trim()) || (single.chNo && single.chNo.trim()) || (single.date && single.date.trim()))) {
+      return [single];
+    }
+    return [];
+  }
+
+  function buildHakSifarisPhrase(rec) {
+    const norm = s => String(s || "").trim().replace(/\s+/g, " ");
+    const list = getHakSifarisList(rec);
+    if (list.length === 0) {
+      return "....... को ... नं. वडा कार्यालयको च.नं. ... मिति ....... को";
+    }
+
+    let prevLocal = null;
+    let prevWard = null;
+
+    const parts = list.map((h, idx) => {
+      const local = norm(h.local) || ".......";
+      const ward = norm(h.ward) || "...";
+      const chNo = norm(h.chNo) || "...";
+      const date = norm(h.date) || ".......";
+
+      let officePart = "";
+      if (idx === 0) {
+        officePart = `${local}को ${ward} नं. वडा कार्यालयको`;
+      } else if (local === prevLocal && ward === prevWard) {
+        officePart = `ऐ.ऐ.को`;
+      } else if (local === prevLocal) {
+        officePart = `ऐ. ${ward} नं. वडा कार्यालयको`;
+      } else {
+        officePart = `${local}को ${ward} नं. वडा कार्यालयको`;
+      }
+
+      prevLocal = local;
+      prevWard = ward;
+      return `${officePart} च.नं. ${chNo} मिति ${date}`;
+    });
+
+    return _toNepaliDigits(`${_joinWithRa(parts)} को`);
+  }
+
+  // २. कित्ता र मोही समूह वाक्य बनाउने (जस्तै: कि.नं. ५२०, ५२१ मा मोही राम र कि.नं. ५२४ मा मोही श्याम)
+  function buildMohiKittaGroupsPhrase(rec) {
+    const lands = rec?.lands || [];
+    const norm = s => String(s || "").trim().replace(/\s+/g, " ");
+    const groups = [];
+    const mohiMap = {};
+
+    lands.forEach(l => {
+      const mohi = norm(l.fbMohi);
+      const kitta = norm(l.kitta);
+      if (!mohi || mohi === "छैन" || mohi === "-" || !kitta) return;
+      if (!mohiMap[mohi]) {
+        mohiMap[mohi] = { mohi, kittas: [] };
+        groups.push(mohiMap[mohi]);
+      }
+      if (!mohiMap[mohi].kittas.includes(kitta)) {
+        mohiMap[mohi].kittas.push(kitta);
+      }
+    });
+
+    if (groups.length === 0) return "";
+
+    const clauses = groups.map(g => `कि.नं. ${g.kittas.join(", ")} मा मोही ${g.mohi}`);
+    return _toNepaliDigits(_joinWithRa(clauses));
+  }
+
+  global.getHakSifarisList = getHakSifarisList;
+  global.buildHakSifarisPhrase = buildHakSifarisPhrase;
+  global.buildMohiKittaGroupsPhrase = buildMohiKittaGroupsPhrase;
 })(window);
 
