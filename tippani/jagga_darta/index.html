@@ -931,14 +931,18 @@
       font-size: 13.5px;
       font-weight: 700;
       cursor: grab;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
       display: inline-flex;
       align-items: center;
       gap: 7px;
       user-select: none;
       touch-action: none;
     }
-    .floating-tipot-btn:active { cursor: grabbing; }
+
+    .floating-tipot-btn:active {
+      cursor: grabbing;
+    }
+
     .floating-tipot-badge {
       background: #f59e0b;
       color: #0f172a;
@@ -947,11 +951,13 @@
       font-size: 11px;
       font-weight: 700;
     }
+
     /* ड्र्याग गर्दा भित्रको iframe ले माउस नरोकोस् */
     body.is-dragging-tipot iframe {
       pointer-events: none !important;
       user-select: none !important;
     }
+
     /* टिपोट पपअप विजार्ड (#wizardModal) को पनि माथि देखियोस् */
     #fileTipotModal {
       z-index: 1000 !important;
@@ -962,14 +968,41 @@
       #step-10 table thead {
         display: table-header-group !important;
       }
+
       #step-10 table tr {
         break-inside: avoid;
         page-break-inside: avoid;
       }
+
       body.continuous-print .preview-section {
         break-inside: auto !important;
         page-break-inside: auto !important;
       }
+    }
+
+    /* Fieldbook Unified Kitta Row */
+    .fb-row-1 {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      align-items: end;
+    }
+
+    .fb-col-owner {
+      flex: 1.2;
+      min-width: 150px;
+    }
+
+    .fb-col-short {
+      flex: 0 0 140px;
+      min-width: 120px;
+    }
+
+    /* विरह र किसिम (~१५ अक्षर जति) */
+    .fb-col-kaifiyat {
+      flex: 2.2;
+      min-width: 200px;
     }
   </style>
 </head>
@@ -984,20 +1017,30 @@
         <span id="headerOfficeTitle">भूमि प्रशासन कार्यालय, सिन्धुपाल्चोक</span>
       </div>
       <div class="header-actions">
-        <button class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)" onclick="openReportsModal()">📊 प्रतिवेदन</button>
-        <button class="btn btn-sm btn-outline hidden" id="btnOpenTrash" style="background:rgba(220,38,38,0.35);color:#fff;border-color:rgba(252,165,165,0.5)" onclick="openTrashModal()">🗑️ Trash</button>
-       <button class="btn btn-sm btn-outline hidden" id="btnOfficeAdmin" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)" onclick="OfficeAdmin.openOfficeAdminModal()">🏢 कार्यालय/युजर</button>
+        <button class="btn btn-sm btn-outline"
+          style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
+          onclick="openReportsModal()">📊 प्रतिवेदन</button>
+        <button class="btn btn-sm btn-outline hidden" id="btnOpenTrash"
+          style="background:rgba(220,38,38,0.35);color:#fff;border-color:rgba(252,165,165,0.5)"
+          onclick="openTrashModal()">🗑️ Trash</button>
+        <button class="btn btn-sm btn-outline hidden" id="btnOfficeAdmin"
+          style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
+          onclick="OfficeAdmin.openOfficeAdminModal()">🏢 कार्यालय/युजर</button>
         <button class="btn btn-sm btn-outline"
           style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"
           onclick="openSavedFilesModal()">📂 सेभ भएका फाइलहरू (<span id="savedCount">०</span>)</button>
-          <button class="btn btn-sm btn-outline" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)" onclick="NepaliDateTool.openModal()">📅 पात्रो / मिति</button>
+        <button class="btn btn-sm btn-outline"
+          style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
+          onclick="NepaliDateTool.openModal()">📅 पात्रो / मिति</button>
         <button class="btn btn-sm btn-outline" id="btnCloudStatus"
           style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
           onclick="openCloudLoginModal()">🔐 अनलाइन लगइन</button>
         <button class="btn btn-sm btn-outline hidden" id="btnManualSync"
           style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
           onclick="manualCloudSync()">🔄 Sync</button>
-<button class="btn btn-sm btn-outline hidden" id="btnUploadLocal" style="background:rgba(245,158,11,0.3);color:#fff;border-color:rgba(253,224,71,0.5)" onclick="openOfflineUploadModal()">☁️ अफलाइन अपलोड (<span id="offlinePendingCount">०</span>)</button>
+        <button class="btn btn-sm btn-outline hidden" id="btnUploadLocal"
+          style="background:rgba(245,158,11,0.3);color:#fff;border-color:rgba(253,224,71,0.5)"
+          onclick="openOfflineUploadModal()">☁️ अफलाइन अपलोड (<span id="offlinePendingCount">०</span>)</button>
         <button class="btn btn-sm btn-outline"
           style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"
           onclick="openSettingsModal()">⚙️ सेटिङ</button>
@@ -1053,17 +1096,19 @@
           <button class="btn btn-success" onclick="createNewFileAndOpenWizard()">➕ नयाँ फाइल (विवरण ईन्ट्री)</button>
         </div>
       </div>
-    <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-     <button type="button" class="btn btn-primary" id="btnTabSarjaminSch" onclick="switchDashSubTab('schedule')">🗓️ सर्जमिन कार्यतालिका</button>
-     <button type="button" class="btn btn-outline" id="btnTabAllFiles" onclick="switchDashSubTab('all_files')">📁 कुल दर्ता फाइल र स्थिती</button>
-   </div>
+      <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="btnTabSarjaminSch" onclick="switchDashSubTab('schedule')">🗓️
+          सर्जमिन कार्यतालिका</button>
+        <button type="button" class="btn btn-outline" id="btnTabAllFiles" onclick="switchDashSubTab('all_files')">📁 कुल
+          दर्ता फाइल र स्थिती</button>
+      </div>
 
-   <div id="sarjaminSchedulePanel" class="card" style="padding:14px 16px; margin-bottom:14px;">
-     <div class="section-title" style="margin-bottom:10px;">
-       <span>🗓️ सर्जमिन कार्यतालिका</span>
-     </div>
-     <div id="sarjaminScheduleContainer"></div>
-   </div>
+      <div id="sarjaminSchedulePanel" class="card" style="padding:14px 16px; margin-bottom:14px;">
+        <div class="section-title" style="margin-bottom:10px;">
+          <span>🗓️ सर्जमिन कार्यतालिका</span>
+        </div>
+        <div id="sarjaminScheduleContainer"></div>
+      </div>
       <!-- Dashboard Stage Cards -->
       <div class="dash-grid" id="dashboardCards"></div>
 
@@ -1072,6 +1117,13 @@
         <div class="section-title" style="margin-bottom:10px;">
           <span id="dashTableTitle">📁 दर्ता भएका फाइलहरूको स्थिती</span>
           <span style="font-size:12px; color:var(--muted);" id="dashTableCount"></span>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select id="ownerOfficeFilterSelect" class="hidden" style="width:auto; padding:4px 8px; font-size:12.5px;"
+              onchange="renderDashboard()">
+              <option value="all">🏢 सबै कार्यालय</option>
+            </select>
+            <span style="font-size:12px; color:var(--muted);" id="dashTableCount"></span>
+          </div>
         </div>
         <div id="dashboardTableContainer"></div>
       </div>
@@ -1246,122 +1298,130 @@
 
             <div id="applicantsListContainer"></div>
             <!-- हक छोड्ने छ? -->
-          <div class="sub-panel" style="margin-top:16px; background:#fffbeb; border-color:#fcd34d;">
-            <div class="sub-panel-title">हक छोड्ने छ? (मञ्जुरीनामा विवरण)</div>
+            <div class="sub-panel" style="margin-top:16px; background:#fffbeb; border-color:#fcd34d;">
+              <div class="sub-panel-title">हक छोड्ने छ? (मञ्जुरीनामा विवरण)</div>
 
-            <div class="form-group" style="margin-bottom:10px;">
-              <label>हक छाड्ने निवेदक छान्नुहोस्ः</label>
-              <div id="hakChhodneApplicantsChecks" class="checkbox-group" style="background:#fff; padding:8px 10px; border:1px solid var(--border); border-radius:6px;">
-                <span style="color:var(--muted); font-size:12.5px;">माथि निवेदक थपेपछि यहाँ छान्न देखिनेछ।</span>
+              <div class="form-group" style="margin-bottom:10px;">
+                <label>हक छाड्ने निवेदक छान्नुहोस्ः</label>
+                <div id="hakChhodneApplicantsChecks" class="checkbox-group"
+                  style="background:#fff; padding:8px 10px; border:1px solid var(--border); border-radius:6px;">
+                  <span style="color:var(--muted); font-size:12.5px;">माथि निवेदक थपेपछि यहाँ छान्न देखिनेछ।</span>
+                </div>
               </div>
+
+              <div class="form-grid" style="align-items:end;">
+                <div class="form-group">
+                  <label for="hcOtherNamesInput">निवेदक बाहेकका अन्य भए (कमा दिएर लेख्नुहोस्)</label>
+                  <input type="text" id="hcOtherNamesInput" placeholder="जस्तैः राम श्रेष्ठ, सीता श्रेष्ठ" />
+                </div>
+                <div class="form-group">
+                  <label for="hcDartaNoInput">द.नं.</label>
+                  <input type="text" id="hcDartaNoInput" placeholder="जस्तैः १२०" />
+                </div>
+                <div class="form-group">
+                  <label for="hcDateInput">मिति</label>
+                  <input type="text" id="hcDateInput" class="nepali-date" maxlength="10" placeholder="२०८३।०५।१०"
+                    oninput="handleDateInput(this)" />
+                </div>
+                <div class="form-group">
+                  <button type="button" class="btn btn-primary" id="btnAddHakChhodne"
+                    onclick="addOrUpdateHakChhodne()">+ थप्नुहोस्</button>
+                  <button type="button" class="btn btn-outline hidden" id="btnCancelHakChhodneEdit"
+                    onclick="cancelHakChhodneEdit()">रद्द</button>
+                </div>
+              </div>
+
+              <div id="hakChhodneListContainer"></div>
             </div>
-
-            <div class="form-grid" style="align-items:end;">
-              <div class="form-group">
-                <label for="hcOtherNamesInput">निवेदक बाहेकका अन्य भए (कमा दिएर लेख्नुहोस्)</label>
-                <input type="text" id="hcOtherNamesInput" placeholder="जस्तैः राम श्रेष्ठ, सीता श्रेष्ठ" />
-              </div>
-              <div class="form-group">
-                <label for="hcDartaNoInput">द.नं.</label>
-                <input type="text" id="hcDartaNoInput" placeholder="जस्तैः १२०" />
-              </div>
-              <div class="form-group">
-                <label for="hcDateInput">मिति</label>
-                <input type="text" id="hcDateInput" class="nepali-date" maxlength="10" placeholder="२०८३।०५।१०" oninput="handleDateInput(this)" />
-              </div>
-              <div class="form-group">
-                <button type="button" class="btn btn-primary" id="btnAddHakChhodne" onclick="addOrUpdateHakChhodne()">+ थप्नुहोस्</button>
-                <button type="button" class="btn btn-outline hidden" id="btnCancelHakChhodneEdit" onclick="cancelHakChhodneEdit()">रद्द</button>
-              </div>
-            </div>
-
-            <div id="hakChhodneListContainer"></div>
-          </div>
           </section>
 
-<!-- STEP 3: लगतको विवरण -->
-        <section id="step-3" class="step-panel hidden">
-          <div class="section-title">
-            <span>३. लगतको विवरण</span>
-          </div>
-
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="lagatPanchayat">लगत रहेको पञ्चायत</label>
-              <input type="text" id="lagatPanchayat" placeholder="साविक पञ्चायतको नाम" />
+          <!-- STEP 3: लगतको विवरण -->
+          <section id="step-3" class="step-panel hidden">
+            <div class="section-title">
+              <span>३. लगतको विवरण</span>
             </div>
 
-            <div class="form-group">
-              <label for="lagatNo">लगत नं.</label>
-              <input type="text" id="lagatNo" placeholder="लगत नं." />
-            </div>
-
-            <div class="form-group" style="justify-content:end;">
-              <label class="check-label" style="padding:8px 10px; background:#eff6ff; border:1px solid #93c5fd; border-radius:6px;">
-                <input type="checkbox" id="lagatIsPurchased" onchange="toggleLagatPurchased()" />
-                <span><strong>खरिद गरि लिएको ?</strong></span>
-              </label>
-            </div>
-
-            <div class="form-group full-width">
-              <label>जग्गाधनीको नाम छान्नुहोस्ः</label>
-              <div class="radio-group">
-                <label class="radio-label">
-                  <input type="radio" name="lagatOwnerType" value="अरू" checked onchange="toggleLagatOwnerType()" /> अरू
-                </label>
-                <label class="radio-label">
-                  <input type="radio" name="lagatOwnerType" value="आफैँ" onchange="toggleLagatOwnerType()" /> आफैँ (निवेदकको नाम)
-                </label>
-              </div>
-            </div>
-
-            <div class="form-group" id="lagatRelationGroup">
-              <label for="lagatRelation">नाता</label>
-              <input type="text" id="lagatRelation" placeholder="जस्तैः बाबु, बाजे, पति..." />
-            </div>
-
-            <div class="form-group">
-              <label for="lagatOwnerName">जग्गाधनीको नाम</label>
-              <input type="text" id="lagatOwnerName" placeholder="लगतमा उल्लेखित जग्गाधनीको नाम" />
-            </div>
-
-            <div class="form-group">
-              <label for="lagatLandName">जग्गाको नाम</label>
-              <input type="text" id="lagatLandName" placeholder="जग्गाको नाम (खेत/बारी/ठाउँ)" />
-            </div>
-          </div>
-
-          <!-- लगत खरिद गरिलिएको भएमा देखिने प्यानल -->
-          <div id="lagatPurchasedPanel" class="sub-panel hidden" style="background:#fffbeb; border-color:#fcd34d;">
-            <div class="sub-panel-title">लगत खरिद गरिलिएको भएमाः</div>
             <div class="form-grid">
               <div class="form-group">
-                <label for="lagatBuyerName">लगत खरिद गर्नेको नाम</label>
-                <input type="text" id="lagatBuyerName" placeholder="खरिद गर्नेको नाम" />
+                <label for="lagatPanchayat">लगत रहेको पञ्चायत</label>
+                <input type="text" id="lagatPanchayat" placeholder="साविक पञ्चायतको नाम" />
               </div>
+
               <div class="form-group">
-                <label for="lagatPassOffice">लिखत पारित गर्ने कार्यालयको नाम</label>
-                <input type="text" id="lagatPassOffice" placeholder="मालपोत / रजिष्ट्रेशन कार्यालय" />
+                <label for="lagatNo">लगत नं.</label>
+                <input type="text" id="lagatNo" placeholder="लगत नं." />
               </div>
-              <div class="form-group">
-                <label for="lagatRegNo">र.नं.</label>
-                <input type="text" id="lagatRegNo" placeholder="रजिष्ट्रेशन नं." />
+
+              <div class="form-group" style="justify-content:end;">
+                <label class="check-label"
+                  style="padding:8px 10px; background:#eff6ff; border:1px solid #93c5fd; border-radius:6px;">
+                  <input type="checkbox" id="lagatIsPurchased" onchange="toggleLagatPurchased()" />
+                  <span><strong>खरिद गरि लिएको ?</strong></span>
+                </label>
               </div>
-              <div class="form-group">
-                <label for="lagatPassDate">मिति</label>
-                <input type="text" id="lagatPassDate" class="nepali-date" maxlength="10" placeholder="२०४५।०२।१०" oninput="handleDateInput(this)" />
+
+              <div class="form-group full-width">
+                <label>जग्गाधनीको नाम छान्नुहोस्ः</label>
+                <div class="radio-group">
+                  <label class="radio-label">
+                    <input type="radio" name="lagatOwnerType" value="अरू" checked onchange="toggleLagatOwnerType()" />
+                    अरू
+                  </label>
+                  <label class="radio-label">
+                    <input type="radio" name="lagatOwnerType" value="आफैँ" onchange="toggleLagatOwnerType()" /> आफैँ
+                    (निवेदकको नाम)
+                  </label>
+                </div>
               </div>
-              <div class="form-group">
-                <label for="lagatDocType">लिखतको प्रकार</label>
-                <input type="text" id="lagatDocType" value="राजिनामा" placeholder="राजिनामा" />
+
+              <div class="form-group" id="lagatRelationGroup">
+                <label for="lagatRelation">नाता</label>
+                <input type="text" id="lagatRelation" placeholder="जस्तैः बाबु, बाजे, पति..." />
               </div>
+
               <div class="form-group">
-                <label for="lagatBuyerRelation">निवेदकसँगको नाता</label>
-                <input type="text" id="lagatBuyerRelation" placeholder="जस्तैः बाबु / बाजे / स्वयम्" />
+                <label for="lagatOwnerName">जग्गाधनीको नाम</label>
+                <input type="text" id="lagatOwnerName" placeholder="लगतमा उल्लेखित जग्गाधनीको नाम" />
+              </div>
+
+              <div class="form-group full-width">
+                <label for="lagatLandName">जग्गाको नाम</label>
+                <input type="text" id="lagatLandName" placeholder="जस्तै पाखोबारी खेत ।१।२। मध्ये" />
               </div>
             </div>
-          </div>
-        </section>
+
+            <!-- लगत खरिद गरिलिएको भएमा देखिने प्यानल -->
+            <div id="lagatPurchasedPanel" class="sub-panel hidden" style="background:#fffbeb; border-color:#fcd34d;">
+              <div class="sub-panel-title">लगत खरिद गरिलिएको भएमाः</div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="lagatBuyerName">लगत खरिद गर्नेको नाम</label>
+                  <input type="text" id="lagatBuyerName" placeholder="खरिद गर्नेको नाम" />
+                </div>
+                <div class="form-group">
+                  <label for="lagatPassOffice">लिखत पारित गर्ने कार्यालयको नाम</label>
+                  <input type="text" id="lagatPassOffice" placeholder="मालपोत / रजिष्ट्रेशन कार्यालय" />
+                </div>
+                <div class="form-group">
+                  <label for="lagatRegNo">र.नं.</label>
+                  <input type="text" id="lagatRegNo" placeholder="रजिष्ट्रेशन नं." />
+                </div>
+                <div class="form-group">
+                  <label for="lagatPassDate">मिति</label>
+                  <input type="text" id="lagatPassDate" class="nepali-date" maxlength="10" placeholder="२०४५।०२।१०"
+                    oninput="handleDateInput(this)" />
+                </div>
+                <div class="form-group">
+                  <label for="lagatDocType">लिखतको प्रकार</label>
+                  <input type="text" id="lagatDocType" value="राजिनामा" placeholder="राजिनामा" />
+                </div>
+                <div class="form-group">
+                  <label for="lagatBuyerRelation">निवेदकसँगको नाता</label>
+                  <input type="text" id="lagatBuyerRelation" placeholder="जस्तैः बाबु / बाजे / स्वयम्" />
+                </div>
+              </div>
+            </div>
+          </section>
 
           <!-- STEP 4: सिफारिस -->
           <section id="step-4" class="step-panel hidden">
@@ -1369,315 +1429,315 @@
               <span>४. सिफारिस विवरण</span>
             </div>
 
-<div class="sub-panel">
-            <div class="sub-panel-title">हकदार हकभोगको सिफारिसः</div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="sifHakLocal">स्थानीय तहको नाम</label>
-                <input type="text" id="sifHakLocal" placeholder="गाउँपालिका / नगरपालिका" oninput="syncHakToFarakPreview()" />
-              </div>
-              <div class="form-group">
-                <label for="sifHakWard">वडा नं.</label>
-                <input type="text" id="sifHakWard" placeholder="वडा नं." oninput="syncHakToFarakPreview()" />
-              </div>
-              <div class="form-group">
-                <label for="sifHakChNo">च.नं.</label>
-                <input type="text" id="sifHakChNo" placeholder="चलानी नं." />
-              </div>
-              <div class="form-group">
-                <label for="sifHakDate">मिति</label>
-                <input type="text" id="sifHakDate" class="nepali-date" maxlength="10" placeholder="२०८३।०१।१०" oninput="handleDateInput(this)" />
-              </div>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-              <button type="button" class="btn btn-primary btn-sm" id="btnSaveHak" onclick="addOrUpdateHakSifaris()">+ हकभोगको सिफारिस थप्नुहोस्</button>
-              <button type="button" class="btn btn-outline btn-sm hidden" id="btnCancelHakEdit" onclick="cancelHakEdit()">रद्द गर्नुहोस्</button>
-            </div>
-            <div id="hakSifarisListContainer"></div>
-
             <div class="sub-panel">
-              <div class="sub-panel-title">फरक परेकोमा सिफारिसः (एकभन्दा बढी भएमा + थप्नुहोस्)</div>
+              <div class="sub-panel-title">हकदार हकभोगको सिफारिसः</div>
               <div class="form-grid">
                 <div class="form-group">
-                  <label for="sifFarakLocal">स्थानीय तहको नाम</label>
-                  <input type="text" id="sifFarakLocal" placeholder="गाउँपालिका / नगरपालिका" />
+                  <label for="sifHakLocal">स्थानीय तहको नाम</label>
+                  <input type="text" id="sifHakLocal" placeholder="गाउँपालिका / नगरपालिका"
+                    oninput="syncHakToFarakPreview()" />
                 </div>
                 <div class="form-group">
-                  <label for="sifFarakWard">वडा नं.</label>
-                  <input type="text" id="sifFarakWard" placeholder="वडा नं." />
+                  <label for="sifHakWard">वडा नं.</label>
+                  <input type="text" id="sifHakWard" placeholder="वडा नं." oninput="syncHakToFarakPreview()" />
                 </div>
                 <div class="form-group">
-                  <label for="sifFarakChNo">च.नं.</label>
-                  <input type="text" id="sifFarakChNo" placeholder="चलानी नं." />
+                  <label for="sifHakChNo">च.नं.</label>
+                  <input type="text" id="sifHakChNo" placeholder="चलानी नं." />
                 </div>
                 <div class="form-group">
-                  <label for="sifFarakDate">मिति</label>
-                  <input type="text" id="sifFarakDate" class="nepali-date" maxlength="10" placeholder="२०८३।०१।१०"
+                  <label for="sifHakDate">मिति</label>
+                  <input type="text" id="sifHakDate" class="nepali-date" maxlength="10" placeholder="२०८३।०१।१०"
                     oninput="handleDateInput(this)" />
-                </div>
-                <div class="form-group full-width">
-                  <label for="sifFarakDetails">फरक परेको व्यहोरा</label>
-                  <textarea id="sifFarakDetails" rows="2"
-                    placeholder="नाम, थर, उमेर वा अन्य विवरण फरक परेको व्यहोरा लेख्नुहोस्..."></textarea>
                 </div>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                <button type="button" class="btn btn-primary btn-sm" id="btnSaveFarak"
-                  onclick="addOrUpdateFarakSifaris()">+ फरक परेको सिफारिस थप्नुहोस्</button>
-                <button type="button" class="btn btn-outline btn-sm hidden" id="btnCancelFarakEdit"
-                  onclick="cancelFarakEdit()">रद्द गर्नुहोस्</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnSaveHak" onclick="addOrUpdateHakSifaris()">+
+                  हकभोगको सिफारिस थप्नुहोस्</button>
+                <button type="button" class="btn btn-outline btn-sm hidden" id="btnCancelHakEdit"
+                  onclick="cancelHakEdit()">रद्द गर्नुहोस्</button>
               </div>
-              <div id="farakSifarisListContainer"></div>
-            </div>
-        </div>
-        </section>
+              <div id="hakSifarisListContainer"></div>
 
-        <!-- STEP 5: जग्गाको विवरण -->
-        <section id="step-5" class="step-panel hidden">
-          <div class="section-title">
-            <span>५. जग्गाको विवरण</span>
-          </div>
-
-          <div class="sub-panel">
-            <div class="sub-panel-title">कित्ता थप्नुहोस्</div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="landSabik">साविक गा.वि.स.</label>
-                <input type="text" id="landSabik" placeholder="साविक गा.वि.स." />
-              </div>
-              <div class="form-group">
-                <label for="landWard">वडा नं.</label>
-                <input type="text" id="landWard" placeholder="वडा नं." />
-              </div>
-              <div class="form-group">
-                <label for="landKitta">कित्ता नं.</label>
-                <input type="text" id="landKitta" placeholder="कित्ता नं." />
-              </div>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary" id="btnAddSameLand" onclick="addOrUpdateLand('same')">➕ Add
-                Same (उही गा.वि.स./वडामा कित्ता)</button>
-              <button type="button" class="btn btn-accent" id="btnAddNewLand" onclick="addOrUpdateLand('new')">➕ Add New
-                (नयाँ गा.वि.स./वडा)</button>
-              <button type="button" class="btn btn-outline hidden" id="btnCancelLandEdit"
-                onclick="cancelLandEdit()">रद्द गर्नुहोस्</button>
-            </div>
-
-            <div id="landKittaListContainer" style="margin-top:14px;"></div>
-          </div>
-
-          <div class="sub-panel">
-            <div class="sub-panel-title">क्षेत्रफल विवरण (प्रत्येक कित्ताको लागि)</div>
-            <div id="landAreaContainer">
-              <div style="color:var(--muted); font-size:13px;">पहिले माथि कित्ता नं. थप्नुहोस्, त्यसपछि यहाँ क्षेत्रफल
-                भर्ने बाकस देखिनेछ।</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- STEP 6: फिल्डबुक -->
-        <section id="step-6" class="step-panel hidden">
-          <div class="section-title">
-            <span>६. फिल्डबुक विवरण</span>
-          </div>
-
-          <div class="sub-panel">
-            <div class="sub-panel-title">कित्ता अनुसार फिल्डबुकको विवरण</div>
-            <div id="fieldbookMainContainer"></div>
-          </div>
-
-          <div class="sub-panel">
-            <div class="sub-panel-title">जग्गाको अन्य विवरणः</div>
-            <div id="fieldbookOtherContainer"></div>
-          </div>
-
-          <div class="sub-panel">
-            <div class="form-group">
-              <label for="fbApplicantRelation">निवेदक र फिल्डबुकको जग्गाधनीबिचको नाताः</label>
-              <input type="text" id="fbApplicantRelation" placeholder="नाता लेख्नुहोस्"
-                oninput="markFbRelationManual()" />
-            </div>
-          </div>
-        </section>
-
-        <!-- STEP 7: संलग्न कागजात -->
-        <section id="step-7" class="step-panel hidden">
-          <div class="section-title">
-            <span>७. संलग्न कागजातहरू</span>
-          </div>
-
-          <div class="docs-grid" id="docsCheckboxGrid"></div>
-
-          <div class="sub-panel">
-            <div class="sub-panel-title">अन्य कागजात थप्नुहोस्</div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <input type="text" id="newDocInput" placeholder="कागजातको नाम लेख्नुहोस्..." style="max-width:340px;"
-                onkeydown="if(event.key==='Enter') addCustomDoc()" />
-              <button type="button" class="btn btn-primary" onclick="addCustomDoc()">+ थप्नुहोस्</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- STEP 8: सिफारिस फाराम (थप विवरण) -->
-        <section id="step-8" class="step-panel hidden">
-          <div class="section-title">
-            <span>८. सिफारिस फाराम (थप विवरण)</span>
-          </div>
-
-          <div
-            style="background:#eff6ff; border:1px solid #bfdbfe; padding:10px 14px; border-radius:6px; margin-bottom:14px; font-size:13px;">
-            माथिका खण्ड १–७ मा भरिएका विवरणहरू स्वचालित रूपमा <strong>सिफारिस फाराम</strong> मा जानेछन्। नमिलेका वा
-            बाँकी आवश्यक विवरणहरू तल भर्नुहोस्ः
-          </div>
-
-          <!-- १. हकदार सम्बन्धी थप विवरण -->
-          <div class="sub-panel">
-            <div class="sub-panel-title">क. हकदार सम्बन्धी थप विवरण (नामसारी भएमा)</div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="sfOldOwnerAddr">साविक दर्तावालाको वतन</label>
-                <input type="text" id="sfOldOwnerAddr" placeholder="साविक दर्तावालाको ठेगाना" />
-              </div>
-              <div class="form-group">
-                <label for="sfHeirProof">हकदार प्रमाण</label>
-                <input type="text" id="sfHeirProof" placeholder="जस्तैः नाता प्रमाणित, मृत्युदर्ता" />
-              </div>
-              <div class="form-group">
-                <label for="sfHeirConsent">अन्य हकदारले हक छोडेकोमा नाम</label>
-                <input type="text" id="sfHeirConsent" value="छैन" />
+              <div class="sub-panel">
+                <div class="sub-panel-title">फरक परेकोमा सिफारिसः (एकभन्दा बढी भएमा + थप्नुहोस्)</div>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="sifFarakLocal">स्थानीय तहको नाम</label>
+                    <input type="text" id="sifFarakLocal" placeholder="गाउँपालिका / नगरपालिका" />
+                  </div>
+                  <div class="form-group">
+                    <label for="sifFarakWard">वडा नं.</label>
+                    <input type="text" id="sifFarakWard" placeholder="वडा नं." />
+                  </div>
+                  <div class="form-group">
+                    <label for="sifFarakChNo">च.नं.</label>
+                    <input type="text" id="sifFarakChNo" placeholder="चलानी नं." />
+                  </div>
+                  <div class="form-group">
+                    <label for="sifFarakDate">मिति</label>
+                    <input type="text" id="sifFarakDate" class="nepali-date" maxlength="10" placeholder="२०८३।०१।१०"
+                      oninput="handleDateInput(this)" />
+                  </div>
+                  <div class="form-group full-width">
+                    <label for="sifFarakDetails">फरक परेको व्यहोरा</label>
+                    <textarea id="sifFarakDetails" rows="2"
+                      placeholder="नाम, थर, उमेर वा अन्य विवरण फरक परेको व्यहोरा लेख्नुहोस्..."></textarea>
+                  </div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                  <button type="button" class="btn btn-primary btn-sm" id="btnSaveFarak"
+                    onclick="addOrUpdateFarakSifaris()">+ फरक परेको सिफारिस थप्नुहोस्</button>
+                  <button type="button" class="btn btn-outline btn-sm hidden" id="btnCancelFarakEdit"
+                    onclick="cancelFarakEdit()">रद्द गर्नुहोस्</button>
+                </div>
+                <div id="farakSifarisListContainer"></div>
               </div>
             </div>
+          </section>
 
-            <div style="margin-top:8px;">
-              <label>प्रमाणबाट देखिएको हकदारको विवरण (तालिका):</label>
-              <div class="form-grid" style="margin-top:6px; align-items:end;">
+          <!-- STEP 5: जग्गाको विवरण -->
+          <section id="step-5" class="step-panel hidden">
+            <div class="section-title">
+              <span>५. जग्गाको विवरण</span>
+            </div>
+
+            <div class="sub-panel">
+              <div class="sub-panel-title">कित्ता थप्नुहोस्</div>
+              <div class="form-grid">
                 <div class="form-group">
-                  <label for="sfHeirRel">नाता</label>
-                  <input type="text" id="sfHeirRel" placeholder="जस्तैः बाबु / स्वयम्" />
+                  <label for="landSabik">साविक गा.वि.स.</label>
+                  <input type="text" id="landSabik" placeholder="साविक गा.वि.स." />
                 </div>
                 <div class="form-group">
-                  <label for="sfHeirName">नामथर</label>
-                  <input type="text" id="sfHeirName" placeholder="हकदारको नाम" />
+                  <label for="landWard">वडा नं.</label>
+                  <input type="text" id="landWard" placeholder="वडा नं." />
                 </div>
                 <div class="form-group">
-                  <label for="sfHeirRem">कैफियत</label>
-                  <input type="text" id="sfHeirRem" placeholder="जस्तैः फिल्डबुकको ज.ध." />
+                  <label for="landKitta">कित्ता नं.</label>
+                  <input type="text" id="landKitta" placeholder="कित्ता नं." />
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" id="btnAddSameLand" onclick="addOrUpdateLand('same')">➕
+                  Add
+                  Same (उही गा.वि.स./वडामा कित्ता)</button>
+                <button type="button" class="btn btn-accent" id="btnAddNewLand" onclick="addOrUpdateLand('new')">➕ Add
+                  New
+                  (नयाँ गा.वि.स./वडा)</button>
+                <button type="button" class="btn btn-outline hidden" id="btnCancelLandEdit"
+                  onclick="cancelLandEdit()">रद्द गर्नुहोस्</button>
+              </div>
+
+              <div id="landKittaListContainer" style="margin-top:14px;"></div>
+            </div>
+
+            <div class="sub-panel">
+              <div class="sub-panel-title">क्षेत्रफल विवरण (प्रत्येक कित्ताको लागि)</div>
+              <div id="landAreaContainer">
+                <div style="color:var(--muted); font-size:13px;">पहिले माथि कित्ता नं. थप्नुहोस्, त्यसपछि यहाँ क्षेत्रफल
+                  भर्ने बाकस देखिनेछ।</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- STEP 6: फिल्डबुक -->
+          <section id="step-6" class="step-panel hidden">
+            <div class="section-title">
+              <span>६. फिल्डबुक विवरण</span>
+            </div>
+
+            <div class="sub-panel">
+              <div class="sub-panel-title">फिल्डबुकको विवरण</div>
+              <div id="fieldbookMainContainer"></div>
+            </div>
+
+            <div class="sub-panel">
+              <div class="form-group">
+                <label for="fbApplicantRelation">निवेदक र फिल्डबुकको जग्गाधनीबिचको नाताः</label>
+                <input type="text" id="fbApplicantRelation" placeholder="नाता लेख्नुहोस्"
+                  oninput="markFbRelationManual()" />
+              </div>
+            </div>
+          </section>
+          <!-- STEP 7: संलग्न कागजात -->
+          <section id="step-7" class="step-panel hidden">
+            <div class="section-title">
+              <span>७. संलग्न कागजातहरू</span>
+            </div>
+
+            <div class="docs-grid" id="docsCheckboxGrid"></div>
+
+            <div class="sub-panel">
+              <div class="sub-panel-title">अन्य कागजात थप्नुहोस्</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" id="newDocInput" placeholder="कागजातको नाम लेख्नुहोस्..." style="max-width:340px;"
+                  onkeydown="if(event.key==='Enter') addCustomDoc()" />
+                <button type="button" class="btn btn-primary" onclick="addCustomDoc()">+ थप्नुहोस्</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- STEP 8: सिफारिस फाराम (थप विवरण) -->
+          <section id="step-8" class="step-panel hidden">
+            <div class="section-title">
+              <span>८. सिफारिस फाराम (थप विवरण)</span>
+            </div>
+
+            <div
+              style="background:#eff6ff; border:1px solid #bfdbfe; padding:10px 14px; border-radius:6px; margin-bottom:14px; font-size:13px;">
+              माथिका खण्ड १–७ मा भरिएका विवरणहरू स्वचालित रूपमा <strong>सिफारिस फाराम</strong> मा जानेछन्। नमिलेका वा
+              बाँकी आवश्यक विवरणहरू तल भर्नुहोस्ः
+            </div>
+
+            <!-- १. हकदार सम्बन्धी थप विवरण -->
+            <div class="sub-panel">
+              <div class="sub-panel-title">क. हकदार सम्बन्धी थप विवरण (नामसारी भएमा)</div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="sfOldOwnerAddr">साविक दर्तावालाको वतन</label>
+                  <input type="text" id="sfOldOwnerAddr" placeholder="साविक दर्तावालाको ठेगाना" />
                 </div>
                 <div class="form-group">
-                  <button type="button" class="btn btn-primary" onclick="addSfHeir()">+ हकदार थप्नुहोस्</button>
+                  <label for="sfHeirProof">हकदार प्रमाण</label>
+                  <input type="text" id="sfHeirProof" placeholder="जस्तैः नाता प्रमाणित, मृत्युदर्ता" />
+                </div>
+                <div class="form-group">
+                  <label for="sfHeirConsent">अन्य हकदारले हक छोडेकोमा नाम</label>
+                  <input type="text" id="sfHeirConsent" value="छैन" />
                 </div>
               </div>
-              <div id="sfHeirsListContainer"></div>
-            </div>
-          </div>
 
-          <!-- २. जग्गाको लगत सम्बन्धी थप विवरण -->
-          <div class="sub-panel">
-            <div class="sub-panel-title">ख. जग्गाको लगत सम्बन्धी थप विवरण (तालिका ३ को लागि)</div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="sfLandRecNo">र.नं. / हा.नं. / पोता नं. (एकभन्दा बढी भए कमा दिएर)</label>
-                <input type="text" id="sfLandRecNo" placeholder="लगत नं. बाट स्वतः आउनेछ वा यहाँ लेख्नुहोस्" />
-              </div>
-            </div>
-            <div id="sfLandsExtraContainer"></div>
-          </div>
-
-          <!-- ३. अन्य विवरण तथा कार्यालय श्रेष्ता -->
-          <div class="sub-panel">
-            <div class="sub-panel-title">ग. अन्य विवरण तथा कार्यालयको श्रेष्ता (बुँदा ४–९, १४)</div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="sfQ4">४. ७ नं. फाँटवारी भिड्छ?</label>
-                <input type="text" id="sfQ4" value="भिड्छ ।" />
-              </div>
-              <div class="form-group">
-                <label for="sfQ5Extra">५. थप प्रमाण (फिल्डबुक, लगत, तिरो बाहेक)</label>
-                <input type="text" id="sfQ5Extra" placeholder="जस्तैः नाता प्रमाणित, मृत्युदर्ता" />
-              </div>
-              <div class="form-group">
-                <label for="sfQ6">६. बाँकी दर्ता विवरण</label>
-                <input type="text" id="sfQ6" value="छैन" />
-              </div>
-              <div class="form-group">
-                <label for="sfQ7">७. पहिले निवेदन दिएको भए कारवाहीको व्यहोरा</label>
-                <input type="text" id="sfQ7" value="छैन" />
-              </div>
-              <div class="form-group full-width">
-                <label for="sfQ8">८. मालपोत / धरौटी विवरण</label>
-                <input type="text" id="sfQ8" value="तिरो मिसिल संलग्न छ । धरौटी विवरण छैन ।" />
-              </div>
-              <div class="form-group">
-                <label for="sfMothDesc">९.ख. मोठ श्रेष्ता विवरण</label>
-                <input type="text" id="sfMothDesc" value="छैन" />
-              </div>
-              <div class="form-group">
-                <label for="sfRoccaDesc">रोक्का छ/छैन?</label>
-                <input type="text" id="sfRoccaDesc" value="छैन" />
-              </div>
-              <div class="form-group">
-                <label for="sfSabikDesc">साविक लगत भिडेको छ/छैन?</label>
-                <input type="text" id="sfSabikDesc" value="छ" />
-              </div>
-              <div class="form-group">
-                <label for="sfLooseSheet">९.ग. लुजसीट भिडेको छ/छैन?</label>
-                <select id="sfLooseSheet">
-                  <option value="छ">छ</option>
-                  <option value="छैन">छैन</option>
-                </select>
-              </div>
-              <div class="form-group full-width">
-                <label for="sfMohiStatement">१४. मोहीको भनाइ (मोही भएमा)</label>
-                <input type="text" id="sfMohiStatement" value="छैन" />
-              </div>
-            </div>
-          </div>
-
-          <!-- ४. सिफारिस तथा राय -->
-          <div class="sub-panel">
-            <div class="sub-panel-title">घ. स्थानीय तह, सर्जमिन, कार्यालय राय र समितिको सिफारिस (बुँदा १०–२२)</div>
-            <div class="form-grid">
-              <div class="form-group full-width">
-                <label for="sfQ10">१०. स्थानीय तह सिफारिसको व्यहोरा</label>
-                <textarea id="sfQ10" rows="2"></textarea>
-              </div>
-              <div class="form-group full-width">
-                <label for="sfQ11">११. सर्जमिनको भनाइ</label>
-                <textarea id="sfQ11" rows="2" oninput="markSfQ11Manual()"></textarea>
-              </div>
-              <div class="form-group full-width">
-                <label for="sfQ12">१२. स्थलगत नीरिक्षणको स्थिति</label>
-                <textarea id="sfQ12" rows="2"></textarea>
-              </div>
-              <div class="form-group full-width">
-                <label for="sfQ15">१५. सूचना विवरण</label>
-                <textarea id="sfQ15" rows="2"></textarea>
-              </div>
-              <div class="form-group">
-                <label for="sfQ19">१९. अन्य विवरण</label>
-                <input type="text" id="sfQ19" value="नभएको" />
-              </div>
-              <div class="form-group">
-                <label for="sifarisFormNote">फाराम सन्दर्भ नोट (ऐच्छिक)</label>
-                <input type="text" id="sifarisFormNote" placeholder="फाराम नं. वा टिपोट" />
-              </div>
-              <div class="form-group full-width">
-                <label for="sfQ21">२१. कार्यालयको राय</label>
-                <textarea id="sfQ21" rows="2"></textarea>
-              </div>
-              <div class="form-group full-width">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <label for="sfQ22">२२. समितिको सिफारिस</label>
-                  <button type="button" class="btn btn-outline btn-sm" onclick="autoFillSfQ22()">🔄 डाटाबाट अटो-तयार
-                    गर्नुहोस्</button>
+              <div style="margin-top:8px;">
+                <label>प्रमाणबाट देखिएको हकदारको विवरण (तालिका):</label>
+                <div class="form-grid" style="margin-top:6px; align-items:end;">
+                  <div class="form-group">
+                    <label for="sfHeirRel">नाता</label>
+                    <input type="text" id="sfHeirRel" placeholder="जस्तैः बाबु / स्वयम्" />
+                  </div>
+                  <div class="form-group">
+                    <label for="sfHeirName">नामथर</label>
+                    <input type="text" id="sfHeirName" placeholder="हकदारको नाम" />
+                  </div>
+                  <div class="form-group">
+                    <label for="sfHeirRem">कैफियत</label>
+                    <input type="text" id="sfHeirRem" placeholder="जस्तैः फिल्डबुकको ज.ध." />
+                  </div>
+                  <div class="form-group">
+                    <button type="button" class="btn btn-primary" onclick="addSfHeir()">+ हकदार थप्नुहोस्</button>
+                  </div>
                 </div>
-                <textarea id="sfQ22" rows="4"
-                  placeholder="सिफारिस फाराम पेजमा पनि अटोमेटिक तयार हुनेछ वा यहाँ लेख्न सक्नुहुन्छ"></textarea>
+                <div id="sfHeirsListContainer"></div>
               </div>
             </div>
-          </div>
-          <!-- सिफारिस फाराम (सिधै ट्याब भित्रै खुल्ने) -->
-          <!-- <div class="sub-panel" style="padding:10px;">
+
+            <!-- २. जग्गाको लगत सम्बन्धी थप विवरण -->
+            <div class="sub-panel">
+              <div class="sub-panel-title">ख. जग्गाको लगत सम्बन्धी थप विवरण (तालिका ३ को लागि)</div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="sfLandRecNo">र.नं. / हा.नं. / पोता नं. (एकभन्दा बढी भए कमा दिएर)</label>
+                  <input type="text" id="sfLandRecNo" placeholder="लगत नं. बाट स्वतः आउनेछ वा यहाँ लेख्नुहोस्" />
+                </div>
+              </div>
+              <div id="sfLandsExtraContainer"></div>
+            </div>
+
+            <!-- ३. अन्य विवरण तथा कार्यालय श्रेष्ता -->
+            <div class="sub-panel">
+              <div class="sub-panel-title">ग. अन्य विवरण तथा कार्यालयको श्रेष्ता (बुँदा ४–९, १४)</div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="sfQ4">४. ७ नं. फाँटवारी भिड्छ?</label>
+                  <input type="text" id="sfQ4" value="भिड्छ ।" />
+                </div>
+                <div class="form-group">
+                  <label for="sfQ5Extra">५. थप प्रमाण (फिल्डबुक, लगत, तिरो बाहेक)</label>
+                  <input type="text" id="sfQ5Extra" placeholder="जस्तैः नाता प्रमाणित, मृत्युदर्ता" />
+                </div>
+                <div class="form-group">
+                  <label for="sfQ6">६. बाँकी दर्ता विवरण</label>
+                  <input type="text" id="sfQ6" value="छैन" />
+                </div>
+                <div class="form-group">
+                  <label for="sfQ7">७. पहिले निवेदन दिएको भए कारवाहीको व्यहोरा</label>
+                  <input type="text" id="sfQ7" value="छैन" />
+                </div>
+                <div class="form-group full-width">
+                  <label for="sfQ8">८. मालपोत / धरौटी विवरण</label>
+                  <input type="text" id="sfQ8" value="तिरो मिसिल संलग्न छ । धरौटी विवरण छैन ।" />
+                </div>
+                <div class="form-group">
+                  <label for="sfMothDesc">९.ख. मोठ श्रेष्ता विवरण</label>
+                  <input type="text" id="sfMothDesc" value="छैन" />
+                </div>
+                <div class="form-group">
+                  <label for="sfRoccaDesc">रोक्का छ/छैन?</label>
+                  <input type="text" id="sfRoccaDesc" value="छैन" />
+                </div>
+                <div class="form-group">
+                  <label for="sfSabikDesc">साविक लगत भिडेको छ/छैन?</label>
+                  <input type="text" id="sfSabikDesc" value="छ" />
+                </div>
+                <div class="form-group">
+                  <label for="sfLooseSheet">९.ग. लुजसीट भिडेको छ/छैन?</label>
+                  <select id="sfLooseSheet">
+                    <option value="छ">छ</option>
+                    <option value="छैन">छैन</option>
+                  </select>
+                </div>
+                <div class="form-group full-width">
+                  <label for="sfMohiStatement">१४. मोहीको भनाइ (मोही भएमा)</label>
+                  <input type="text" id="sfMohiStatement" value="छैन" />
+                </div>
+              </div>
+            </div>
+
+            <!-- ४. सिफारिस तथा राय -->
+            <div class="sub-panel">
+              <div class="sub-panel-title">घ. स्थानीय तह, सर्जमिन, कार्यालय राय र समितिको सिफारिस (बुँदा १०–२२)</div>
+              <div class="form-grid">
+                <div class="form-group full-width">
+                  <label for="sfQ10">१०. स्थानीय तह सिफारिसको व्यहोरा</label>
+                  <textarea id="sfQ10" rows="2"></textarea>
+                </div>
+                <div class="form-group full-width">
+                  <label for="sfQ11">११. सर्जमिनको भनाइ</label>
+                  <textarea id="sfQ11" rows="2" oninput="markSfQ11Manual()"></textarea>
+                </div>
+                <div class="form-group full-width">
+                  <label for="sfQ12">१२. स्थलगत नीरिक्षणको स्थिति</label>
+                  <textarea id="sfQ12" rows="2"></textarea>
+                </div>
+                <div class="form-group full-width">
+                  <label for="sfQ15">१५. सूचना विवरण</label>
+                  <textarea id="sfQ15" rows="2"></textarea>
+                </div>
+                <div class="form-group">
+                  <label for="sfQ19">१९. अन्य विवरण</label>
+                  <input type="text" id="sfQ19" value="नभएको" />
+                </div>
+                <div class="form-group">
+                  <label for="sifarisFormNote">फाराम सन्दर्भ नोट (ऐच्छिक)</label>
+                  <input type="text" id="sifarisFormNote" placeholder="फाराम नं. वा टिपोट" />
+                </div>
+                <div class="form-group full-width">
+                  <label for="sfQ21">२१. कार्यालयको राय</label>
+                  <textarea id="sfQ21" rows="2"></textarea>
+                </div>
+                <div class="form-group full-width">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <label for="sfQ22">२२. समितिको सिफारिस</label>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="autoFillSfQ22()">🔄 डाटाबाट अटो-तयार
+                      गर्नुहोस्</button>
+                  </div>
+                  <textarea id="sfQ22" rows="4"
+                    placeholder="सिफारिस फाराम पेजमा पनि अटोमेटिक तयार हुनेछ वा यहाँ लेख्न सक्नुहुन्छ"></textarea>
+                </div>
+              </div>
+            </div>
+            <!-- सिफारिस फाराम (सिधै ट्याब भित्रै खुल्ने) -->
+            <!-- <div class="sub-panel" style="padding:10px;">
             <div class="sub-panel-title" style="margin-bottom:8px;">
               <span>सिफारिस फाराम (प्रत्यक्ष प्रिभ्यु तथा प्रिन्ट / Word)</span>
             </div>
@@ -1685,93 +1745,96 @@
               style="width:100%; height:85vh; border:1px solid var(--border); border-radius:6px; background:#fff;"
               onload="pushRecordToSifarisIframe()"></iframe>
           </div> -->
-        </section>
+          </section>
 
-        <!-- STEP 9: अन्य -->
-        <section id="step-9" class="step-panel hidden">
-          <div class="section-title">
-            <span>९. अन्य विवरण</span>
-          </div>
-
-          <div class="sub-panel">
-            <div class="sub-panel-title">सुचना, सर्जमिनको लागि थप प्रश्न छन् ?</div>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-              <div
-                style="display:flex; flex:1; min-width:250px; align-items:center; border:1px solid var(--border); border-radius:6px; background:#fff; overflow:hidden;">
-                <input type="text" id="extraQuestionInput" placeholder="थप प्रश्न लेख्नुहोस्..."
-                  style="border:none; box-shadow:none; flex:1;"
-                  onkeydown="if(event.key==='Enter'){ event.preventDefault(); addExtraQuestion(); }" />
-                <span
-                  style="padding:0 12px; font-weight:700; font-size:16px; color:var(--primary-dark); background:#f8fafc; border-left:1px solid var(--border); height:36px; display:flex; align-items:center;">?</span>
-              </div>
-              <button type="button" class="btn btn-primary" id="btnAddExtraQ" onclick="addExtraQuestion()">+
-                थप्नुहोस्</button>
-              <button type="button" class="btn btn-outline hidden" id="btnCancelExtraQEdit"
-                onclick="cancelExtraQEdit()">रद्द गर्नुहोस्</button>
+          <!-- STEP 9: अन्य -->
+          <section id="step-9" class="step-panel hidden">
+            <div class="section-title">
+              <span>९. अन्य विवरण</span>
             </div>
-            <div id="extraQuestionsListContainer" style="margin-top:14px;"></div>
-          </div>
-          <!-- ख. थप्नुपर्ने कागजातहरू -->
-          <div class="sub-panel">
-            <div class="sub-panel-title">थप्नुपर्ने कागजातहरू (कागजातको नाम र कैफियत)</div>
-            <div class="form-grid" style="align-items:end;">
-              <div class="form-group">
-                <label for="missingDocNameInput">कागजातको नाम</label>
-                <input type="text" id="missingDocNameInput" placeholder="जस्तैः नाता प्रमाणित / तिरो रसिद" />
-              </div>
-              <div class="form-group">
-                <label for="missingDocRemarkInput">कैफियत</label>
-                <input type="text" id="missingDocRemarkInput" placeholder="जस्तैः स्पष्ट प्रतिलिपि पेश गर्न बाँकी"
-                  onkeydown="if(event.key==='Enter'){ event.preventDefault(); addMissingDocInWizard(); }" />
-              </div>
-              <div class="form-group">
-                <button type="button" class="btn btn-primary" onclick="addMissingDocInWizard()">+ कागजात
+
+            <div class="sub-panel">
+              <div class="sub-panel-title">सुचना, सर्जमिनको लागि थप प्रश्न छन् ?</div>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <div
+                  style="display:flex; flex:1; min-width:250px; align-items:center; border:1px solid var(--border); border-radius:6px; background:#fff; overflow:hidden;">
+                  <input type="text" id="extraQuestionInput" placeholder="थप प्रश्न लेख्नुहोस्..."
+                    style="border:none; box-shadow:none; flex:1;"
+                    onkeydown="if(event.key==='Enter'){ event.preventDefault(); addExtraQuestion(); }" />
+                  <span
+                    style="padding:0 12px; font-weight:700; font-size:16px; color:var(--primary-dark); background:#f8fafc; border-left:1px solid var(--border); height:36px; display:flex; align-items:center;">?</span>
+                </div>
+                <button type="button" class="btn btn-primary" id="btnAddExtraQ" onclick="addExtraQuestion()">+
                   थप्नुहोस्</button>
+                <button type="button" class="btn btn-outline hidden" id="btnCancelExtraQEdit"
+                  onclick="cancelExtraQEdit()">रद्द गर्नुहोस्</button>
+              </div>
+              <div id="extraQuestionsListContainer" style="margin-top:14px;"></div>
+            </div>
+            <!-- ख. थप्नुपर्ने कागजातहरू -->
+            <div class="sub-panel">
+              <div class="sub-panel-title">थप्नुपर्ने कागजातहरू (कागजातको नाम र कैफियत)</div>
+              <div class="form-grid" style="align-items:end;">
+                <div class="form-group">
+                  <label for="missingDocNameInput">कागजातको नाम</label>
+                  <input type="text" id="missingDocNameInput" placeholder="जस्तैः नाता प्रमाणित / तिरो रसिद" />
+                </div>
+                <div class="form-group">
+                  <label for="missingDocRemarkInput">कैफियत</label>
+                  <input type="text" id="missingDocRemarkInput" placeholder="जस्तैः स्पष्ट प्रतिलिपि पेश गर्न बाँकी"
+                    onkeydown="if(event.key==='Enter'){ event.preventDefault(); addMissingDocInWizard(); }" />
+                </div>
+                <div class="form-group">
+                  <button type="button" class="btn btn-primary" onclick="addMissingDocInWizard()">+ कागजात
+                    थप्नुहोस्</button>
+                </div>
+              </div>
+              <div id="missingDocsWizardList"></div>
+            </div>
+
+            <!-- ग. अन्य टिपोट -->
+            <div class="sub-panel">
+              <div class="sub-panel-title">अन्य टिपोटः</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-start;">
+                <textarea id="otherNoteWizardInput" rows="2" placeholder="यस फाइल सम्बन्धी अन्य टिपोट लेख्नुहोस्..."
+                  style="flex:1; min-width:240px;"></textarea>
+                <button type="button" class="btn btn-accent" onclick="addOtherNoteInWizard()">+ टिपोट थप्नुहोस्</button>
+              </div>
+              <div id="otherNotesWizardList" style="margin-top:10px;"></div>
+            </div>
+
+          </section>
+
+
+          <!-- STEP 10: प्रिभ्यु -->
+          <section id="step-10" class="step-panel hidden">
+            <div class="section-title">
+              <span>१०. सम्पूर्ण विवरण प्रिभ्यु</span>
+              <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;" class="no-print">
+                <label class="check-label"
+                  style="font-size:12.5px; background:#eff6ff; padding:4px 10px; border:1px solid #bfdbfe; border-radius:6px;">
+                  <input type="checkbox" id="chkContinuousPrint" checked onchange="toggleContinuousPrintMode()" />
+                  <span>कन्टिन्यु प्रिन्ट (खाली नराखी)</span>
+                </label>
+                <button type="button" class="btn btn-accent btn-sm" onclick="printWizardPreview()">🖨️ प्रिन्ट
+                  गर्नुहोस्</button>
+                <button type="button" class="btn btn-success btn-sm" onclick="saveCurrentRecord(true)">💾 सेभ
+                  गर्नुहोस्</button>
               </div>
             </div>
-            <div id="missingDocsWizardList"></div>
+            <div id="previewContainer"></div>
+          </section>
+
+          <!-- Footer Next / Prev Buttons -->
+          <div class="step-footer no-print">
+            <button type="button" class="btn btn-outline" id="btnPrevStep" onclick="prevStep()">⬅️ अघिल्लो
+              (Previous)</button>
+            <div style="font-size:12.5px; color:var(--muted);" id="stepProgressText">खण्ड १ / ९</div>
+            <button type="button" class="btn btn-primary" id="btnNextStep" onclick="nextStep()">सेभ गरी अगाडी बढ्नुहोस्
+              (Next) ➡️</button>
           </div>
-
-          <!-- ग. अन्य टिपोट -->
-          <div class="sub-panel">
-            <div class="sub-panel-title">अन्य टिपोटः</div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-start;">
-              <textarea id="otherNoteWizardInput" rows="2" placeholder="यस फाइल सम्बन्धी अन्य टिपोट लेख्नुहोस्..."
-                style="flex:1; min-width:240px;"></textarea>
-              <button type="button" class="btn btn-accent" onclick="addOtherNoteInWizard()">+ टिपोट थप्नुहोस्</button>
-            </div>
-            <div id="otherNotesWizardList" style="margin-top:10px;"></div>
-          </div>
-
-        </section>
-
-
-        <!-- STEP 10: प्रिभ्यु -->
-        <section id="step-10" class="step-panel hidden">
-<div class="section-title">
-            <span>१०. सम्पूर्ण विवरण प्रिभ्यु</span>
-            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;" class="no-print">
-              <label class="check-label" style="font-size:12.5px; background:#eff6ff; padding:4px 10px; border:1px solid #bfdbfe; border-radius:6px;">
-                <input type="checkbox" id="chkContinuousPrint" checked onchange="toggleContinuousPrintMode()" />
-                <span>कन्टिन्यु प्रिन्ट (खाली नराखी)</span>
-              </label>
-              <button type="button" class="btn btn-accent btn-sm" onclick="printWizardPreview()">🖨️ प्रिन्ट गर्नुहोस्</button>
-              <button type="button" class="btn btn-success btn-sm" onclick="saveCurrentRecord(true)">💾 सेभ गर्नुहोस्</button>
-            </div>
-          </div>
-                    <div id="previewContainer"></div>
-        </section>
-
-        <!-- Footer Next / Prev Buttons -->
-        <div class="step-footer no-print">
-          <button type="button" class="btn btn-outline" id="btnPrevStep" onclick="prevStep()">⬅️ अघिल्लो
-            (Previous)</button>
-          <div style="font-size:12.5px; color:var(--muted);" id="stepProgressText">खण्ड १ / ९</div>
-          <button type="button" class="btn btn-primary" id="btnNextStep" onclick="nextStep()">सेभ गरी अगाडी बढ्नुहोस्
-            (Next) ➡️</button>
         </div>
       </div>
-    </div>
     </div>
 
     <!-- Placeholder for Other Top-level Document Tabs -->
@@ -1909,7 +1972,9 @@
       <!-- कार्य प्रगति तथा कर्मचारी विवरण (कसले के प्रिन्ट/तयार गर्‍यो) -->
       <div class="sub-panel" style="background:#f8fafc;">
         <div class="sub-panel-title">📌 काम र कर्मचारी विवरण</div>
-        <div id="tipotActivityGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:6px 12px; font-size:12.5px;"></div>
+        <div id="tipotActivityGrid"
+          style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:6px 12px; font-size:12.5px;">
+        </div>
       </div>
 
       <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:12px;">
@@ -1928,7 +1993,8 @@
     <div class="modal-box" style="max-width:760px;">
       <div class="section-title">
         <span>🗑️ Restore from Trash</span>
-        <button class="btn btn-sm btn-outline" onclick="document.getElementById('trashModal').classList.remove('open')">✕</button>
+        <button class="btn btn-sm btn-outline"
+          onclick="document.getElementById('trashModal').classList.remove('open')">✕</button>
       </div>
       <div id="trashListContainer"></div>
     </div>
@@ -1945,12 +2011,14 @@
         अफलाइनमा इन्ट्री गरिएका फाइलहरूमध्ये अनलाइनमा थप्नुपर्ने १ वा सोभन्दा बढी फाइल छान्नुहोस्।
         युनिक आईडी पहिले नै अनलाइनमा भए सोही फाइलमा अपडेट हुनेछ, नभए नयाँ फाइल बन्नेछ।
       </p>
-      <div style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div
+        style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <label class="check-label">
           <input type="checkbox" id="chkSelectAllOffline" checked onchange="toggleAllOfflineUploadChks(this.checked)" />
           <span>सबै छान्नुहोस्</span>
         </label>
-        <button type="button" class="btn btn-success btn-sm" onclick="uploadSelectedOfflineFilesUI()">☁️ छानिएका फाइल अपलोड गर्नुहोस्</button>
+        <button type="button" class="btn btn-success btn-sm" onclick="uploadSelectedOfflineFilesUI()">☁️ छानिएका फाइल
+          अपलोड गर्नुहोस्</button>
       </div>
       <div id="offlineUploadListContainer"></div>
     </div>
@@ -1980,7 +2048,8 @@
         <div class="form-group" style="margin-bottom:8px;">
           <input type="password" id="cpNewPass" placeholder="नयाँ पासवर्ड (६+ अक्षर)" />
         </div>
-        <button type="button" class="btn btn-accent btn-sm" onclick="doChangePasswordUI()">पासवर्ड परिवर्तन गर्नुहोस्</button>
+        <button type="button" class="btn btn-accent btn-sm" onclick="doChangePasswordUI()">पासवर्ड परिवर्तन
+          गर्नुहोस्</button>
       </div>
 
       <div id="cloudLoginFormBox">
@@ -2135,7 +2204,7 @@
         otherNotes: [],
         applicants: [],
         hakChhodne: [],
-lagat: {
+        lagat: {
           panchayat: "",
           lagatNo: "",
           isPurchased: false,
@@ -2231,16 +2300,16 @@ lagat: {
     }
 
     let activeDashSubTab = "schedule";
- function switchDashSubTab(tab) {
-   activeDashSubTab = tab;
-   document.getElementById("sarjaminSchedulePanel").classList.toggle("hidden", tab !== "schedule");
-   document.getElementById("allFilesCard").classList.toggle("hidden", tab !== "all_files");
-   document.getElementById("btnTabSarjaminSch").className = tab === "schedule" ? "btn btn-primary" : "btn btn-outline";
-   document.getElementById("btnTabAllFiles").className = tab === "all_files" ? "btn btn-primary" : "btn btn-outline";
-   if (tab === "schedule" && typeof SarjaminSchedule !== "undefined") SarjaminSchedule.render();
- }
+    function switchDashSubTab(tab) {
+      activeDashSubTab = tab;
+      document.getElementById("sarjaminSchedulePanel").classList.toggle("hidden", tab !== "schedule");
+      document.getElementById("allFilesCard").classList.toggle("hidden", tab !== "all_files");
+      document.getElementById("btnTabSarjaminSch").className = tab === "schedule" ? "btn btn-primary" : "btn btn-outline";
+      document.getElementById("btnTabAllFiles").className = tab === "all_files" ? "btn btn-primary" : "btn btn-outline";
+      if (tab === "schedule" && typeof SarjaminSchedule !== "undefined") SarjaminSchedule.render();
+    }
 
- function filterByStage(stageKey) {
+    function filterByStage(stageKey) {
       activeStageFilter = stageKey;
       activeSearchQuery = "";
       document.getElementById("searchFileInput").value = "";
@@ -2284,11 +2353,14 @@ lagat: {
     function findDuplicateRecord(uid, currentRecId) {
       if (!uid || !uid.trim()) return null;
       const target = toEnglishDigits(uid).trim();
-      return getAllRecords().find(r =>
-        toEnglishDigits(r.uniqueId || "").trim() === target && r.recordId !== currentRecId
-      ) || null;
+      const curOffice = (record.officeCode || (typeof OfficeAdmin !== "undefined" ? OfficeAdmin.getCurrentOfficeCode() : "")).trim();
+      return getAllRecords().find(r => {
+        if (r.recordId === currentRecId) return false;
+        if (toEnglishDigits(r.uniqueId || "").trim() !== target) return false;
+        if (r.officeCode && curOffice && r.officeCode !== curOffice) return false;
+        return true;
+      }) || null;
     }
-
     function updateUniqueIdDisplay() {
       const dNo = document.getElementById("startDartaNo").value.trim();
       const dDate = document.getElementById("startDartaDate").value.trim();
@@ -2378,7 +2450,7 @@ lagat: {
       resetFormFromRecord();
       updateSavedCount();
 
-window.addEventListener("message", async function (event) {
+      window.addEventListener("message", async function (event) {
         if (!event.data || !event.data.type) return;
         const { type, recordId } = event.data;
 
@@ -2428,7 +2500,7 @@ window.addEventListener("message", async function (event) {
             : new Date().toLocaleDateString();
           target.docActivity[event.data.docKey] = { by: empName, email, date: todayBs };
         }
-                renderDashboard();
+        renderDashboard();
         updateActiveFileBanner();
 
 
@@ -2439,21 +2511,21 @@ window.addEventListener("message", async function (event) {
         if (idx >= 0) cachedRecords[idx] = target;
         setAllRecords(cachedRecords);
         if (target.uniqueId) {
-          await CloudSync.saveRecord(target).catch(() => {});
+          await CloudSync.saveRecord(target).catch(() => { });
         }
         autoSaveSilently();
-      });        
+      });
       renderDashboard();
 
-refreshFromIDB().then(() => {
+      refreshFromIDB().then(() => {
         CloudSync.init(
           async ({ mode, user }) => {
             if (mode === "online" && typeof SarjaminSchedule !== "undefined") {
               await SarjaminSchedule.syncEmployeesFromCloud();
             }
             if (mode === "online" && typeof OfficeAdmin !== "undefined") {
-  await OfficeAdmin.syncOfficeLetterheadOnLogin();
-}
+              await OfficeAdmin.syncOfficeLetterheadOnLogin();
+            }
             updateCloudHeaderUI(mode, user);
             await refreshFromIDB();
             if (typeof activeDashSubTab !== "undefined" && activeDashSubTab === "schedule" && typeof SarjaminSchedule !== "undefined") {
@@ -2466,12 +2538,12 @@ refreshFromIDB().then(() => {
           }
         );
       });
-            // सबै इनपुट र टेक्स्टएरियामा अङ्कलाई स्वतः नेपाली (०-९) बनाउने
+      // सबै इनपुट र टेक्स्टएरियामा अङ्कलाई स्वतः नेपाली (०-९) बनाउने
       document.addEventListener("input", function (e) {
         const el = e.target;
         if (!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;
         if (["checkbox", "radio", "password", "email", "file", "number"].includes(el.type)) return;
-if (el.readOnly || el.closest("#cloudLoginModal") || el.hasAttribute("data-no-nepali")) return;
+        if (el.readOnly || el.closest("#cloudLoginModal") || el.hasAttribute("data-no-nepali")) return;
         if (/[0-9]/.test(el.value)) {
           const start = el.selectionStart;
           const end = el.selectionEnd;
@@ -2485,14 +2557,14 @@ if (el.readOnly || el.closest("#cloudLoginModal") || el.hasAttribute("data-no-ne
       //    record.sarjaminChithiEmployees = event.data.employees || [];
       //    record.sarjaminChithiCreated = true;
       //  }
-       if (type === "UPDATE_DOC_ACTIVITY") {
-         if (!record.docActivity) record.docActivity = {};
-         const email = CloudSync?.getCurrentUser()?.email || "कर्मचारी";
-         const empName = (typeof SarjaminSchedule !== "undefined") ? SarjaminSchedule.getEmployeeNameByEmail(email) : email;
-         const todayBs = (typeof NepaliDateTool !== "undefined" && NepaliDateTool.getTodayBS()) ? NepaliDateTool.getTodayBS().formatted : new Date().toLocaleDateString();
-         record.docActivity[event.data.docKey] = { by: empName, email, date: todayBs };
-       }
-       updateFloatingTipotButton();
+      if (type === "UPDATE_DOC_ACTIVITY") {
+        if (!record.docActivity) record.docActivity = {};
+        const email = CloudSync?.getCurrentUser()?.email || "कर्मचारी";
+        const empName = (typeof SarjaminSchedule !== "undefined") ? SarjaminSchedule.getEmployeeNameByEmail(email) : email;
+        const todayBs = (typeof NepaliDateTool !== "undefined" && NepaliDateTool.getTodayBS()) ? NepaliDateTool.getTodayBS().formatted : new Date().toLocaleDateString();
+        record.docActivity[event.data.docKey] = { by: empName, email, date: todayBs };
+      }
+      updateFloatingTipotButton();
     }
 
     // ================= CLOUD LOGIN & SYNC UI =================
@@ -2685,7 +2757,7 @@ if (el.readOnly || el.closest("#cloudLoginModal") || el.hasAttribute("data-no-ne
 
     function onEnterStep(step) {
       if (step === 3) {
-        if (record.lagat.ownerType === "आफैँ") {
+        if (record.lagat.ownerType === "आफैँ" && !document.getElementById("lagatOwnerName").value.trim()) {
           fillLagatOwnerFromApplicants();
         }
       } else if (step === 6) {
@@ -3015,8 +3087,8 @@ if (el.readOnly || el.closest("#cloudLoginModal") || el.hasAttribute("data-no-ne
             <thead><tr><th>क्र.सं.</th><th>हक छाड्ने व्यक्तिहरू</th><th>द.नं.</th><th>मिति</th><th>कार्य</th></tr></thead>
             <tbody>
               ${list.map((h, i) => {
-                const names = [...(h.applicantNames || []), h.otherNames].filter(Boolean).join(", ");
-                return `
+        const names = [...(h.applicantNames || []), h.otherNames].filter(Boolean).join(", ");
+        return `
                   <tr>
                     <td>${toNepaliDigits(i + 1)}</td>
                     <td><strong>${escapeHtml(names)}</strong></td>
@@ -3028,7 +3100,7 @@ if (el.readOnly || el.closest("#cloudLoginModal") || el.hasAttribute("data-no-ne
                     </td>
                   </tr>
                 `;
-              }).join("")}
+      }).join("")}
             </tbody>
           </table>
         </div>
@@ -3036,7 +3108,7 @@ if (el.readOnly || el.closest("#cloudLoginModal") || el.hasAttribute("data-no-ne
     }
 
     // ================= STEP 3: लगतको विवरण =================
-function toggleLagatPurchased() {
+    function toggleLagatPurchased() {
       const isPurchased = document.getElementById("lagatIsPurchased").checked;
       record.lagat.isPurchased = isPurchased;
       document.getElementById("lagatPurchasedPanel").classList.toggle("hidden", !isPurchased);
@@ -3235,16 +3307,6 @@ function toggleLagatPurchased() {
       `).join("");
     }
 
-    function formatAreaText(l) {
-      if (l.areaUnit === "वर्ग मि.") {
-        return l.sqm ? `${l.sqm} व.मि.` : "० व.मि.";
-      }
-      const r = l.ropani || "०";
-      const a = l.aana || "०";
-      const p = l.paisa || "०";
-      const d = l.dam || "०";
-      return `${r}-${a}-${p}-${d} (रो.-आ.-पै.-दा.)`;
-    }
 
     // ================= STEP 6: फिल्डबुक =================
     function onFbOwnerInput(idx, val) {
@@ -3272,28 +3334,60 @@ function toggleLagatPurchased() {
       record.fieldbook.applicantRelation = document.getElementById("fbApplicantRelation").value;
     }
 
+    function formatAreaText(l) {
+      if (l.areaUnit === "वर्ग मि.") {
+        return toNepaliDigits(l.sqm ? `${l.sqm} व.मि.` : "० व.मि.");
+      }
+      const r = l.ropani || "०";
+      const a = l.aana || "०";
+      const p = l.paisa || "०";
+      const d = l.dam || "०";
+      return toNepaliDigits(`${r}-${a}-${p}-${d} (रो.-आ.-पै.-दा.)`);
+    }
+
+    function toggleFbDispute(idx, val) {
+      record.lands[idx].fbDispute = val;
+      const wrap = document.getElementById(`fbDisputeDetailsWrap_${idx}`);
+      const input = document.getElementById(`fbDisputeDetails_${idx}`);
+      if (wrap) {
+        wrap.classList.toggle("hidden", val !== "छ");
+        if (val === "छ" && input) {
+          // यदि झगडा जनिएको व्यहोरा खाली छ र माथि कैफियत भरिएको छ भने स्वतः भर्ने
+          if (!input.value.trim() && record.lands[idx].fbKaifiyat && record.lands[idx].fbKaifiyat.trim()) {
+            record.lands[idx].fbDisputeDetails = record.lands[idx].fbKaifiyat.trim();
+            input.value = record.lands[idx].fbDisputeDetails;
+          }
+          input.focus();
+        }
+      }
+    }
+
     function renderFieldbookSection() {
       const mainCont = document.getElementById("fieldbookMainContainer");
-      const otherCont = document.getElementById("fieldbookOtherContainer");
+      if (!mainCont) return;
 
-      // Sync relation field rule
       const relEl = document.getElementById("fbApplicantRelation");
       if (!fbRelationManuallyEdited) {
-        record.fieldbook.applicantRelation = record.darta.type === "दर्ता" ? "आफैँ" : (record.fieldbook.applicantRelation === "आफैँ" ? "" : record.fieldbook.applicantRelation);
+        record.fieldbook.applicantRelation = record.darta.type === "दर्ता"
+          ? "आफैँ"
+          : (record.fieldbook.applicantRelation === "आफैँ" ? "" : record.fieldbook.applicantRelation);
       }
       relEl.value = record.fieldbook.applicantRelation || "";
 
       if (record.lands.length === 0) {
-        const emptyMsg = `<div style="color:var(--muted); font-size:13px;">पहिले खण्ड ५ (जग्गाको विवरण) मा कित्ता थप्नुहोस्।</div>`;
-        mainCont.innerHTML = emptyMsg;
-        otherCont.innerHTML = emptyMsg;
+        mainCont.innerHTML = `<div style="color:var(--muted); font-size:13px;">पहिले खण्ड ५ (जग्गाको विवरण) मा कित्ता थप्नुहोस्।</div>`;
         return;
       }
 
-      // Ensure initial sync from kitta 0 if subsequent ones are blank and not manual
+      // यदि 'दर्ता' मात्र छानिएको छ र पहिलो कित्ताको जग्गाधनी खाली छ भने निवेदकको नाम स्वतः भर्ने (इडिट गर्न मिल्ने)
+      if (record.darta.type === "दर्ता" && !record.lands[0].fbOwnerManual && !(record.lands[0].fbOwner || "").trim()) {
+        const appNames = (record.applicants || []).map(a => a.name).filter(Boolean).join(", ");
+        if (appNames) record.lands[0].fbOwner = appNames;
+      }
+
       const firstOwner = record.lands[0].fbOwner || "";
       for (let i = 1; i < record.lands.length; i++) {
-        if (!record.lands[i].fbOwnerManual && !record.lands[i].fbOwner && firstOwner) {
+        if (!record.lands[i].fbOwnerManual && !(record.lands[i].fbOwner || "").trim() && firstOwner) {
           record.lands[i].fbOwner = firstOwner;
         }
       }
@@ -3301,48 +3395,44 @@ function toggleLagatPurchased() {
       mainCont.innerHTML = record.lands.map((l, i) => `
         <div class="fb-kitta-block">
           <div class="fb-kitta-header">
-            ${escapeHtml(l.sabik)}, वडा नं. ${escapeHtml(l.ward || "-")}, कित्ता नं. ${escapeHtml(l.kitta)}, क्षेत्रफलः ${escapeHtml(formatAreaText(l))}
+            ${escapeHtml(toNepaliDigits(l.sabik))}, वडा नं. ${escapeHtml(toNepaliDigits(l.ward || "-"))}, कित्ता नं. ${escapeHtml(toNepaliDigits(l.kitta))}, क्षेत्रफलः ${escapeHtml(formatAreaText(l))}
           </div>
-          <div class="form-grid" style="margin-bottom:0;">
-            <div class="form-group">
-              <label for="fbOwner_${i}">जग्गाधनीको नाम ${i === 0 ? '<span style="font-weight:400;font-size:11px;color:var(--accent)">(पहिलो भर्दा अन्यमा आफैँ भरिन्छ)</span>' : ''}</label>
-              <input type="text" id="fbOwner_${i}" value="${escapeHtml(l.fbOwner)}" placeholder="फिल्डबुकको जग्गाधनी" oninput="onFbOwnerInput(${i}, this.value)" />
-            </div>
-            <div class="form-group">
-              <label>विरह</label>
-              <input type="text" value="${escapeHtml(l.fbBiraha)}" placeholder="विरह" oninput="updateFbField(${i}, 'fbBiraha', this.value)" />
-            </div>
-            <div class="form-group">
-              <label>किसिम</label>
-              <input type="text" value="${escapeHtml(l.fbKisim)}" placeholder="अब्बल/दोयम/सिम/चाहार" oninput="updateFbField(${i}, 'fbKisim', this.value)" />
-            </div>
-            <div class="form-group">
-              <label>कैफियत</label>
-              <input type="text" value="${escapeHtml(l.fbKaifiyat)}" placeholder="कैफियत" oninput="updateFbField(${i}, 'fbKaifiyat', this.value)" />
-            </div>
-          </div>
-        </div>
-      `).join("");
 
-      otherCont.innerHTML = record.lands.map((l, i) => `
-        <div class="fb-kitta-block" style="border-left-color: var(--accent);">
-          <div class="fb-kitta-header">
-            ${escapeHtml(l.sabik)}, वडा नं. ${escapeHtml(l.ward || "-")}, कित्ता नं. ${escapeHtml(l.kitta)}
+          <!-- पंक्ति १: जग्गाधनी (सानो), विरह (~१५ अक्षर), किसिम (~१५ अक्षर), कैफियत (बाँकी पूरा) -->
+          <div class="fb-row-1">
+            <div class="form-group fb-col-owner">
+              <label for="fbOwner_${i}">जग्गाधनीको नाम ${i === 0 ? '<span style="font-weight:400;font-size:11px;color:var(--accent)">(पहिलो भर्दा अन्यमा भरिने)</span>' : ''}</label>
+              <input type="text" id="fbOwner_${i}" value="${escapeHtml(l.fbOwner || "")}" placeholder="फिल्डबुकको जग्गाधनी" oninput="onFbOwnerInput(${i}, this.value)" />
+            </div>
+            <div class="form-group fb-col-short">
+              <label>विरह</label>
+              <input type="text" value="${escapeHtml(l.fbBiraha || "")}" placeholder="विरह" oninput="updateFbField(${i}, 'fbBiraha', this.value)" />
+            </div>
+            <div class="form-group fb-col-short">
+              <label>किसिम</label>
+              <input type="text" value="${escapeHtml(l.fbKisim || "")}" placeholder="अब्बल/दोयम..." oninput="updateFbField(${i}, 'fbKisim', this.value)" />
+            </div>
+            <div class="form-group fb-col-kaifiyat">
+              <label>कैफियत</label>
+              <input type="text" value="${escapeHtml(l.fbKaifiyat || "")}" placeholder="कैफियत विवरण" oninput="updateFbField(${i}, 'fbKaifiyat', this.value)" />
+            </div>
           </div>
+
+          <!-- पंक्ति २: मोही, अन्य कैफियत व्यहोरा, प्रमाणित गर्ने, झगडा छ? -->
           <div class="form-grid" style="margin-bottom:0;">
             <div class="form-group">
               <label>मोहीको नाम</label>
-              <input type="text" value="${escapeHtml(l.fbMohi)}" placeholder="मोहीको नाम (भएमा)" oninput="updateFbField(${i}, 'fbMohi', this.value)" />
+              <input type="text" value="${escapeHtml(l.fbMohi || "")}" placeholder="मोहीको नाम (भएमा)" oninput="updateFbField(${i}, 'fbMohi', this.value)" />
             </div>
             <div class="form-group">
               <label>कैफियत व्यहोरा</label>
-              <input type="text" value="${escapeHtml(l.fbOtherKaifiyat)}" placeholder="अन्य कैफियत व्यहोरा" oninput="updateFbField(${i}, 'fbOtherKaifiyat', this.value)" />
+              <input type="text" value="${escapeHtml(l.fbOtherKaifiyat || "")}" placeholder="अन्य कैफियत व्यहोरा" oninput="updateFbField(${i}, 'fbOtherKaifiyat', this.value)" />
             </div>
             <div class="form-group">
               <label>फिल्डबुक प्रमाणित गर्ने</label>
-              <input type="text" value="${escapeHtml(l.fbCertifier)}" placeholder="प्रमाणित गर्नेको नाम/पद" oninput="updateFbField(${i}, 'fbCertifier', this.value)" />
+              <input type="text" value="${escapeHtml(l.fbCertifier || "")}" placeholder="प्रमाणित गर्नेको नाम/पद" oninput="updateFbField(${i}, 'fbCertifier', this.value)" />
             </div>
-<div class="form-group">
+            <div class="form-group">
               <label>झगडा छ?</label>
               <div class="radio-group">
                 <label class="radio-label">
@@ -3357,22 +3447,10 @@ function toggleLagatPurchased() {
               <label for="fbDisputeDetails_${i}">झगडा जनिएको व्यहोरा</label>
               <textarea id="fbDisputeDetails_${i}" rows="2" placeholder="झगडा जनिएको विस्तृत व्यहोरा लेख्नुहोस्..." oninput="updateFbField(${i}, 'fbDisputeDetails', this.value)">${escapeHtml(l.fbDisputeDetails || "")}</textarea>
             </div>
-                      </div>
+          </div>
         </div>
       `).join("");
     }
-    function toggleFbDispute(idx, val) {
-      record.lands[idx].fbDispute = val;
-      const wrap = document.getElementById(`fbDisputeDetailsWrap_${idx}`);
-      if (wrap) {
-        wrap.classList.toggle("hidden", val !== "छ");
-        if (val === "छ") {
-          const input = document.getElementById(`fbDisputeDetails_${idx}`);
-          if (input) input.focus();
-        }
-      }
-    }
-
     // ================= STEP 7: संलग्न कागजात =================
     function toggleDoc(idx, checked) {
       record.documents[idx].checked = checked;
@@ -3420,7 +3498,7 @@ function toggleLagatPurchased() {
         addOrUpdateApplicant(true);
       }
 
-// Step 3
+      // Step 3
       record.lagat.panchayat = document.getElementById("lagatPanchayat").value.trim();
       record.lagat.lagatNo = document.getElementById("lagatNo").value.trim();
       record.lagat.isPurchased = document.getElementById("lagatIsPurchased").checked;
@@ -3435,34 +3513,45 @@ function toggleLagatPurchased() {
       record.lagat.passDate = document.getElementById("lagatPassDate").value.trim();
       record.lagat.docType = document.getElementById("lagatDocType").value.trim() || "राजिनामा";
       record.lagat.buyerRelation = document.getElementById("lagatBuyerRelation").value.trim();
+
       // Step 4
-      record.sifaris.hak = {
-        
+      if (!record.sifaris.hakList) record.sifaris.hakList = [];
+      if (!record.sifaris.farakList) record.sifaris.farakList = [];
+
+      const curHak = {
         local: document.getElementById("sifHakLocal").value.trim(),
         ward: document.getElementById("sifHakWard").value.trim(),
         chNo: document.getElementById("sifHakChNo").value.trim(),
         date: document.getElementById("sifHakDate").value.trim()
       };
-      record.sifaris.farak = {
+      if (currentStep === 4 && editingHakIdx === -1 && record.sifaris.hakList.length === 0) {
+        if (curHak.local || curHak.chNo || curHak.date) {
+          addOrUpdateHakSifaris(true);
+        }
+      }
+      if (record.sifaris.hakList.length > 0) {
+        record.sifaris.hak = { ...record.sifaris.hakList[0] };
+      } else {
+        record.sifaris.hak = curHak;
+      }
+
+      const curFarak = {
         local: document.getElementById("sifFarakLocal").value.trim(),
         ward: document.getElementById("sifFarakWard").value.trim(),
         chNo: document.getElementById("sifFarakChNo").value.trim(),
         date: document.getElementById("sifFarakDate").value.trim(),
         details: document.getElementById("sifFarakDetails").value.trim()
       };
-      if (!record.sifaris.farakList) record.sifaris.farakList = [];
       if (currentStep === 4 && editingFarakIdx === -1 && record.sifaris.farakList.length === 0) {
-        if (record.sifaris.farak.details || record.sifaris.farak.chNo || record.sifaris.farak.date) {
+        if (curFarak.details || curFarak.chNo || curFarak.date) {
           addOrUpdateFarakSifaris(true);
         }
-        if (!record.sifaris.hakList) record.sifaris.hakList = [];
-      if (currentStep === 4 && editingHakIdx === -1 && record.sifaris.hakList.length === 0) {
-        if (record.sifaris.hak.local || record.sifaris.hak.chNo || record.sifaris.hak.date) {
-          addOrUpdateHakSifaris(true);
-        }
       }
+      if (record.sifaris.farakList.length > 0) {
+        record.sifaris.farak = { ...record.sifaris.farakList[0] };
+      } else {
+        record.sifaris.farak = curFarak;
       }
-
       // Step 6 relation
       record.fieldbook.applicantRelation = document.getElementById("fbApplicantRelation").value.trim();
 
@@ -3596,7 +3685,7 @@ function toggleLagatPurchased() {
       renderApplicantsList();
       renderHakChhodneApplicantsChecks(); renderHakChhodneList();
 
-// Step 3
+      // Step 3
       document.getElementById("lagatPanchayat").value = record.lagat.panchayat || "";
       document.getElementById("lagatNo").value = record.lagat.lagatNo || "";
       document.getElementById("lagatIsPurchased").checked = !!record.lagat.isPurchased;
@@ -3625,12 +3714,12 @@ function toggleLagatPurchased() {
       document.getElementById("sifFarakDetails").value = record.sifaris.farak.details || "";
       if ((!record.sifaris.farakList || record.sifaris.farakList.length === 0) && record.sifaris.farak && (record.sifaris.farak.details || record.sifaris.farak.chNo || record.sifaris.farak.date)) {
         record.sifaris.farakList = [{ ...record.sifaris.farak }];
-        
+
         if ((!record.sifaris.hakList || record.sifaris.hakList.length === 0) && record.sifaris.hak && (record.sifaris.hak.local || record.sifaris.hak.chNo || record.sifaris.hak.date)) {
-        record.sifaris.hakList = [{ ...record.sifaris.hak }];
-      }
-      renderHakSifarisList();
-      syncHakToFarakPreview();
+          record.sifaris.hakList = [{ ...record.sifaris.hak }];
+        }
+        renderHakSifarisList();
+        syncHakToFarakPreview();
       }
       renderFarakSifarisList();
 
@@ -3810,7 +3899,7 @@ function toggleLagatPurchased() {
             <div class="kv-grid">
               <div class="kv-item"><span class="k">लगत रहेको पञ्चायतः</span> ${escapeHtml(record.lagat.panchayat || "-")}</div>
               <div class="kv-item"><span class="k">लगत नं.:</span> ${escapeHtml(record.lagat.lagatNo || "-")}</div>
-              <div class="kv-item"><span class="k">जग्गाधनी (आफैँ/अरू):</span> ${escapeHtml(record.lagat.ownerType)}</div>
+              <div class="kv-item"><span class="k">लगतधनीसँग नाता:</span> ${escapeHtml(record.lagat.ownerType)}</div>
               ${record.lagat.ownerType === "अरू" ? `<div class="kv-item"><span class="k">नाताः</span> ${escapeHtml(record.lagat.relation || "-")}</div>` : ""}
               <div class="kv-item"><span class="k">जग्गाधनीको नामः</span> ${escapeHtml(record.lagat.ownerName || "-")}</div>
               <div class="kv-item"><span class="k">जग्गाको नामः</span> ${escapeHtml(record.lagat.landName || "-")}</div>
@@ -3819,19 +3908,16 @@ function toggleLagatPurchased() {
         </div>
 
         <!-- ४. सिफारिस -->
-        <div class="preview-section">
-          <div class="preview-header">
-            <span>४. सिफारिस विवरण</span>
-            <button class="btn btn-outline btn-sm no-print" onclick="goToStep(4)">इडिट</button>
-          </div>
-          <div class="preview-body">
-            <div style="margin-bottom:8px;"><strong>हकदार हकभोगको सिफारिसः</strong> ${escapeHtml(record.sifaris.hak.local || "-")} वडा नं. ${escapeHtml(record.sifaris.hak.ward || "-")}, च.नं. ${escapeHtml(record.sifaris.hak.chNo || "-")}, मिति ${escapeHtml(record.sifaris.hak.date || "-")}</div>
-<div><strong>फरक परेकोमा सिफारिसः</strong> ${(record.sifaris.farakList && record.sifaris.farakList.length)
-          ? record.sifaris.farakList.map(f => `${escapeHtml(f.local || "-")} वडा नं. ${escapeHtml(f.ward || "-")}, च.नं. ${escapeHtml(f.chNo || "-")}, मिति ${escapeHtml(f.date || "-")} (${escapeHtml(f.details || "-")})`).join(" | ")
-          : `${escapeHtml(record.sifaris.farak.local || "-")} वडा नं. ${escapeHtml(record.sifaris.farak.ward || "-")}, च.नं. ${escapeHtml(record.sifaris.farak.chNo || "-")}, मिति ${escapeHtml(record.sifaris.farak.date || "-")}`
+<div class="preview-body">
+            <div style="margin-bottom:8px;"><strong>हकदार हकभोगको सिफारिसः</strong><br>${(record.sifaris.hakList && record.sifaris.hakList.length)
+          ? record.sifaris.hakList.map((h, idx) => `${toNepaliDigits(idx + 1)}. ${escapeHtml(h.local || "-")} वडा नं. ${escapeHtml(h.ward || "-")}, च.नं. ${escapeHtml(h.chNo || "-")}, मिति ${escapeHtml(h.date || "-")}`).join("<br>")
+          : `${escapeHtml(record.sifaris.hak.local || "-")} वडा नं. ${escapeHtml(record.sifaris.hak.ward || "-")}, च.नं. ${escapeHtml(record.sifaris.hak.chNo || "-")}, मिति ${escapeHtml(record.sifaris.hak.date || "-")}`
         }</div>
-                    </div></div>
-        
+            <div><strong>फरक परेकोमा सिफारिसः</strong><br>${(record.sifaris.farakList && record.sifaris.farakList.length)
+          ? record.sifaris.farakList.map((f, idx) => `${toNepaliDigits(idx + 1)}. ${escapeHtml(f.local || "-")} वडा नं. ${escapeHtml(f.ward || "-")}, च.नं. ${escapeHtml(f.chNo || "-")}, मिति ${escapeHtml(f.date || "-")} ${f.details ? `(${escapeHtml(f.details)})` : ""}`).join("<br>")
+          : `${escapeHtml(record.sifaris.farak.local || "-")} वडा नं. ${escapeHtml(record.sifaris.farak.ward || "-")}, च.नं. ${escapeHtml(record.sifaris.farak.chNo || "-")}, मिति ${escapeHtml(record.sifaris.farak.date || "-")} ${record.sifaris.farak.details ? `(${escapeHtml(record.sifaris.farak.details)})` : ""}`
+        }</div>
+          </div>        
 
         <!-- ५ र ६. जग्गा र फिल्डबुक -->
         <div class="preview-section">
@@ -3941,7 +4027,7 @@ function toggleLagatPurchased() {
       `;
       convertDomDigitsToNepali(document.getElementById("previewContainer"));
 
-      
+
     }
 
 
@@ -3965,7 +4051,7 @@ function toggleLagatPurchased() {
       saveCurrentRecord(false);
     }
 
-async function refreshFromIDB() {
+    async function refreshFromIDB() {
       cachedRecords = await CloudSync.getAllLocal();
 
       // यदि हाल कुनै फाइल सेलेक्ट छैन भने अन्तिम पटक छानिएको फाइल पुनः सेलेक्ट राख्ने
@@ -3975,7 +4061,7 @@ async function refreshFromIDB() {
           const lastRec = cachedRecords.find(r => r.recordId === lastId);
           if (lastRec) {
             record = JSON.parse(JSON.stringify(lastRec));
-            visitedSteps = new Set([1,2,3,4,5,6,7,8,9,10]);
+            visitedSteps = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
             resetFormFromRecord();
           }
         }
@@ -4011,7 +4097,7 @@ async function refreshFromIDB() {
       showToast("लगआउट गरियो। अनलाइन फाइलहरू सुरक्षित लुकाइएको छ।");
     }
 
-function isOwnerUser() {
+    function isOwnerUser() {
       return (typeof OfficeAdmin !== "undefined") ? OfficeAdmin.isOwner() : false;
     }
 
@@ -4079,10 +4165,10 @@ function isOwnerUser() {
               </thead>
               <tbody>
                 ${offList.map(r => {
-                  const existsOnline = cloudUids.has(toEnglishDigits(r.uniqueId || "").trim());
-                  const appNames = (r.applicants || []).map(a => a.name).join(", ") || "-";
-                  const vdcs = Array.from(new Set((r.lands || []).map(l => l.sabik).filter(Boolean))).join(", ") || "-";
-                  return `
+          const existsOnline = cloudUids.has(toEnglishDigits(r.uniqueId || "").trim());
+          const appNames = (r.applicants || []).map(a => a.name).join(", ") || "-";
+          const vdcs = Array.from(new Set((r.lands || []).map(l => l.sabik).filter(Boolean))).join(", ") || "-";
+          return `
                     <tr>
                       <td align="center"><input type="checkbox" class="off-up-chk" value="${escapeHtml(r.recordId)}" checked /></td>
                       <td><strong>${escapeHtml(r.uniqueId)}</strong></td>
@@ -4090,12 +4176,12 @@ function isOwnerUser() {
                       <td>${escapeHtml(vdcs)}</td>
                       <td>
                         ${existsOnline
-                          ? `<span class="status-pill st-suchana">🔄 युनिक आईडी मिल्यो — पुरानैमा अपडेट हुने</span>`
-                          : `<span class="status-pill st-darta-aadesh">🆕 नयाँ फाइल — थपिने</span>`}
+              ? `<span class="status-pill st-suchana">🔄 युनिक आईडी मिल्यो — पुरानैमा अपडेट हुने</span>`
+              : `<span class="status-pill st-darta-aadesh">🆕 नयाँ फाइल — थपिने</span>`}
                       </td>
                     </tr>
                   `;
-                }).join("")}
+        }).join("")}
               </tbody>
             </table>
           </div>
@@ -4175,7 +4261,7 @@ function isOwnerUser() {
         });
     }
 
-let currentTrashList = [];
+    let currentTrashList = [];
 
     async function deleteSavedRecord(recId) {
       if (CloudSync?.getCurrentUser() && !isAdminOrOwnerUser()) {
@@ -4204,7 +4290,7 @@ let currentTrashList = [];
         const filtered = trash.filter(t => t.recordId !== copy.recordId);
         filtered.unshift(copy);
         localStorage.setItem("bhumi_land_trash_v1", JSON.stringify(filtered.slice(0, 100)));
-      } catch {}
+      } catch { }
 
       setAllRecords(cachedRecords.filter(r => r.recordId !== recId));
       await CloudSync.deleteRecord(recId);
@@ -4233,7 +4319,7 @@ let currentTrashList = [];
         if (!isOwnerUser()) {
           localTrash = localTrash.filter(t => !t.officeCode || t.officeCode === myCode);
         }
-      } catch {}
+      } catch { }
 
       let cloudTrash = [];
       if (CloudSync?.getCurrentUser() && typeof OfficeAdmin !== "undefined") {
@@ -4306,7 +4392,7 @@ let currentTrashList = [];
           "bhumi_land_trash_v1",
           JSON.stringify(localTrash.filter(t => t.recordId !== restored.recordId))
         );
-      } catch {}
+      } catch { }
 
       const existingIdx = cachedRecords.findIndex(r => r.recordId === restored.recordId);
       if (existingIdx >= 0) cachedRecords[existingIdx] = restored;
@@ -4330,7 +4416,7 @@ let currentTrashList = [];
           "bhumi_land_trash_v1",
           JSON.stringify(localTrash.filter(t => t.recordId !== item.recordId))
         );
-      } catch {}
+      } catch { }
 
       const db = CloudSync?.getFirestore ? CloudSync.getFirestore() : null;
       if (db && CloudSync.getCurrentUser()) {
@@ -4372,7 +4458,7 @@ let currentTrashList = [];
       showToast("सम्पूर्ण डाटाको बैकअप फाइल डाउनलोड भयो!");
     }
 
-function importFullBackup(input) {
+    function importFullBackup(input) {
       const file = input.files && input.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -4549,6 +4635,22 @@ function importFullBackup(input) {
       } else {
         document.getElementById("dashTableTitle").textContent = "📁 दर्ता भएका सम्पूर्ण फाइलहरूको स्थिती";
       }
+      const offFilterSel = document.getElementById("ownerOfficeFilterSelect");
+      if (offFilterSel) {
+        if (isOwnerUser()) {
+          offFilterSel.classList.remove("hidden");
+          const prevVal = offFilterSel.value || "all";
+          const uniqueOffs = Array.from(new Set(all.map(r => r.officeCode || "__NONE__")));
+          offFilterSel.innerHTML = `<option value="all">🏢 सबै कार्यालय (${toNepaliDigits(all.length)})</option>` +
+            uniqueOffs.map(c => `<option value="${escapeHtml(c)}">${c === "__NONE__" ? "कोड नभएको" : escapeHtml(c)}</option>`).join("");
+          if (uniqueOffs.includes(prevVal) || prevVal === "all") offFilterSel.value = prevVal;
+          if (offFilterSel.value !== "all") {
+            list = list.filter(r => (r.officeCode || "__NONE__") === offFilterSel.value);
+          }
+        } else {
+          offFilterSel.classList.add("hidden");
+        }
+      }
 
       document.getElementById("dashTableCount").textContent = `जम्मा ${toNepaliDigits(list.length)} वटा फाइल`;
 
@@ -4582,8 +4684,11 @@ function importFullBackup(input) {
         return `
                   <tr style="${isSelected ? 'background:#f0fdf4;' : ''}">
                     <td>${toNepaliDigits(i + 1)}</td>
-<td><span class="clickable-link" title="टिपोट हेर्न क्लिक गर्नुहोस्" onclick='openFileTipotModal("${r.recordId}")'>${escapeHtml(r.uniqueId)}</span></td>
-                    <td><span class="clickable-link" title="टिपोट हेर्न क्लिक गर्नुहोस्" onclick='openFileTipotModal("${r.recordId}")'>${escapeHtml(appNames)}</span></td>
+<td>
+                      <span class="clickable-link" title="टिपोट हेर्न क्लिक गर्नुहोस्" onclick='openFileTipotModal("${r.recordId}")'>${escapeHtml(r.uniqueId)}</span>
+                      ${isOwnerUser() ? `<div style="font-size:11px; color:#475569; margin-top:2px;">🏢 ${escapeHtml(r.officeCode || "असाइन नभएको")}</div>` : ""}
+                    </td>
+                                        <td><span class="clickable-link" title="टिपोट हेर्न क्लिक गर्नुहोस्" onclick='openFileTipotModal("${r.recordId}")'>${escapeHtml(appNames)}</span></td>
                                         <td>${escapeHtml(addresses)}</td>
                     <td>${escapeHtml(vdcs)}</td>
                     <td><span class="status-pill ${st.cls}">${escapeHtml(st.label)}</span></td>
@@ -4664,8 +4769,8 @@ function importFullBackup(input) {
           </label>
           <div style="display:flex; align-items:center; gap:8px;">
             ${d.received
-              ? `<span class="status-pill st-darta-aadesh">✓ प्राप्त भएको (${escapeHtml(d.receivedBy || "कर्मचारी")})</span>`
-              : `<span class="status-pill st-suchana">⏳ बाँकी</span>`}
+          ? `<span class="status-pill st-darta-aadesh">✓ प्राप्त भएको (${escapeHtml(d.receivedBy || "कर्मचारी")})</span>`
+          : `<span class="status-pill st-suchana">⏳ बाँकी</span>`}
             <button type="button" class="btn btn-danger btn-sm" onclick="deleteMissingDocWizard(${i})">🗑️</button>
           </div>
         </div>
@@ -4734,9 +4839,8 @@ function importFullBackup(input) {
       renderTipotModalLists(r);
       document.getElementById("fileTipotModal").classList.add("open");
 
-      document.getElementById("tipotAuditInfo").textContent =
-        `अन्तिम अपडेटः ${r.updatedBy || "लोकल"} | समयः ${r.updatedAt || "-"} ${r.isLocked ? " | 🔒 फाइल लक छ" : ""}`;
-    }
+document.getElementById("tipotAuditInfo").textContent =
+        `कार्यालयः ${r.officeCode || "-"} | अन्तिम अपडेटः ${r.updatedBy || "लोकल"} | समयः ${r.updatedAt || "-"} ${r.isLocked ? " | 🔒 फाइल लक छ" : ""}`;    }
 
     function closeFileTipotModal() {
       document.getElementById("fileTipotModal").classList.remove("open");
@@ -4763,13 +4867,13 @@ function importFullBackup(input) {
             <div style="background:#fff; border:1px solid var(--border); padding:5px 8px; border-radius:5px;">
               <strong>${d.label}:</strong>
               ${info
-                ? `<span style="color:var(--success); font-weight:600;">✓ ${escapeHtml(info.by)}</span> <span style="color:var(--muted); font-size:11px;">(${escapeHtml(info.date || "")})</span>`
-                : `<span style="color:#94a3b8;">बाँकी</span>`}
+              ? `<span style="color:var(--success); font-weight:600;">✓ ${escapeHtml(info.by)}</span> <span style="color:var(--muted); font-size:11px;">(${escapeHtml(info.date || "")})</span>`
+              : `<span style="color:#94a3b8;">बाँकी</span>`}
             </div>
           `;
         }).join("");
       }
-      
+
       const mList = r.missingDocs || [];
       const mCont = document.getElementById("tipotMissingDocsList");
       mCont.innerHTML = mList.length
@@ -4781,8 +4885,8 @@ function importFullBackup(input) {
               </label>
               <span>
                 ${d.received
-                  ? `<span class="status-pill st-darta-aadesh">✓ प्राप्त भएको (${escapeHtml(d.receivedBy || "कर्मचारी")})</span>`
-                  : `<span class="status-pill st-suchana">⏳ प्राप्त हुन बाँकी</span>`}
+            ? `<span class="status-pill st-darta-aadesh">✓ प्राप्त भएको (${escapeHtml(d.receivedBy || "कर्मचारी")})</span>`
+            : `<span class="status-pill st-suchana">⏳ प्राप्त हुन बाँकी</span>`}
               </span>
             </div>
           `).join("")
@@ -4809,7 +4913,7 @@ function importFullBackup(input) {
         record = JSON.parse(JSON.stringify(rec));
       }
       setAllRecords(cachedRecords);
-      CloudSync.saveRecord(rec).catch(() => {});
+      CloudSync.saveRecord(rec).catch(() => { });
       renderTipotModalLists(rec);
     }
 
@@ -4901,9 +5005,10 @@ function importFullBackup(input) {
       resetFormFromRecord();
       goToStep(1);
       openWizardModal();
+      
     }
 
-function openWizardForEdit(recId) {
+    function openWizardForEdit(recId) {
       const found = getAllRecords().find(r => r.recordId === recId);
       if (found && found.isLocked && !isAdminOrOwnerUser()) {
         alert(`🔒 यो फाइल (${found.uniqueId}) तिरोको लागि पत्र प्रिन्ट भइसकेकाले लक गरिएको छ।\n\nयसमा परिवर्तन गर्न Owner लगइन (वा Owner बाट अनलक) आवश्यक छ।`);
@@ -5343,7 +5448,7 @@ function openWizardForEdit(recId) {
     function clearLastSelectedRecId() {
       localStorage.removeItem(getLastSelectedStorageKey());
     }
-function toggleContinuousPrintMode() {
+    function toggleContinuousPrintMode() {
       const chk = document.getElementById("chkContinuousPrint");
       document.body.classList.toggle("continuous-print", !!(chk && chk.checked));
     }

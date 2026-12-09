@@ -341,14 +341,24 @@ const CloudSync = (function () {
       clean.officeCode = OfficeAdmin.getCurrentOfficeCode();
     }
 
-    if (db && currentUser) {
+if (db && currentUser) {
+      const prevLoadedMs = rec.updatedAtMs || 0;
+      if (prevLoadedMs > 0) {
+        try {
+          const srv = await db.collection("records").doc(clean.recordId).get();
+          if (srv.exists) {
+            const sData = srv.data();
+            if ((sData.updatedAtMs || 0) > prevLoadedMs && sData.updatedBy && sData.updatedBy !== currentUser.email) {
+              const ok = confirm(`⚠️ सावधान! यो फाइल भर्खरै अर्को कर्मचारी (${sData.updatedBy}) द्वारा अपडेट भइसकेको छ।\n\nके तपाईं आफ्नो नयाँ परिवर्तन सेभ गरी अघिल्लो अपडेट प्रतिस्थापन गर्न चाहनुहुन्छ?`);
+              if (!ok) return sData;
+            }
+          }
+        } catch {}
+      }
       await idbPutManyInStore(CLOUD_STORE, [clean]);
       await db.collection("records").doc(clean.recordId).set(clean);
       localStorage.setItem(LAST_SYNC_KEY, String(clean.updatedAtMs));
-    } else {
-      await idbPutManyInStore(OFFLINE_STORE, [clean]);
-    }
-    return clean;
+    }    return clean;
   }
 
   async function deleteRecord(recId) {
@@ -372,17 +382,20 @@ const CloudSync = (function () {
     const cloudList = await getActiveRecords();
 
     const normUid = typeof normalizeUidFn === "function" ? normalizeUidFn : (s => String(s || "").trim());
+const activeOfficeCode = (currentProfile && currentProfile.officeCode)
+      ? currentProfile.officeCode
+      : (typeof OfficeAdmin !== "undefined" ? OfficeAdmin.getCurrentOfficeCode() : "");
+
     const cloudByUid = {};
     cloudList.forEach(c => {
-      if (c.uniqueId) cloudByUid[normUid(c.uniqueId)] = c;
+      if (c.uniqueId) {
+        const key = `${normUid(c.uniqueId)}||${c.officeCode || activeOfficeCode}`;
+        cloudByUid[key] = c;
+      }
     });
-
     const chosen = offlineList.filter(r => selectedIds.includes(r.recordId));
     if (chosen.length === 0) return { uploaded: 0, updated: 0, created: 0 };
 
-    const activeOfficeCode = (currentProfile && currentProfile.officeCode)
-      ? currentProfile.officeCode
-      : (typeof OfficeAdmin !== "undefined" ? OfficeAdmin.getCurrentOfficeCode() : "");
 
     let updated = 0, created = 0;
     const chunkSize = 400;
@@ -393,7 +406,8 @@ const CloudSync = (function () {
       const uploadedForCloudStore = [];
 
       chunk.forEach(offRec => {
-        const uidKey = normUid(offRec.uniqueId);
+const targetOffice = offRec.officeCode || activeOfficeCode;
+        const uidKey = `${normUid(offRec.uniqueId)}||${targetOffice}`;
         const existingCloud = cloudByUid[uidKey];
         const targetRecordId = existingCloud ? existingCloud.recordId : offRec.recordId;
         if (existingCloud) updated++; else created++;

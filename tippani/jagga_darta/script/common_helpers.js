@@ -401,5 +401,52 @@
   global.getHakSifarisList = getHakSifarisList;
   global.buildHakSifarisPhrase = buildHakSifarisPhrase;
   global.buildMohiKittaGroupsPhrase = buildMohiKittaGroupsPhrase;
+
+  // नापीको समयमा <आफ्नो / जग्गाधनी / नाता + जग्गाधनी> को नाममा नापनक्सा भई
+  function buildNapiOwnerPhrase(rec, overrideFbOwner, overrideDartaType, overrideFbRel) {
+    const norm = s => String(s || "").trim().replace(/\s+/g, " ");
+    const dartaType = norm(overrideDartaType || rec?.darta?.type || "दर्ता");
+    const isNamsari = (dartaType === "दर्ता नामसारी" || dartaType === "नामसारी दर्ता");
+
+    let fbOwners = [];
+    if (typeof overrideFbOwner === "string" && overrideFbOwner.trim()) {
+      fbOwners = [norm(overrideFbOwner)];
+    } else {
+      fbOwners = Array.from(new Set((rec?.lands || []).map(l => norm(l.fbOwner)).filter(Boolean)));
+    }
+    const fbOwnerText = fbOwners.length ? _joinWithRa(fbOwners) : (norm(rec?.lagat?.ownerName) || ".......");
+
+    if (!isNamsari) {
+      // १. दर्ता मात्र भएमा: फिल्डबुकको जग्गाधनी र निवेदकको नाम ठ्याक्कै एउटै छ कि जाँच गर्ने
+      const apps = (rec?.applicants || []).map(a => norm(a.name)).filter(Boolean);
+      const appJoinedRa = _joinWithRa(apps);
+      const appJoinedComma = apps.join(", ");
+
+      // यदि फिल्डबुकमा 'राम, श्याम' वा 'राम र श्याम' लेखिएको छ भने पनि तुलना गर्न टोकनमा तोड्ने
+      const splitNames = str => str.split(/[,،]|\s+र\s+/).map(norm).filter(Boolean).sort().join("|");
+      const fbTokenKey = splitNames(fbOwnerText);
+      const appTokenKey = splitNames(appJoinedComma);
+
+      const isExactSame = apps.length > 0 && (
+        fbOwnerText === appJoinedRa ||
+        fbOwnerText === appJoinedComma ||
+        (fbTokenKey && fbTokenKey === appTokenKey)
+      );
+
+      if (isExactSame) {
+        return "आफ्नो नाममा";
+      }
+      return _toNepaliDigits(`${fbOwnerText}को नाममा`);
+    }
+
+    // ३. दर्ता नामसारीमा: <नाता> <फिल्डबुकमा जग्गाधनीको नाम>को नाममा
+    const fbRel = norm(overrideFbRel !== undefined ? overrideFbRel : (rec?.fieldbook?.applicantRelation || ""));
+    if (fbRel && fbRel !== "आफैँ") {
+      return _toNepaliDigits(`${fbRel} ${fbOwnerText}को नाममा`);
+    }
+    return _toNepaliDigits(`${fbOwnerText}को नाममा`);
+  }
+
+  global.buildNapiOwnerPhrase = buildNapiOwnerPhrase;
 })(window);
 

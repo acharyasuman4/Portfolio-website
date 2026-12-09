@@ -39,10 +39,15 @@
     return "भूमि प्रशासन कार्यालय, सिन्धुपाल्चोक";
   }
 
+function getOfficeEmpDocId() {
+    const code = (typeof OfficeAdmin !== "undefined") ? OfficeAdmin.getCurrentOfficeCode() : "default";
+    return "employees_" + (code || "default");
+  }
+
   function saveEmployees(list) {
     localStorage.setItem(EMP_STORAGE_KEY, JSON.stringify(list));
     if (typeof firebase !== "undefined" && firebase.apps.length && CloudSync?.getCurrentUser()) {
-      firebase.firestore().collection("meta").doc("employees").set({
+      firebase.firestore().collection("meta").doc(getOfficeEmpDocId()).set({
         list,
         updatedAtMs: Date.now()
       }).catch(() => {});
@@ -52,9 +57,16 @@
   async function syncEmployeesFromCloud() {
     if (typeof firebase !== "undefined" && firebase.apps.length && CloudSync?.getCurrentUser()) {
       try {
-        const doc = await firebase.firestore().collection("meta").doc("employees").get();
+        const docId = getOfficeEmpDocId();
+        let doc = await firebase.firestore().collection("meta").doc(docId).get();
+        if (!doc.exists) {
+          // पुरानो साझा सूची भए एकपटक मात्र fallback लिने
+          doc = await firebase.firestore().collection("meta").doc("employees").get();
+        }
         if (doc.exists && Array.isArray(doc.data().list)) {
           localStorage.setItem(EMP_STORAGE_KEY, JSON.stringify(doc.data().list));
+        } else {
+          localStorage.setItem(EMP_STORAGE_KEY, "[]");
         }
       } catch {}
     }

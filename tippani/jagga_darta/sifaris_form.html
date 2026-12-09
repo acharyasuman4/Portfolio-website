@@ -450,8 +450,8 @@
                     oninput="updatePreview()"></div>
             <div class="form-group"><label>७. पहिले निवेदन दिएको भए भएको कारवाहीको व्यहोरा:</label><input type="text"
                     id="q7" value="छैन" oninput="updatePreview()"></div>
-            <div class="form-group"><label>८. मालपोत/धरौटी:</label><input type="text" id="q8"
-                    value="तिरो मिसिल संलग्न छ । धरौटी विवरण छैन ।" oninput="updatePreview()"></div>
+            <div class="form-group"><label>८. मालपोत/धरौटी:</label><input type="text" id="q8" value="धरौटी विवरण छैन ।"
+                    oninput="updatePreview()"></div>
 
             <h3>९. कार्यालयको श्रेष्ता</h3>
             <div class="form-group" style="background:#f9f9f9; padding:5px; border:1px solid #ddd;">
@@ -570,6 +570,7 @@
         let fbRemarkGroups = [];
         let fbOwnerMap = {};
         let fbCertifierMap = {};
+        let fbKaifiyatMap = {};
         let jhagadaDetailsMap = {};
 
         let lastNamePhrase = "................ हकदार हुन्";
@@ -777,8 +778,8 @@
                 }
             }
 
-            // 4. Lands & Fieldbook
-            document.getElementById("land_rec_no").value = sf.landRecNo || rec.lagat?.lagatNo || "";
+            // 4. Lands & Fieldbook (सबै कित्ता नं. लाई सुरुमै नेपाली अङ्कमा मिलाएर लिङ्क गर्ने)
+            document.getElementById("land_rec_no").value = toNepaliNum(sf.landRecNo || rec.lagat?.lagatNo || "");
 
             const landTbody = document.querySelector("#land_table tbody");
             landTbody.innerHTML = "";
@@ -794,62 +795,70 @@
 
             (rec.lands || []).forEach(l => {
                 const kitNep = toNepaliNum((l.kitta || "").trim());
-                const tr = addLandRowHTML(l.sabik || "", l.ward || "");
-                tr.querySelector(".l-kit").value = l.kitta || "";
-                tr.querySelector(".l-area").value = formatLandAreaForSifaris(l);
+                const tr = addLandRowHTML(toNepaliNum(l.sabik || ""), toNepaliNum(l.ward || ""));
+                tr.querySelector(".l-kit").value = kitNep;
+                tr.querySelector(".l-area").value = toNepaliNum(formatLandAreaForSifaris(l));
                 tr.querySelector(".l-khalo").value = l.sfKhalo || "";
                 tr.querySelector(".l-virah").value = l.sfLagatVirah || "";
                 tr.querySelector(".l-prakriti").value = l.sfPrakriti || "रैकर";
-                tr.querySelector(".l-kit").value = kitNep;
-                fbOwnerMap[kitNep];
-                jhagadaKittas.push(kitNep);
 
-                if (l.kitta) {
-                    fbOwnerMap[l.kitta] = l.fbOwner || "";
-                    fbCertifierMap[l.kitta] = l.fbCertifier || "";
-                    if (l.fbMohi && l.fbMohi.trim() && l.fbMohi.trim() !== "छैन") {
-                        if (!mohiMap[l.fbMohi.trim()]) mohiMap[l.fbMohi.trim()] = [];
-                        mohiMap[l.fbMohi.trim()].push(l.kitta);
-                    }
-                    if (l.fbOtherKaifiyat && l.fbOtherKaifiyat.trim() && l.fbOtherKaifiyat.trim() !== "छैन") {
-                        if (!fbRemMap[l.fbOtherKaifiyat.trim()]) fbRemMap[l.fbOtherKaifiyat.trim()] = [];
-                        fbRemMap[l.fbOtherKaifiyat.trim()].push(l.kitta);
-                    }
-                    if (l.fbDispute === "छ") {
-                        jhagadaKittas.push(l.kitta);
-                        jhagadaDetailsMap[l.kitta] = l.fbDisputeDetails || "";
-                    }
+if (kitNep) {
+                fbOwnerMap[kitNep] = (l.fbOwner || "").trim();
+                fbCertifierMap[kitNep] = (l.fbCertifier || "").trim();
+
+                const mohiVal = (l.fbMohi || "").trim();
+                if (mohiVal && mohiVal !== "छैन" && mohiVal !== "-") {
+                    if (!mohiMap[mohiVal]) mohiMap[mohiVal] = [];
+                    if (!mohiMap[mohiVal].includes(kitNep)) mohiMap[mohiVal].push(kitNep);
                 }
-            });
+
+                // केवल फिल्डबुकको 'कैफियत' (fbKaifiyat) मात्र तान्ने
+                const kaifiyatVal = (l.fbKaifiyat || "").trim();
+                const cleanKaifiyat = (kaifiyatVal && kaifiyatVal !== "छैन" && kaifiyatVal !== "-") ? kaifiyatVal : "";
+                fbKaifiyatMap[kitNep] = cleanKaifiyat;
+
+                if (cleanKaifiyat) {
+                    if (!fbRemMap[cleanKaifiyat]) fbRemMap[cleanKaifiyat] = [];
+                    if (!fbRemMap[cleanKaifiyat].includes(kitNep)) fbRemMap[cleanKaifiyat].push(kitNep);
+                }
+
+                if (l.fbDispute === "छ") {
+                    jhagadaKittas.push(kitNep);
+                }
+            }            });
             if ((rec.lands || []).length === 0) addNewGavisa(false);
 
             updateKittaSelectors();
 
-            // Populate Fieldbook Virah/Kisim per kitta
+            // फिल्डबुक विरह/किसिम भर्ने
             (rec.lands || []).forEach(l => {
-                if (!l.kitta) return;
-                const inp = document.querySelector(`.fb-virah-input[data-kit="${l.kitta}"]`);
+                const kitNep = toNepaliNum((l.kitta || "").trim());
+                if (!kitNep) return;
+                const inp = Array.from(document.querySelectorAll(".fb-virah-input"))
+                    .find(el => toNepaliNum((el.dataset.kit || "").trim()) === kitNep);
                 if (inp) {
                     inp.value = [l.fbBiraha, l.fbKisim].filter(Boolean).join(" / ");
                 }
             });
 
-            // Mohi
+            // मोही
+            for (const [mName, kittas] of Object.entries(mohiMap)) {
+                mohiGroups.push({ name: mName, kittas });
+            }
             const hasMohiStmt = !!(sf.mohiStatement && sf.mohiStatement.trim() && sf.mohiStatement.trim() !== "छैन");
             document.querySelector(`input[name="mohi_opt"][value="${(mohiGroups.length || hasMohiStmt) ? 'chha' : 'chhaina'}"]`).checked = true;
             toggleMohi();
             renderMohiList();
 
-            // Jhagada
+            // झगडा
             document.querySelector(`input[name="jhagada_opt"][value="${jhagadaKittas.length ? 'chha' : 'chhaina'}"]`).checked = true;
             toggleJhagada();
-            jhagadaKittas.forEach(k => {
-                const chk = document.getElementById(`jhagada_chk_${k}`);
-                if (chk) chk.checked = true;
+            const jChks = Array.from(document.querySelectorAll('#jhagada_kitta_container input[type="checkbox"]'));
+            jChks.forEach(cb => {
+                cb.checked = jhagadaKittas.includes(toNepaliNum(cb.value.trim()));
             });
-            updatePreview();
 
-            // FB Remarks
+            // फिल्डबुकको कैफियत व्यहोरा
             for (const [remText, kittas] of Object.entries(fbRemMap)) {
                 fbRemarkGroups.push({ remark: remText, kittas });
             }
@@ -1161,29 +1170,44 @@
 
         function calculateSpans(data) {
             if (data.length === 0) return [];
-            let spans = data.map(() => ({ vdc: 0, ward: 0, khalo: 0, owner9a: 0, action9b: 0 }));
+            let spans = data.map(() => ({ vdc: 0, ward: 0, khalo: 0, owner9a: 0, fbRemark: 0, certifier9a: 0, action9b: 0 }));
             const merge = (key) => {
                 let p = 0;
                 while (p < data.length) {
                     let count = 1;
-                    for (let next = p + 1; next < data.length; next++) { if (data[next][key] === data[p][key]) count++; else break; }
-                    spans[p][key] = count; p += count;
+                    for (let next = p + 1; next < data.length; next++) {
+                        if (data[next][key] === data[p][key]) count++;
+                        else break;
+                    }
+                    spans[p][key] = count;
+                    p += count;
                 }
             };
             merge('vdc');
             let p = 0;
             while (p < data.length) {
                 let count = 1;
-                for (let next = p + 1; next < data.length; next++) { if (data[next].vdc === data[p].vdc && data[next].ward === data[p].ward) count++; else break; }
-                spans[p].ward = count; p += count;
+                for (let next = p + 1; next < data.length; next++) {
+                    if (data[next].vdc === data[p].vdc && data[next].ward === data[p].ward) count++;
+                    else break;
+                }
+                spans[p].ward = count;
+                p += count;
             }
             p = 0;
             while (p < data.length) {
                 let count = 1;
-                for (let next = p + 1; next < data.length; next++) { if (data[next].vdc === data[p].vdc && data[next].khalo === data[p].khalo) count++; else break; }
-                spans[p].khalo = count; p += count;
+                for (let next = p + 1; next < data.length; next++) {
+                    if (data[next].vdc === data[p].vdc && data[next].khalo === data[p].khalo) count++;
+                    else break;
+                }
+                spans[p].khalo = count;
+                p += count;
             }
-            merge('owner9a'); merge('action9b');
+            merge('owner9a');
+            merge('fbRemark');
+            merge('certifier9a');
+            merge('action9b');
             return spans;
         }
 
@@ -1219,9 +1243,9 @@
                 const hakdarSentence = hc.hasApplicantRelinquished
                     ? `निवेदकमध्येका <b>${hc.remainingNamesText}</b> हकदार रहेको देखिएको हुँदा`
                     : `${newNamePhrase} भन्ने कुरामा मतैक्य रहेको देखिएको हुँदा`;
-                    const hakPhrase = (typeof buildHakSifarisPhrase === "function")
-        ? buildHakSifarisPhrase(rec)
-        : `${sif.local || "......."} वडा नं. ${sif.ward || "..."} को च.नं. ${sif.chNo || "..."} मिति ${sif.date || "......."} को`;
+                const hakPhrase = (typeof buildHakSifarisPhrase === "function")
+                    ? buildHakSifarisPhrase(rec)
+                    : `${sif.local || "......."} वडा नं. ${sif.ward || "..."} को च.नं. ${sif.chNo || "..."} मिति ${sif.date || "......."} को`;
 
                 let dynamicProofText = "";
                 if (recObj) {
@@ -1341,43 +1365,48 @@
 
             const isMohiEnabled = document.querySelector('input[name="mohi_opt"]:checked').value === 'chha';
             const isJhagadaEnabled = document.querySelector('input[name="jhagada_opt"]:checked').value === 'chha';
+            const isFbRemarkEnabled = document.querySelector('input[name="fb_opt"]:checked')?.value === 'chha';
 
             let landData = [];
             for (let i = 0; i < lVdcs.length; i++) {
                 const kit = lKits[i].value.trim();
                 const kitNorm = toNepaliNum(kit);
+
                 let rowMohi = 'छैन';
                 if (isMohiEnabled && kitNorm) {
                     const grp = mohiGroups.find(g => g.kittas.some(k => toNepaliNum(k.trim()) === kitNorm));
                     if (grp) rowMohi = grp.name;
                 }
+
                 let rowJhagada = 'छैन';
                 if (isJhagadaEnabled && kitNorm) {
                     const jChks = Array.from(document.querySelectorAll('#jhagada_kitta_container input[type="checkbox"]'));
                     const matchedChk = jChks.find(cb => toNepaliNum(cb.value.trim()) === kitNorm);
                     if (matchedChk && matchedChk.checked) {
-                        const jDet = jhagadaDetailsMap[kitNorm] || jhagadaDetailsMap[kit] || "";
-                        rowJhagada = jDet ? `छ (${jDet})` : 'छ';
+                        rowJhagada = 'छ'; // छ वा छैन मात्र देखाउने, () व्यहोरा नदेखाउने
                     }
                 }
 
-                let rowFbRemark = 'छैन';
-                const fbGrp = fbRemarkGroups.find(g => g.kittas.includes(kit));
-                if (fbGrp) rowFbRemark = fbGrp.remark;
-
+let rowFbRemark = 'छैन';
+         if (isFbRemarkEnabled && kitNorm) {
+             const fbGrp = fbRemarkGroups.find(g => g.kittas.some(k => toNepaliNum(k.trim()) === kitNorm));
+             if (fbGrp) rowFbRemark = fbGrp.remark;
+         }
+         if (rowFbRemark === 'छैन' && fbKaifiyatMap[kitNorm]) {
+             rowFbRemark = fbKaifiyatMap[kitNorm];
+         }
                 const defaultOwner = isNamsari ? getValue('old_owner_name') : firstAppName;
                 landData.push({
-                    vdc: lVdcs[i].value, ward: lWards[i].value, kit: kit,
+                    vdc: lVdcs[i].value, ward: lWards[i].value, kit: kitNorm || kit,
                     area: lAreas[i].value, khalo: lKhalos[i].value, virah: lVirahs[i].value,
                     prakriti: lPrakritis[i].value,
                     mohi: rowMohi, jhagada: rowJhagada,
-                    owner9a: fbOwnerMap[kit] || defaultOwner,
-                    certifier9a: fbCertifierMap[kit] || 'उल्लेख छैन',
+                    owner9a: fbOwnerMap[kitNorm] || fbOwnerMap[kit] || defaultOwner,
+                    certifier9a: fbCertifierMap[kitNorm] || fbCertifierMap[kit] || 'उल्लेख छैन',
                     fbRemark: rowFbRemark,
                     action9b: (getValue('q7') === 'छैन' ? 'मिसिल संलग्न प्रमाणहरूमा देखिन्न' : 'देखिन्छ')
                 });
             }
-
             const spans = calculateSpans(landData);
             let sec3Rows = '', sec9aRows = '', sec9bRows = '';
             const landRec = getValue('land_rec_no');
@@ -1405,8 +1434,10 @@
                 if (sp.vdc > 0) sec9aRows += `<td rowspan="${sp.vdc}">${row.vdc}</td>`;
                 sec9aRows += `<td>${row.ward} / ${row.kit}</td>`;
                 if (sp.owner9a > 0) sec9aRows += `<td rowspan="${sp.owner9a}">${row.owner9a}</td>`;
-                sec9aRows += `<td>${row.mohi}</td><td>${row.fbRemark}</td>`;
-                sec9aRows += `<td>${row.certifier9a}</td><td>${row.jhagada}</td>`;
+                sec9aRows += `<td>${row.mohi}</td>`;
+                if (sp.fbRemark > 0) sec9aRows += `<td rowspan="${sp.fbRemark}">${row.fbRemark}</td>`;
+                if (sp.certifier9a > 0) sec9aRows += `<td rowspan="${sp.certifier9a}">${row.certifier9a}</td>`;
+                sec9aRows += `<td>${row.jhagada}</td>`;
                 sec9aRows += `<td>${fieldbookVirah}</td></tr>`;
 
                 sec9bRows += '<tr>';
@@ -1419,8 +1450,7 @@
 
             const replacer = (text) => text.replace(/दर्ता|दर्ता नामसारी/g, typeVal);
             const rawMohiStmt = (getValue('mohi_statement') || '').trim();
-            const mohiStatement = (isMohiEnabled || (rawMohiStmt && rawMohiStmt !== 'छैन')) ? (rawMohiStmt || 'छैन') : 'छैन';
-            const html = `
+            const mohiStatement = (isMohiEnabled || (rawMohiStmt && rawMohiStmt !== 'छैन')) ? (rawMohiStmt || 'छैन') : 'छैन'; const html = `
             <div style="font-weight: bold; text-align: center; margin-bottom: 20px; font-size: 16px;">जग्गादर्ताको लागि सिफारिस गर्दा भर्नु पर्ने फारम</div>
             <div class="bold-text" style="margin-bottom: 10px;">मालपोत नियमावली २०३६ को नियम ४ख बमोजिमको जग्गादर्ता समितिको बैठकको निर्णय</div>
             <div class="bold-text" style="margin-bottom: 10px;">निवेदनको मिति र दर्ता नम्बरः ${date} , ${regNo}</div>

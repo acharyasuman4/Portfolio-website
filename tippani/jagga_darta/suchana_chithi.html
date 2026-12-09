@@ -560,9 +560,12 @@ function buildChithiApplicantsPhrase(apps, defaultDist) {
 
       const fbOwners = Array.from(new Set((rec?.lands || []).map(l => (l.fbOwner || "").trim()).filter(Boolean)));
       const fbOwner = joinWithRa(fbOwners) || rec?.lagat?.ownerName || ".......";
+      const napiOwnerPhrase = (typeof buildNapiOwnerPhrase === "function")
+        ? buildNapiOwnerPhrase(rec)
+        : `${fbOwner}को नाममा`;
 
       return toNepaliDigits(
-        `प्रस्तुत विषयमा यस कार्यालयबाट प्रकाशित ${applicantsText}ले नापीका समयमा ${fbOwner}को नाममा नापी भएको जग्गा छुट दर्ता गर्ने सम्बन्धमा प्रकाशित दिन ३५ (पैंतीस) को हकदावी/उजुरी सम्बन्धी सार्वजनीक सूचना थान-१ (एक) यसैसाथ संलग्न छ । उक्त सूचना तहाँ कार्यालयको सूचना पाटीमा टाँस गरी सोको जानकारी पठाइदिनुहुन अनुरोध गरिन्छ ।`
+        `प्रस्तुत विषयमा यस कार्यालयबाट प्रकाशित ${applicantsText}ले नापीका समयमा ${napiOwnerPhrase} नापी भएको जग्गा छुट दर्ता गर्ने सम्बन्धमा प्रकाशित दिन ३५ (पैंतीस) को हकदावी/उजुरी सम्बन्धी सार्वजनीक सूचना थान-१ (एक) यसैसाथ संलग्न छ । उक्त सूचना तहाँ कार्यालयको सूचना पाटीमा टाँस गरी सोको जानकारी पठाइदिनुहुन अनुरोध गरिन्छ ।`
       );
     }
     

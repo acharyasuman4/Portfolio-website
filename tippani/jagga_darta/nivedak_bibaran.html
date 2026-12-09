@@ -296,6 +296,12 @@
           <label>फिल्डबुकमा कायम भएको जग्गाधनीको नाम</label>
           <input type="text" id="fbOwnerInput" oninput="regenerateText()" placeholder="फिल्डबुकको जग्गाधनी" />
         </div>
+        <div class="row">
+        <div class="col">
+          <label>फिल्डबुक जग्गाधनीसँगको नाता:</label>
+          <input type="text" id="fbRelationInput" oninput="regenerateText()" placeholder="जस्तैः बाबु / पति" />
+        </div>
+      </div>
         <div class="col">
           <label>दर्ताको किसिम</label>
           <select id="dartaTypeSelect" onchange="regenerateText()">
@@ -307,14 +313,14 @@
 
       <div class="row">
         <div class="col">
-          <label>जग्गाको विवरण (स्वतः आउने वा सच्याउन मिल्ने)</label>
+          <label>जग्गाको विवरण</label>
           <textarea id="landSummaryInput" rows="2" oninput="regenerateText()"></textarea>
         </div>
       </div>
 
       <div class="row">
         <div class="col">
-          <label>साविक लगत नं. (खाली भए 'साविक लगतबाट' बन्छ)</label>
+          <label>साविक लगत नं.</label>
           <input type="text" id="lagatNoInput" oninput="regenerateText()" placeholder="लगत नं." />
         </div>
         <div class="col">
@@ -403,6 +409,7 @@
   </div>
 
   <div class="toast" id="toast"></div>
+  <script src="script/common_helpers.js"></script>
 
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
@@ -569,6 +576,7 @@
       currentRecord = rec;
       const sel = document.getElementById("recordSelect");
       if (sel) sel.value = rec.recordId;
+      document.getElementById("fbRelationInput").value = toNepaliDigits(rec.fieldbook?.applicantRelation || "");
 
       stateApplicants = (rec.applicants || []).map(a => ({
         name: a.name || "",
@@ -888,8 +896,12 @@ const lagatPhrase = (typeof buildLagatPhrase === "function") ? buildLagatPhrase(
         ? currentRecord.lands.length
         : (landSummary.match(/क्षे\.फ\./g) || []).length;
       const landPhraseSuffix = totalLands > 1 ? "का जग्गाहरू" : "को जग्गा";
+      const fbRelVal = document.getElementById("fbRelationInput")?.value.trim() || "";
+      const napiOwnerPhrase = (typeof buildNapiOwnerPhrase === "function")
+        ? buildNapiOwnerPhrase({ ...currentRecord, applicants: appsToUse }, fbOwner, dartaType, fbRelVal)
+        : `${fbOwner}को नाममा`;
 
-      const nivedakBibaran = `${joinedApplicants}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landPhraseSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${pron} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${sifLocal} वडा नं. ${sifWard} को च.नं. ${sifChNo} मिति ${sifDate} को हकभोग${hakdarSifarisPart} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`;
+      const nivedakBibaran = `${joinedApplicants}ले नापीको समयमा ${napiOwnerPhrase} नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landPhraseSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${pron} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${sifLocal} वडा नं. ${sifWard} को च.नं. ${sifChNo} मिति ${sifDate} को हकभोग${hakdarSifarisPart} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`;
 
       const selectedDocs = stateDocs.filter(d => d.checked).map(d => d.name);
       const farakPhrases = buildFarakSifarisPhrases(stateFarakList);

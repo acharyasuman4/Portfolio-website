@@ -592,7 +592,10 @@ function computeNivedakBibaran(rec) {
         : `${sif.local || "......."} वडा नं. ${sif.ward || "..."} को च.नं. ${sif.chNo || "..."} मिति ${sif.date || "......."} को`;
 
       const isNamsari = (rec.darta?.type === "दर्ता नामसारी");
-      return toNepaliDigits(`${joinedApplicants}ले नापीको समयमा ${fbOwner}को नाममा नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${apps.length > 1 ? "हामी" : "म"} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${hakPhrase} हकभोग${isNamsari ? " र हकदार" : ""} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`);
+      const napiOwnerPhrase = (typeof buildNapiOwnerPhrase === "function")
+        ? buildNapiOwnerPhrase(rec)
+        : `${fbOwner}को नाममा`;
+      return toNepaliDigits(`${joinedApplicants}ले नापीको समयमा ${napiOwnerPhrase} नापनक्सा भई फिल्डबुक कायम भएको साविक ${landSummary} ${landSuffix} हालसम्म पनि दर्ता हुन छुट भएको र हकदार ${apps.length > 1 ? "हामी" : "म"} निवेदक भएको हुँदा ${lagatPhrase} छुट भएको जग्गा छुट दर्ता गरिपाउँ भनि ${hakPhrase} हकभोग${isNamsari ? " र हकदार" : ""} समेत खुली आएको सिफारिस पेश गरि निवेदन माग गर्नुभएको`);
     }
     
     function buildPratibedanBody(rec) {
