@@ -466,7 +466,12 @@
 
     function saveEmployees(list) {
       localStorage.setItem(EMP_STORAGE_KEY, JSON.stringify(list));
+      
+try {
+        window.parent.postMessage({ type: "SAVE_OFFICE_EMPLOYEES", employees: list }, "*");
+      } catch {}
     }
+    
 
     let employees = loadEmployees();
 
@@ -1021,10 +1026,17 @@
       const sel = document.getElementById("recordSelect");
       if (sel) sel.value = rec.recordId;
 
-      employees = loadEmployees();
+employees = loadEmployees();
       if (Array.isArray(rec.sarjaminChithiEmployees) && rec.sarjaminChithiEmployees.length > 0) {
         const assignedNames = new Set(rec.sarjaminChithiEmployees.map(e => (e.name || "").trim()));
         employees.forEach(e => { e.checked = assignedNames.has((e.name || "").trim()); });
+      } else {
+        // नयाँ/सर्जमिन नतोकिएको फाइलमा केवल लगइन भएको कर्मचारी मात्र स्वतः टिक हुने
+        const loggedEmail = (localStorage.getItem("bhumi_last_logged_email") || "").trim().toLowerCase();
+        employees.forEach(e => {
+          const empEmail = (e.email || "").trim().toLowerCase();
+          e.checked = !!(loggedEmail && empEmail && empEmail === loggedEmail);
+        });
       }
       renderEmployeesList();
 

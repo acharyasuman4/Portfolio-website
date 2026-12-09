@@ -391,7 +391,11 @@
 
     function saveEmployees() {
       localStorage.setItem(EMP_STORAGE_KEY, JSON.stringify(employees));
+      try {
+        window.parent.postMessage({ type: "SAVE_OFFICE_EMPLOYEES", employees: list }, "*");
+      } catch {}
     }
+
 
     function quickAddEmployee() {
       const name = document.getElementById("newEmpName").value.trim();
@@ -678,6 +682,7 @@ function saveReportDate(val, markActivity = false) {
       currentRecord = rec;
       const sel = document.getElementById("recordSelect");
       if (sel) sel.value = rec.recordId;
+      
 
       // Refresh employees list from shared storage in case edited in Sarjamin Chithi
       employees = loadEmployees();
@@ -697,6 +702,11 @@ const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getToda
           recordId: currentRecord.recordId,
           sarjaminPratibedanDate: val
         }, "*");
+      } 
+      
+      catch {}
+      try {
+        window.parent.postMessage({ type: "SAVE_OFFICE_EMPLOYEES", employees: list }, "*");
       } catch {}
     }
 

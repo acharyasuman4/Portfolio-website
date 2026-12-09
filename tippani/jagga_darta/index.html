@@ -1858,7 +1858,7 @@
     </div>
 
     <footer class="app-footer no-print">
-      भूमि प्रशासन कार्यालय जग्गा दर्ता प्रणाली | प्राविधिक सहयोगखो लागि (Contact):
+      भूमि प्रशासन कार्यालय जग्गा दर्ता प्रणाली | प्राविधिक सहयोगको लागि:
       <strong><a href="mailto:acharyasuman874@gmail.com"
           style="color:var(--primary-dark);">acharyasuman874@gmail.com</a></strong>
     </footer>
@@ -2453,6 +2453,13 @@
       window.addEventListener("message", async function (event) {
         if (!event.data || !event.data.type) return;
         const { type, recordId } = event.data;
+        if (event.data.type === "SAVE_OFFICE_EMPLOYEES" && Array.isArray(event.data.employees)) {
+          if (typeof SarjaminSchedule !== "undefined") {
+            SarjaminSchedule.saveEmployees(event.data.employees);
+            SarjaminSchedule.render();
+          }
+          return;
+        }
 
         let target = (record && record.recordId === recordId)
           ? record
@@ -2517,28 +2524,27 @@
       });
       renderDashboard();
 
-      refreshFromIDB().then(() => {
+refreshFromIDB(false).then(() => {
         CloudSync.init(
           async ({ mode, user }) => {
-            if (mode === "online" && typeof SarjaminSchedule !== "undefined") {
-              await SarjaminSchedule.syncEmployeesFromCloud();
-            }
             if (mode === "online" && typeof OfficeAdmin !== "undefined") {
               await OfficeAdmin.syncOfficeLetterheadOnLogin();
             }
+            if (mode === "online" && typeof SarjaminSchedule !== "undefined") {
+              await SarjaminSchedule.syncEmployeesFromCloud();
+            }
             updateCloudHeaderUI(mode, user);
-            await refreshFromIDB();
+            await refreshFromIDB(true);
             if (typeof activeDashSubTab !== "undefined" && activeDashSubTab === "schedule" && typeof SarjaminSchedule !== "undefined") {
               SarjaminSchedule.render();
             }
           },
           async () => {
-            // अर्को कर्मचारीले सेभ वा सर्जमिन मिति अपडेट गरेको १ सेकेन्डमै ड्यासबोर्ड स्वतः अपडेट हुने
-            await refreshFromIDB();
+            await refreshFromIDB(false);
           }
         );
       });
-      // सबै इनपुट र टेक्स्टएरियामा अङ्कलाई स्वतः नेपाली (०-९) बनाउने
+            // सबै इनपुट र टेक्स्टएरियामा अङ्कलाई स्वतः नेपाली (०-९) बनाउने
       document.addEventListener("input", function (e) {
         const el = e.target;
         if (!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;
@@ -4051,17 +4057,20 @@
       saveCurrentRecord(false);
     }
 
-    async function refreshFromIDB() {
+let lastRestoredSessionKey = "";
+
+    async function refreshFromIDB(allowAutoRestore = false) {
       cachedRecords = await CloudSync.getAllLocal();
 
-      // यदि हाल कुनै फाइल सेलेक्ट छैन भने अन्तिम पटक छानिएको फाइल पुनः सेलेक्ट राख्ने
-      if (!record || !record.uniqueId) {
+      const curEmail = (CloudSync?.getCurrentUser()?.email || "offline").trim().toLowerCase();
+      if (allowAutoRestore && lastRestoredSessionKey !== curEmail) {
+        lastRestoredSessionKey = curEmail;
         const lastId = localStorage.getItem(getLastSelectedStorageKey());
         if (lastId) {
           const lastRec = cachedRecords.find(r => r.recordId === lastId);
           if (lastRec) {
             record = JSON.parse(JSON.stringify(lastRec));
-            visitedSteps = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+            visitedSteps = new Set([1,2,3,4,5,6,7,8,9,10]);
             resetFormFromRecord();
           }
         }
@@ -4071,7 +4080,7 @@
       updateSavedCount();
       renderDashboard();
       updateActiveFileBanner();
-      updateFloatingTipotButton();
+      if (typeof updateFloatingTipotButton === "function") updateFloatingTipotButton();
       await updateOfflinePendingBadge();
     }
 
@@ -4088,6 +4097,7 @@
     async function doCloudLogout() {
       await CloudSync.logout();
       record = createEmptyRecord();
+      lastRestoredSessionKey = "";
       resetFormFromRecord();
       closeCloudLoginModal();
       closeFileTipotModal();
@@ -4246,6 +4256,7 @@
       else cachedRecords.unshift(snapshot);
 
       setAllRecords(cachedRecords);
+      saveLastSelectedRecId(snapshot.recordId);
       if (notify) showToast(`फाइल (${record.uniqueId}) सेभ भइरहेको छ...`);
 
       saveLastSelectedRecId(record.recordId);
@@ -4263,7 +4274,7 @@
 
     let currentTrashList = [];
 
-    async function deleteSavedRecord(recId) {
+async function deleteSavedRecord(recId) {
       if (CloudSync?.getCurrentUser() && !isAdminOrOwnerUser()) {
         alert("फाइल हटाउने अधिकार केवल Office Admin वा Owner सँग मात्र छ।");
         return;
@@ -4283,6 +4294,13 @@
       if (!confirm(`के तपाईं साँच्चै फाइल "${target.uniqueId || recId}" हटाउन चाहनुहुन्छ?`)) return;
 
       try {
+        await CloudSync.deleteRecord(target);
+      } catch (err) {
+        alert("⚠️ फाइल हटाउन असफल भयो (Permission वा इन्टरनेट जाँच गर्नुहोस्):\n" + err.message);
+        return;
+      }
+
+      try {
         const trash = JSON.parse(localStorage.getItem("bhumi_land_trash_v1") || "[]");
         const copy = JSON.parse(JSON.stringify(target));
         copy.deletedAt = new Date().toLocaleString();
@@ -4290,15 +4308,21 @@
         const filtered = trash.filter(t => t.recordId !== copy.recordId);
         filtered.unshift(copy);
         localStorage.setItem("bhumi_land_trash_v1", JSON.stringify(filtered.slice(0, 100)));
-      } catch { }
+      } catch {}
+
+      if (record && record.recordId === recId) {
+        record = createEmptyRecord();
+        clearLastSelectedRecId();
+        resetFormFromRecord();
+      }
 
       setAllRecords(cachedRecords.filter(r => r.recordId !== recId));
-      await CloudSync.deleteRecord(recId);
       if (document.getElementById("savedFilesModal")?.classList.contains("open")) {
         openSavedFilesModal();
       }
       renderDashboard();
-      showToast("फाइल हटाइयो (रद्दीटोकरीमा सुरक्षित छ)।");
+      updateActiveFileBanner();
+      showToast("✓ फाइल हटाइयो (रद्दीटोकरीमा सुरक्षित छ)।");
     }
 
     async function openTrashModal() {

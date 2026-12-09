@@ -54,24 +54,21 @@ function getOfficeEmpDocId() {
     }
   }
 
-  async function syncEmployeesFromCloud() {
+async function syncEmployeesFromCloud() {
     if (typeof firebase !== "undefined" && firebase.apps.length && CloudSync?.getCurrentUser()) {
       try {
         const docId = getOfficeEmpDocId();
-        let doc = await firebase.firestore().collection("meta").doc(docId).get();
-        if (!doc.exists) {
-          // पुरानो साझा सूची भए एकपटक मात्र fallback लिने
-          doc = await firebase.firestore().collection("meta").doc("employees").get();
-        }
+        const doc = await firebase.firestore().collection("meta").doc(docId).get();
         if (doc.exists && Array.isArray(doc.data().list)) {
           localStorage.setItem(EMP_STORAGE_KEY, JSON.stringify(doc.data().list));
         } else {
           localStorage.setItem(EMP_STORAGE_KEY, "[]");
         }
-      } catch {}
+      } catch {
+        localStorage.setItem(EMP_STORAGE_KEY, "[]");
+      }
     }
   }
-
   function getEmployeeNameByEmail(email) {
     if (!email) return "";
     const low = email.trim().toLowerCase();
@@ -583,7 +580,7 @@ function openEmpLinkModal() {
     renderSarjaminScheduleDashboard();
   }
 
-  global.SarjaminSchedule = {
+global.SarjaminSchedule = {
     render: renderSarjaminScheduleDashboard,
     selectCalDate,
     saveSchedule,
@@ -593,6 +590,7 @@ function openEmpLinkModal() {
     updateEmp,
     deleteEmp,
     syncEmployeesFromCloud,
-    getEmployeeNameByEmail
+    getEmployeeNameByEmail,
+    saveEmployees
   };
 })(window);

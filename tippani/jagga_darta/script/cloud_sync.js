@@ -202,6 +202,7 @@ const CloudSync = (function () {
       let maxMs = sinceMs;
       snap.docChanges().forEach(change => {
         const d = change.doc.data();
+        d.recordId = doc.id; // (startRealtimeListener मा change.doc.id राख्नुहोस्)
         if (!isOwner && (d.updatedAtMs || 0) <= sinceMs) return;
         changed.push(d);
         if ((d.updatedAtMs || 0) > maxMs) maxMs = d.updatedAtMs;
@@ -253,6 +254,7 @@ const CloudSync = (function () {
     let maxMs = lastMs;
     snap.forEach(doc => {
       const d = doc.data();
+      d.recordId = doc.id; // (startRealtimeListener मा change.doc.id राख्नुहोस्)
       fetched.push(d);
       if ((d.updatedAtMs || 0) > maxMs) maxMs = d.updatedAtMs;
     });
@@ -264,13 +266,13 @@ const CloudSync = (function () {
     return fetched.length;
   }
 
-  async function clearCloudSessionCache() {
+async function clearCloudSessionCache() {
     await idbClearStore(CLOUD_STORE);
     localStorage.removeItem(LAST_SYNC_KEY);
     localStorage.removeItem("bhumi_active_record_id");
+    localStorage.removeItem("sarjamin_karmachari_list_v1");
     localStorage.setItem(LEGACY_LS_KEY, "[]");
   }
-
   async function init(onReadyCallback, onRealtimeCallback) {
     _onAuthAndSync = onReadyCallback;
     _onRealtimeUpdate = onRealtimeCallback;
@@ -328,7 +330,7 @@ const CloudSync = (function () {
     await clearCloudSessionCache();
   }
 
-  async function saveRecord(rec) {
+async function saveRecord(rec) {
     const clean = JSON.parse(JSON.stringify(rec));
     clean.updatedAtMs = Date.now();
     clean.updatedAt = new Date().toLocaleString();
@@ -341,7 +343,7 @@ const CloudSync = (function () {
       clean.officeCode = OfficeAdmin.getCurrentOfficeCode();
     }
 
-if (db && currentUser) {
+    if (db && currentUser) {
       const prevLoadedMs = rec.updatedAtMs || 0;
       if (prevLoadedMs > 0) {
         try {
@@ -350,27 +352,50 @@ if (db && currentUser) {
             const sData = srv.data();
             if ((sData.updatedAtMs || 0) > prevLoadedMs && sData.updatedBy && sData.updatedBy !== currentUser.email) {
               const ok = confirm(`⚠️ सावधान! यो फाइल भर्खरै अर्को कर्मचारी (${sData.updatedBy}) द्वारा अपडेट भइसकेको छ।\n\nके तपाईं आफ्नो नयाँ परिवर्तन सेभ गरी अघिल्लो अपडेट प्रतिस्थापन गर्न चाहनुहुन्छ?`);
-              if (!ok) return sData;
+              if (!ok) {
+                sData.recordId = srv.id;
+                return sData;
+              }
             }
           }
         } catch {}
       }
-      await idbPutManyInStore(CLOUD_STORE, [clean]);
       await db.collection("records").doc(clean.recordId).set(clean);
+      await idbPutManyInStore(CLOUD_STORE, [clean]);
       localStorage.setItem(LAST_SYNC_KEY, String(clean.updatedAtMs));
-    }    return clean;
+    } else {
+      await idbPutManyInStore(OFFLINE_STORE, [clean]);
+    }
+    return clean;
   }
 
-  async function deleteRecord(recId) {
+  async function deleteRecord(recOrId) {
+    const isObj = (typeof recOrId === "object" && recOrId !== null);
+    const recId = isObj ? recOrId.recordId : recOrId;
+    if (!recId) return;
+
     if (db && currentUser) {
+      // पूरा विवरण सुरक्षित राख्दै _deleted: true गर्ने (ताकि Trash मा '-' नआओस् र Admin को officeCode म्याच होस्)
+      let fullRec = isObj ? JSON.parse(JSON.stringify(recOrId)) : null;
+      if (!fullRec) {
+        const localAll = await idbGetFromStore(CLOUD_STORE);
+        fullRec = localAll.find(x => x.recordId === recId) || { recordId: recId };
+      }
+
+      if (!fullRec.officeCode && currentProfile && currentProfile.officeCode) {
+        fullRec.officeCode = currentProfile.officeCode;
+      }
+
+      fullRec.recordId = recId;
+      fullRec._deleted = true;
+      fullRec.updatedAtMs = Date.now();
+      fullRec.deletedBy = currentUser.email;
+      fullRec.deletedAt = new Date().toLocaleString();
+
+      // पहिले Firestore मा अपडेट गर्ने (Error आए लोकलबाट नहट्ने)
+      await db.collection("records").doc(recId).set(fullRec, { merge: true });
       await idbDeleteFromStore(CLOUD_STORE, recId);
-      await db.collection("records").doc(recId).set({
-        recordId: recId,
-        _deleted: true,
-        updatedAtMs: Date.now(),
-        deletedBy: currentUser.email,
-        deletedAt: new Date().toLocaleString()
-      }, { merge: true });
+      localStorage.setItem(LAST_SYNC_KEY, String(fullRec.updatedAtMs));
     } else {
       await idbDeleteFromStore(OFFLINE_STORE, recId);
     }

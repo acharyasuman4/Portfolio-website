@@ -97,6 +97,42 @@
     if (typeof showToast === "function") showToast("📨 लेटरहेड परिवर्तनको रिक्वेस्ट एडमिनलाई पठाइयो!");
   }
 
+  // सम्बन्धित कार्यालयको कर्मचारी सूची (meta/employees_<officeCode>) मा युजर थप्ने/हटाउने
+  async function syncUserToOfficeEmployeesDoc(officeCode, empObj, removeEmail = "") {
+    const db = CloudSync.getFirestore();
+    if (!db || !officeCode) return;
+    const docId = "employees_" + officeCode;
+    const ref = db.collection("meta").doc(docId);
+
+    let list = [];
+    try {
+      const snap = await ref.get();
+      if (snap.exists && Array.isArray(snap.data().list)) {
+        list = snap.data().list;
+      }
+    } catch {}
+
+    if (removeEmail) {
+      const low = removeEmail.trim().toLowerCase();
+      list = list.filter(e => (e.email || "").trim().toLowerCase() !== low);
+    } else if (empObj && empObj.email) {
+      const low = empObj.email.trim().toLowerCase();
+      const idx = list.findIndex(e => (e.email || "").trim().toLowerCase() === low);
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], ...empObj };
+      } else {
+        list.push(empObj);
+      }
+    }
+
+    await ref.set({ list, updatedAtMs: Date.now() }, { merge: true });
+
+    if (officeCode === getCurrentOfficeCode()) {
+      localStorage.setItem("sarjamin_karmachari_list_v1", JSON.stringify(list));
+      if (typeof SarjaminSchedule !== "undefined") SarjaminSchedule.render();
+    }
+  }
+
   async function createAccountWithoutSignOut(email, password, name, pad, role, officeCode) {
     const db = CloudSync.getFirestore();
     if (!db) throw new Error("Firestore तयार छैन।");
@@ -128,22 +164,23 @@
       createdAt: new Date().toLocaleString()
     }, { merge: true });
 
+let officeDisplay = officeCode.replace(/_/g, ", ");
     try {
-      const empKey = "sarjamin_karmachari_list_v1";
-      const list = JSON.parse(localStorage.getItem(empKey) || "[]");
-      if (!list.some(x => (x.email || "").toLowerCase() === cleanEmail)) {
-        list.push({
-          id: "E-" + Date.now(),
-          name: name.trim(),
-          pad: pad.trim(),
-          office: officeCode.replace(/_/g, ", "),
-          email: cleanEmail,
-          checked: true
-        });
-        localStorage.setItem(empKey, JSON.stringify(list));
+      const offSnap = await db.collection("offices").doc(officeCode).get();
+      if (offSnap.exists) {
+        const od = offSnap.data();
+        officeDisplay = `${od.office || "भूमि प्रशासन कार्यालय"}, ${od.def_dist || od.addr || ""}`.replace(/,\s*$/, "");
       }
     } catch {}
-  }
+
+    await syncUserToOfficeEmployeesDoc(officeCode, {
+      id: "E-" + Date.now(),
+      name: name.trim(),
+      pad: pad.trim(),
+      office: officeDisplay,
+      email: cleanEmail,
+      checked: false
+    });  }
 
   async function changeOwnPassword(currentPass, newPass) {
     const user = CloudSync.getCurrentUser();
@@ -212,6 +249,23 @@ const [offSnap, userSnap, reqSnap] = await Promise.all([
     reqSnap.forEach(d => requests.push(d.data()));
 
     const myOfficeCode = p.officeCode || getCurrentOfficeCode();
+    // पहिले नै बनेका एडमिन/स्टाफलाई सम्बन्धित कार्यालयको कर्मचारी सूचीमा पक्का राख्ने
+    for (const u of users) {
+      if (u.officeCode && u.role !== "owner") {
+        const offObj = offices.find(o => o.officeCode === u.officeCode);
+        const offTitle = offObj
+          ? `${offObj.office || "भूमि प्रशासन कार्यालय"}, ${offObj.def_dist || offObj.addr || ""}`.replace(/,\s*$/, "")
+          : u.officeCode.replace(/_/g, ", ");
+        await syncUserToOfficeEmployeesDoc(u.officeCode, {
+          id: "E-" + u.email,
+          name: u.name || u.email.split("@")[0],
+          pad: u.pad || "",
+          office: offTitle,
+          email: u.email,
+          checked: false
+        });
+      }
+    }
     const allRecs = (typeof getAllRecords === "function") ? getAllRecords() : [];
     const legacyNoCodeCount = allRecs.filter(r => !r.officeCode).length;
 
@@ -386,6 +440,7 @@ const isTargetOwner = (u.role === "owner");
   }
 
   async function removeUserUI(email) {
+
 
 const db = CloudSync.getFirestore();
     const targetSnap = await db.collection("app_users").doc(cleanEmail).get();
