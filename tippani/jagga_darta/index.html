@@ -1394,8 +1394,6 @@
               <button type="button" class="btn btn-outline btn-sm hidden" id="btnCancelHakEdit" onclick="cancelHakEdit()">रद्द गर्नुहोस्</button>
             </div>
             <div id="hakSifarisListContainer"></div>
-          </div>
-                    </div>
 
             <div class="sub-panel">
               <div class="sub-panel-title">फरक परेकोमा सिफारिसः (एकभन्दा बढी भएमा + थप्नुहोस्)</div>
@@ -1773,8 +1771,6 @@
             (Next) ➡️</button>
         </div>
       </div>
-    </div>
-    </div>
     </div>
     </div>
 
@@ -2485,10 +2481,10 @@ if (el.readOnly || el.closest("#cloudLoginModal") || el.hasAttribute("data-no-ne
           }
         }
       });
-      if (type === "UPDATE_SARJAMIN_CHITHI_EMPS") {
-         record.sarjaminChithiEmployees = event.data.employees || [];
-         record.sarjaminChithiCreated = true;
-       }
+      // if (type === "UPDATE_SARJAMIN_CHITHI_EMPS") {
+      //    record.sarjaminChithiEmployees = event.data.employees || [];
+      //    record.sarjaminChithiCreated = true;
+      //  }
        if (type === "UPDATE_DOC_ACTIVITY") {
          if (!record.docActivity) record.docActivity = {};
          const email = CloudSync?.getCurrentUser()?.email || "कर्मचारी";
@@ -3834,7 +3830,7 @@ function toggleLagatPurchased() {
           ? record.sifaris.farakList.map(f => `${escapeHtml(f.local || "-")} वडा नं. ${escapeHtml(f.ward || "-")}, च.नं. ${escapeHtml(f.chNo || "-")}, मिति ${escapeHtml(f.date || "-")} (${escapeHtml(f.details || "-")})`).join(" | ")
           : `${escapeHtml(record.sifaris.farak.local || "-")} वडा नं. ${escapeHtml(record.sifaris.farak.ward || "-")}, च.नं. ${escapeHtml(record.sifaris.farak.chNo || "-")}, मिति ${escapeHtml(record.sifaris.farak.date || "-")}`
         }</div>
-                    </div>
+                    </div></div>
         
 
         <!-- ५ र ६. जग्गा र फिल्डबुक -->
