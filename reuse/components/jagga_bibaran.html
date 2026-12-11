@@ -1,0 +1,222 @@
+<!-- File: reuse/components/jagga_bibaran.html -->
+<div class="comp-box">
+  <div class="comp-card" style="background:#f0fdf4; border-color:#bbf7d0;">
+    <div class="comp-title">३. जग्गा विवरण (थप्ने र सच्याउने)</div>
+    <div class="row-2">
+      <input type="text" id="comp_l_vdc" placeholder="साविक गा.वि.स." class="input-box" list="vdc_list">
+      <input type="text" id="comp_l_ward" placeholder="वडा नं." class="input-box">
+    </div>
+    <input type="text" id="comp_l_kitta" placeholder="कि.नं. (कमा दिएर एकैचोटी धेरै पनि थप्न मिल्छ)" class="input-box">
+    <div class="row-2">
+      <button type="button" id="comp_l_same_btn" class="btn btn-green">+ Same VDC</button>
+      <button type="button" id="comp_l_new_btn" class="btn btn-dark">+ New VDC</button>
+    </div>
+
+    <div id="comp_l_edit_box" style="display:none; background:#fffbeb; border:1px solid #f59e0b; padding:8px; border-radius:6px; margin-top:8px;">
+      <div style="font-weight:bold; font-size:12px; color:#92400e; margin-bottom:4px;">✏️ जग्गा सच्याउनुहोस्</div>
+      <div class="row-2">
+        <input type="text" id="comp_el_vdc" class="input-box" list="vdc_list" placeholder="साविक गा.वि.स.">
+        <input type="text" id="comp_el_ward" class="input-box" placeholder="वडा नं.">
+      </div>
+      <div id="comp_el_kittas"></div>
+      <div style="display:flex; gap:6px; margin-top:4px;">
+        <input type="text" id="comp_el_add_k" class="input-box" placeholder="थप कि.नं." style="margin:0;">
+        <button type="button" id="comp_el_add_btn" class="btn btn-green" style="width:auto; margin:0;">+ थप्नुहोस्</button>
+      </div>
+      <div style="display:flex; gap:6px; justify-content:flex-end; margin-top:8px;">
+        <button type="button" id="comp_el_save_btn" class="btn btn-blue" style="width:auto; margin:0;">💾 सेभ</button>
+        <button type="button" id="comp_el_cancel_btn" class="btn btn-dark" style="width:auto; margin:0;">रद्द</button>
+      </div>
+    </div>
+
+    <div id="comp_l_list" style="margin-top:8px;"></div>
+  </div>
+
+  <div class="comp-card" id="comp_area_box" style="background:#fff; border-color:#cbd5e1; margin-top:10px; display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <div class="comp-title" style="margin:0; color:#b45309;">क्षेत्रफल प्रविष्टि (सबै कित्ताको)</div>
+      <div style="display:flex; gap:10px; font-size:12px;">
+        <label><input type="radio" name="comp_area_sys" value="rapd" checked> रो/आ/पै/दा</label>
+        <label><input type="radio" name="comp_area_sys" value="sqm"> वर्ग मि.</label>
+      </div>
+    </div>
+    <div id="comp_area_fields"></div>
+  </div>
+</div>
+
+<script>
+window.ReuseComponents = window.ReuseComponents || {};
+window.ReuseComponents.jagga = {
+  mount(container, store) {
+    let editIdx = -1, editKittasTemp = [];
+    const $ = id => container.querySelector('#' + id);
+
+    const renderAreas = () => {
+      const s = store.get();
+      s.lands = s.lands || []; s.areas = s.areas || {};
+      if (!s.lands.length) { $('comp_area_box').style.display = 'none'; return; }
+      $('comp_area_box').style.display = 'block';
+      const sys = container.querySelector('input[name="comp_area_sys"]:checked')?.value || 'rapd';
+      s.areaSys = sys;
+
+      let html = '';
+      s.lands.forEach(l => l.ks.forEach(k => {
+        const id = `${l.vdc}_${l.ward}_${k}`;
+        if (!s.areas[id]) s.areas[id] = { r:'', a:'', p:'', d:'', sqm:'', rate:0, path:'', cat:'', percent:'१००' };
+        const a = s.areas[id];
+        html += `<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; padding:4px 0; gap:6px;">
+          <div style="font-size:12px; font-weight:bold;">${l.vdc} ${l.ward}-${k}</div>
+          <div style="display:flex; gap:4px;">`;
+        if (sys === 'rapd') {
+          html += `
+            <input type="text" class="input-box area-in" data-id="${id}" data-f="r" value="${a.r||''}" placeholder="रो" style="width:42px; text-align:center; margin:0;">
+            <input type="text" class="input-box area-in" data-id="${id}" data-f="a" value="${a.a||''}" placeholder="आ" style="width:42px; text-align:center; margin:0;">
+            <input type="text" class="input-box area-in" data-id="${id}" data-f="p" value="${a.p||''}" placeholder="पै" style="width:42px; text-align:center; margin:0;">
+            <input type="text" class="input-box area-in" data-id="${id}" data-f="d" value="${a.d||''}" placeholder="दा" style="width:42px; text-align:center; margin:0;">`;
+        } else {
+          html += `<input type="text" class="input-box area-in" data-id="${id}" data-f="sqm" value="${a.sqm||''}" placeholder="वर्ग मिटर" style="width:130px; margin:0;">`;
+        }
+        html += `</div></div>`;
+      }));
+      $('comp_area_fields').innerHTML = html;
+
+      $('comp_area_fields').querySelectorAll('.area-in').forEach(inp => {
+        inp.oninput = () => {
+          s.areas[inp.dataset.id][inp.dataset.f] = inp.value;
+          store.notifyChange();
+        };
+      });
+    };
+
+    const renderEditKittas = () => {
+      $('comp_el_kittas').innerHTML = editKittasTemp.map((it, i) => `
+        <div style="display:flex; gap:6px; align-items:center; margin-bottom:4px;">
+          <span style="font-size:11px; width:50px;">कि.नं.${i + 1}</span>
+          <input type="text" class="input-box el-k-in" data-idx="${i}" value="${it.newK}" style="margin:0;">
+          <button type="button" class="btn btn-red el-k-del" data-idx="${i}" style="width:auto; margin:0; padding:4px 10px;">×</button>
+        </div>`).join('');
+
+      $('comp_el_kittas').querySelectorAll('.el-k-in').forEach(inp => {
+        inp.oninput = () => { editKittasTemp[Number(inp.dataset.idx)].newK = inp.value; };
+      });
+      $('comp_el_kittas').querySelectorAll('.el-k-del').forEach(btn => {
+        btn.onclick = () => { editKittasTemp.splice(Number(btn.dataset.idx), 1); renderEditKittas(); };
+      });
+    };
+
+    const renderLands = () => {
+      const s = store.get();
+      $('comp_l_list').innerHTML = (s.lands || []).map((l, i) => `
+        <div class="item-list" style="flex-direction:column; align-items:stretch;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span><b>${l.vdc} - ${l.ward}</b></span>
+            <span class="item-actions">
+              <span class="edit-btn" data-ledit="${i}">✏️ Edit</span>
+              <span class="del-btn" data-ldel="${i}">×</span>
+            </span>
+          </div>
+          <div style="margin-top:4px;">
+            ${l.ks.map(k => `<span class="kitta-chip">कि.नं. ${k} <span class="k-rem" data-li="${i}" data-k="${k}" style="color:#dc2626; cursor:pointer; font-weight:bold;">×</span></span>`).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      $('comp_l_list').querySelectorAll('[data-ledit]').forEach(el => {
+        el.onclick = () => {
+          editIdx = Number(el.dataset.ledit);
+          const l = store.get().lands[editIdx];
+          $('comp_el_vdc').value = l.vdc; $('comp_el_ward').value = l.ward;
+          editKittasTemp = l.ks.map(k => ({ oldK: k, newK: k }));
+          renderEditKittas();
+          $('comp_l_edit_box').style.display = 'block';
+        };
+      });
+
+      $('comp_l_list').querySelectorAll('[data-ldel]').forEach(el => {
+        el.onclick = () => {
+          store.get().lands.splice(Number(el.dataset.ldel), 1);
+          renderLands(); renderAreas(); store.notifyChange();
+        };
+      });
+
+      $('comp_l_list').querySelectorAll('.k-rem').forEach(el => {
+        el.onclick = () => {
+          const s2 = store.get(), li = Number(el.dataset.li), k = el.dataset.k, l = s2.lands[li];
+          l.ks = l.ks.filter(x => x !== k);
+          delete s2.areas[`${l.vdc}_${l.ward}_${k}`];
+          if (!l.ks.length) s2.lands.splice(li, 1);
+          renderLands(); renderAreas(); store.notifyChange();
+        };
+      });
+    };
+
+    const addLand = (mode) => {
+      const vdc = $('comp_l_vdc').value.trim(), ward = $('comp_l_ward').value.trim();
+      const rawK = $('comp_l_kitta').value.trim();
+      if (!vdc || !rawK) return alert('साविक गा.वि.स. र कि.नं. भर्नुहोस् ।');
+      const kittas = rawK.split(/[, ]+/).map(x => x.trim()).filter(Boolean);
+      const s = store.get(); s.lands = s.lands || [];
+      let m = s.lands.find(x => x.vdc === vdc && x.ward === ward);
+      if (!m) { m = { vdc, ward, ks: [] }; s.lands.push(m); }
+      kittas.forEach(k => { if (!m.ks.includes(k)) m.ks.push(k); });
+
+      $('comp_l_kitta').value = '';
+      if (mode === 'new') { $('comp_l_vdc').value = ''; $('comp_l_ward').value = ''; $('comp_l_vdc').focus(); }
+      else $('comp_l_kitta').focus();
+      if (typeof store.syncRecsFromLands === 'function') store.syncRecsFromLands();
+      renderLands(); renderAreas(); store.notifyChange();
+    };
+
+    $('comp_l_same_btn').onclick = () => addLand('same');
+    $('comp_l_new_btn').onclick = () => addLand('new');
+
+    $('comp_l_vdc').onkeydown = (e) => {
+      if (e.key === 'Tab') {
+        const val = e.target.value.trim().toLowerCase(), dl = document.getElementById('vdc_list');
+        if (!val || !dl) return;
+        const matches = Array.from(dl.options).map(o => o.value).filter(o => o.toLowerCase().startsWith(val));
+        if (matches.length === 1) e.target.value = matches[0];
+      }
+    };
+
+    $('comp_el_add_btn').onclick = () => {
+      const nk = $('comp_el_add_k').value.trim();
+      if (!nk) return;
+      editKittasTemp.push({ oldK: null, newK: nk });
+      $('comp_el_add_k').value = '';
+      renderEditKittas();
+    };
+
+    $('comp_el_save_btn').onclick = () => {
+      if (editIdx < 0) return;
+      const s = store.get(), oldL = s.lands[editIdx];
+      const nv = $('comp_el_vdc').value.trim(), nw = $('comp_el_ward').value.trim(), newKs = [];
+      editKittasTemp.forEach(it => {
+        const nk = it.newK.trim(); if (!nk) return;
+        newKs.push(nk);
+        if (it.oldK) {
+          const oldId = `${oldL.vdc}_${oldL.ward}_${it.oldK}`, newId = `${nv}_${nw}_${nk}`;
+          if (oldId !== newId) {
+            if (s.areas?.[oldId]) { s.areas[newId] = s.areas[oldId]; delete s.areas[oldId]; }
+            if (s.purchasePrices?.[oldId]) { s.purchasePrices[newId] = s.purchasePrices[oldId]; delete s.purchasePrices[oldId]; }
+          }
+        }
+      });
+      if (!newKs.length) s.lands.splice(editIdx, 1);
+      else s.lands[editIdx] = { vdc: nv, ward: nw, ks: newKs };
+      editIdx = -1; $('comp_l_edit_box').style.display = 'none';
+      if (typeof store.syncRecsFromLands === 'function') store.syncRecsFromLands();
+      renderLands(); renderAreas(); store.notifyChange();
+    };
+
+    $('comp_el_cancel_btn').onclick = () => { editIdx = -1; $('comp_l_edit_box').style.display = 'none'; };
+
+    container.querySelectorAll('input[name="comp_area_sys"]').forEach(r => {
+      r.checked = (r.value === (store.get().areaSys || 'rapd'));
+      r.onchange = () => renderAreas();
+    });
+
+    renderLands(); renderAreas();
+  }
+};
+</script>

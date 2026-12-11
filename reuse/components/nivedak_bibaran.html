@@ -1,0 +1,195 @@
+<!-- File: reuse/components/nivedak_bibaran.html -->
+<div class="comp-box">
+  <div class="comp-card" style="background:#eef2ff; border-color:#c7d2fe;">
+    <div class="comp-title">१. निवेदक विवरण</div>
+    <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px;">
+      <input type="text" id="comp_app_name" placeholder="निवेदकको नाम थर" class="input-box" style="font-weight:bold;">
+      <select id="comp_app_type" class="input-box">
+        <option value="son">छोरा/नाती</option>
+        <option value="daughter">छोरी/नातीनी</option>
+        <option value="wife">पत्नी/बुहारी</option>
+      </select>
+    </div>
+    <div class="row-2">
+      <input type="text" id="comp_app_f" placeholder="बाबुको नाम" class="input-box">
+      <input type="text" id="comp_app_gf" placeholder="बाजेको नाम" class="input-box">
+    </div>
+    <div class="row-2">
+      <input type="text" id="comp_app_dist" placeholder="जिल्ला" class="input-box">
+      <input type="text" id="comp_app_addr" placeholder="ठेगाना (स्थानीय तह र वडा नं.)" class="input-box">
+    </div>
+    <div class="row-2">
+      <button type="button" id="comp_app_save_btn" class="btn btn-blue">+ निवेदक थप्नुहोस्</button>
+      <button type="button" id="comp_app_cancel_btn" class="btn btn-dark" style="display:none;">रद्द गर्ने</button>
+    </div>
+    <div id="comp_app_list" style="margin-top:8px;"></div>
+  </div>
+
+  <div class="comp-card" style="background:#fff7ed; border-color:#fed7aa; margin-top:10px;">
+    <label style="font-size:13px; color:#9a3412; cursor:pointer;">
+      <input type="checkbox" id="comp_chk_haq"> हक छोड्ने / मञ्जुरीनामा छ?
+    </label>
+    <div id="comp_haq_body" style="display:none; margin-top:8px;">
+      <label>हक छाड्ने निवेदक छान्नुहोस्:</label>
+      <div id="comp_haq_app_checks" style="display:flex; flex-wrap:wrap; gap:8px; background:#fff; padding:6px; border:1px solid #fdba74; border-radius:4px; margin-bottom:6px;"></div>
+      <label>अन्य हक छोड्नेको नाम (कमा दिएर छुट्याउनुहोस्):</label>
+      <input type="text" id="comp_haq_extra" class="input-box" placeholder="उदा: राम बहादुर, श्याम बहादुर">
+      <div class="row-2">
+        <div><label>निवेदन द.नं.:</label><input type="text" id="comp_haq_reg" class="input-box" placeholder="द.नं."></div>
+        <div><label>निवेदन मिति:</label><input type="text" id="comp_haq_dt" class="input-box bs-date-input" maxlength="10" placeholder="२०८३।०८।२४"></div>
+      </div>
+      <button type="button" id="comp_haq_add_btn" class="btn btn-amber">+ हक छोड्ने विवरण थप्नुहोस्</button>
+      <div id="comp_haq_list" style="margin-top:6px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+window.ReuseComponents = window.ReuseComponents || {};
+window.ReuseComponents.nivedak = {
+  mount(container, store) {
+    let editIdx = -1;
+    const $ = id => container.querySelector('#' + id);
+    const defDist = (store.getOfficeSettings && store.getOfficeSettings().def_dist) || 'सिन्धुपाल्चोक';
+    $('comp_app_dist').value = defDist;
+
+    const updatePlaceholders = () => {
+      if ($('comp_app_type').value === 'wife') {
+        $('comp_app_f').placeholder = 'पतिको नाम';
+        $('comp_app_gf').placeholder = 'ससुराको नाम';
+      } else {
+        $('comp_app_f').placeholder = 'बाबुको नाम';
+        $('comp_app_gf').placeholder = 'बाजेको नाम';
+      }
+    };
+    $('comp_app_type').onchange = updatePlaceholders;
+
+    const relLabel = { son: 'छोरा/नाती', daughter: 'छोरी/नातीनी', wife: 'पत्नी/बुहारी' };
+
+    const renderApps = () => {
+      const s = store.get();
+      $('comp_app_list').innerHTML = (s.apps || []).map((a, i) => `
+        <div class="item-list">
+          <span><b>${a.name}</b> <small>(${relLabel[a.type] || 'छोरा/नाती'} | ${a.type === 'wife' ? 'पति:' : 'बाबु:'} ${a.f || '-'}, ठेगाना: ${a.dist || ''} ${a.addr || '-'})</small></span>
+          <span class="item-actions">
+            <span class="edit-btn" data-edit="${i}">✏️</span>
+            <span class="del-btn" data-del="${i}">×</span>
+          </span>
+        </div>
+      `).join('');
+
+      $('comp_app_list').querySelectorAll('[data-edit]').forEach(el => {
+        el.onclick = () => {
+          const i = Number(el.dataset.edit), a = store.get().apps[i];
+          editIdx = i;
+          $('comp_app_name').value = a.name || '';
+          $('comp_app_type').value = a.type || 'son';
+          updatePlaceholders();
+          $('comp_app_f').value = a.f || '';
+          $('comp_app_gf').value = a.gf || '';
+          $('comp_app_dist').value = a.dist || defDist;
+          $('comp_app_addr').value = a.addr || '';
+          $('comp_app_save_btn').textContent = '💾 निवेदक अपडेट';
+          $('comp_app_cancel_btn').style.display = 'block';
+        };
+      });
+
+      $('comp_app_list').querySelectorAll('[data-del]').forEach(el => {
+        el.onclick = () => {
+          store.get().apps.splice(Number(el.dataset.del), 1);
+          renderApps(); renderHaq(); store.notifyChange();
+        };
+      });
+    };
+
+    const renderHaq = () => {
+      const s = store.get();
+      const chk = $('comp_chk_haq');
+      chk.checked = !!s.flags?.has_haq;
+      $('comp_haq_body').style.display = chk.checked ? 'block' : 'none';
+      if (!chk.checked) return;
+
+      $('comp_haq_app_checks').innerHTML = (s.apps || []).map((a, i) => `
+        <label style="font-weight:normal; font-size:12px;">
+          <input type="checkbox" class="comp-haq-chk" data-idx="${i}" ${a.renounce ? 'disabled' : ''}> ${a.name}
+        </label>
+      `).join('') || '<small style="color:#64748b;">निवेदक थपिएको छैन</small>';
+
+      $('comp_haq_list').innerHTML = (s.haq_groups || []).map((g, i) => `
+        <div class="item-list" style="background:#ffedd5; border-color:#fdba74;">
+          <span style="font-size:12px;"><b>${NepaliUtils.nepJoin(g.names)}</b> (द.नं. ${g.reg}, मिति: ${g.dt})</span>
+          <span class="del-btn" data-hdel="${i}">×</span>
+        </div>
+      `).join('');
+
+      $('comp_haq_list').querySelectorAll('[data-hdel]').forEach(el => {
+        el.onclick = () => {
+          const i = Number(el.dataset.hdel), s2 = store.get(), g = s2.haq_groups[i];
+          (s2.apps || []).forEach(a => { if (g.names.includes(a.name)) a.renounce = false; });
+          s2.haq_groups.splice(i, 1);
+          renderHaq(); store.notifyChange();
+        };
+      });
+    };
+
+    $('comp_app_save_btn').onclick = () => {
+      const name = $('comp_app_name').value.trim();
+      if (!name) return alert('निवेदकको नाम लेख्नुहोस् ।');
+      const s = store.get();
+      s.apps = s.apps || [];
+      const obj = {
+        name,
+        type: $('comp_app_type').value,
+        f: $('comp_app_f').value.trim(),
+        gf: $('comp_app_gf').value.trim(),
+        dist: $('comp_app_dist').value.trim() || defDist,
+        addr: $('comp_app_addr').value.trim(),
+        renounce: editIdx >= 0 ? !!s.apps[editIdx].renounce : false
+      };
+      if (editIdx >= 0) {
+        s.apps[editIdx] = obj; editIdx = -1;
+        $('comp_app_save_btn').textContent = '+ निवेदक थप्नुहोस्';
+        $('comp_app_cancel_btn').style.display = 'none';
+      } else {
+        s.apps.push(obj); // दाजुभाइ/सहोदरका लागि बाबु/बाजे/ठेगाना राखी नाम मात्र खाली
+      }
+      $('comp_app_name').value = '';
+      $('comp_app_name').focus();
+      renderApps(); renderHaq(); store.notifyChange();
+    };
+
+    $('comp_app_cancel_btn').onclick = () => {
+      editIdx = -1;
+      $('comp_app_name').value = ''; $('comp_app_f').value = ''; $('comp_app_gf').value = ''; $('comp_app_addr').value = '';
+      $('comp_app_save_btn').textContent = '+ निवेदक थप्नुहोस्';
+      $('comp_app_cancel_btn').style.display = 'none';
+    };
+
+    $('comp_chk_haq').onchange = () => {
+      const s = store.get(); s.flags = s.flags || {};
+      s.flags.has_haq = $('comp_chk_haq').checked;
+      if (!s.flags.has_haq) { s.haq_groups = []; (s.apps || []).forEach(a => a.renounce = false); }
+      renderHaq(); store.notifyChange();
+    };
+
+    $('comp_haq_add_btn').onclick = () => {
+      const s = store.get();
+      const sel = [];
+      container.querySelectorAll('.comp-haq-chk:checked').forEach(c => {
+        const a = s.apps[Number(c.dataset.idx)];
+        if (a) { sel.push(a.name); a.renounce = true; }
+      });
+      const extra = $('comp_haq_extra').value.split(',').map(x => x.trim()).filter(Boolean);
+      const names = [...sel, ...extra];
+      const reg = $('comp_haq_reg').value.trim(), dt = $('comp_haq_dt').value.trim();
+      if (!names.length || !reg || !dt) return alert('नाम, द.नं. र मिति अनिवार्य छ ।');
+      s.haq_groups = s.haq_groups || [];
+      s.haq_groups.push({ names, reg, dt });
+      $('comp_haq_extra').value = ''; $('comp_haq_reg').value = ''; $('comp_haq_dt').value = '';
+      renderHaq(); store.notifyChange();
+    };
+
+    updatePlaceholders(); renderApps(); renderHaq();
+  }
+};
+</script>

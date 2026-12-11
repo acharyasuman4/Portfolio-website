@@ -1,0 +1,179 @@
+<!-- File: reuse/components/mritak_jaggadhani.html -->
+<div class="comp-box">
+  <div class="comp-card" style="background:#fff1f2; border-color:#fecdd3;">
+    <div class="comp-title">२.क. मृतक विवरण (एकभन्दा बढी थप्न मिल्ने)</div>
+    <input type="text" id="comp_m_name" placeholder="मृतकको नाम थर" class="input-box">
+    <div class="row-2">
+      <input type="text" id="comp_m_rel" placeholder="निवेदकसँगको नाता (उदा: पति/बाबु)" class="input-box">
+      <input type="text" id="comp_m_dt" placeholder="मृत्यु मिति (२०८३।०१।१०)" class="input-box bs-date-input" maxlength="10">
+    </div>
+    <div class="row-2">
+      <button type="button" id="comp_m_save_btn" class="btn btn-red">+ मृतक थप्नुहोस्</button>
+      <button type="button" id="comp_m_cancel_btn" class="btn btn-dark" style="display:none;">रद्द गर्ने</button>
+    </div>
+    <div id="comp_m_list" style="margin-top:8px;"></div>
+  </div>
+
+  <div class="comp-card" style="background:#f0fdf4; border-color:#bbf7d0; margin-top:10px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <div class="comp-title" style="margin:0;">२.ख. जग्गाधनी विवरण (मृतकबाट स्वतः + अन्य थप्न मिल्ने)</div>
+      <button type="button" id="comp_lo_sync_btn" class="btn btn-dark" style="width:auto; padding:3px 8px; margin:0; font-size:11px;">🔄 मृतकबाट तान्ने</button>
+    </div>
+    <div class="row-2">
+      <input type="text" id="comp_lo_name" placeholder="जग्गाधनीको नाम थर" class="input-box">
+      <input type="text" id="comp_lo_note" placeholder="कैफियत/नाता (ऐच्छिक)" class="input-box">
+    </div>
+    <div class="row-2">
+      <button type="button" id="comp_lo_save_btn" class="btn btn-green">+ अन्य जग्गाधनी थप्नुहोस्</button>
+      <button type="button" id="comp_lo_cancel_btn" class="btn btn-dark" style="display:none;">रद्द गर्ने</button>
+    </div>
+    <div id="comp_lo_list" style="margin-top:8px;"></div>
+  </div>
+</div>
+
+<script>
+window.ReuseComponents = window.ReuseComponents || {};
+window.ReuseComponents.mritak = {
+  mount(container, store) {
+    let editMIdx = -1, editLoIdx = -1;
+    const $ = id => container.querySelector('#' + id);
+
+    const syncLandownersFromMrtks = () => {
+      const s = store.get();
+      s.mrtks = s.mrtks || [];
+      s.landowners = s.landowners || [];
+      s.mrtks.forEach((m, idx) => {
+        const existing = s.landowners.find(l => l.fromMrtkIndex === idx);
+        if (existing) {
+          if (!existing.manuallyEdited) existing.name = m.name;
+        } else if (!s.landowners.some(l => l.name === m.name)) {
+          s.landowners.push({ name: m.name, note: 'मृतक जग्गाधनी', fromMrtkIndex: idx, manuallyEdited: false });
+        }
+      });
+    };
+
+    const renderMrtks = () => {
+      const s = store.get();
+      $('comp_m_list').innerHTML = (s.mrtks || []).map((m, i) => `
+        <div class="item-list">
+          <span><b>${m.name}</b> <small>(${m.rel || '-'}, मृत्यु: ${m.dt || '-'})</small></span>
+          <span class="item-actions">
+            <span class="edit-btn" data-medit="${i}">✏️</span>
+            <span class="del-btn" data-mdel="${i}">×</span>
+          </span>
+        </div>
+      `).join('');
+
+      $('comp_m_list').querySelectorAll('[data-medit]').forEach(el => {
+        el.onclick = () => {
+          const i = Number(el.dataset.medit), m = store.get().mrtks[i];
+          editMIdx = i;
+          $('comp_m_name').value = m.name || '';
+          $('comp_m_rel').value = m.rel || '';
+          $('comp_m_dt').value = m.dt || '';
+          $('comp_m_save_btn').textContent = '💾 मृतक अपडेट';
+          $('comp_m_cancel_btn').style.display = 'block';
+        };
+      });
+
+      $('comp_m_list').querySelectorAll('[data-mdel]').forEach(el => {
+        el.onclick = () => {
+          const i = Number(el.dataset.mdel), s2 = store.get();
+          const removed = s2.mrtks.splice(i, 1)[0];
+          s2.landowners = (s2.landowners || []).filter(l => !(l.fromMrtkIndex === i && !l.manuallyEdited && l.name === removed.name));
+          s2.landowners.forEach(l => { if (typeof l.fromMrtkIndex === 'number' && l.fromMrtkIndex > i) l.fromMrtkIndex--; });
+          renderMrtks(); renderLandowners(); store.notifyChange();
+        };
+      });
+    };
+
+    const renderLandowners = () => {
+      const s = store.get();
+      $('comp_lo_list').innerHTML = (s.landowners || []).map((lo, i) => `
+        <div class="item-list" style="background:#dcfce7; border-color:#86efac;">
+          <span><b>${lo.name}</b> ${lo.note ? `<small>(${lo.note})</small>` : ''}</span>
+          <span class="item-actions">
+            <span class="edit-btn" data-ledit="${i}">✏️</span>
+            <span class="del-btn" data-ldel="${i}">×</span>
+          </span>
+        </div>
+      `).join('');
+
+      $('comp_lo_list').querySelectorAll('[data-ledit]').forEach(el => {
+        el.onclick = () => {
+          const i = Number(el.dataset.ledit), lo = store.get().landowners[i];
+          editLoIdx = i;
+          $('comp_lo_name').value = lo.name || '';
+          $('comp_lo_note').value = lo.note || '';
+          $('comp_lo_save_btn').textContent = '💾 जग्गाधनी अपडेट';
+          $('comp_lo_cancel_btn').style.display = 'block';
+        };
+      });
+
+      $('comp_lo_list').querySelectorAll('[data-ldel]').forEach(el => {
+        el.onclick = () => {
+          store.get().landowners.splice(Number(el.dataset.ldel), 1);
+          renderLandowners(); store.notifyChange();
+        };
+      });
+    };
+
+    $('comp_m_save_btn').onclick = () => {
+      const name = $('comp_m_name').value.trim();
+      if (!name) return alert('मृतकको नाम लेख्नुहोस् ।');
+      const s = store.get();
+      s.mrtks = s.mrtks || [];
+      const obj = { name, rel: $('comp_m_rel').value.trim(), dt: $('comp_m_dt').value.trim() };
+      if (editMIdx >= 0) {
+        s.mrtks[editMIdx] = obj;
+        editMIdx = -1;
+        $('comp_m_save_btn').textContent = '+ मृतक थप्नुहोस्';
+        $('comp_m_cancel_btn').style.display = 'none';
+      } else {
+        s.mrtks.push(obj);
+      }
+      syncLandownersFromMrtks();
+      $('comp_m_name').value = ''; $('comp_m_rel').value = ''; $('comp_m_dt').value = '';
+      renderMrtks(); renderLandowners(); store.notifyChange();
+    };
+
+    $('comp_m_cancel_btn').onclick = () => {
+      editMIdx = -1;
+      $('comp_m_name').value = ''; $('comp_m_rel').value = ''; $('comp_m_dt').value = '';
+      $('comp_m_save_btn').textContent = '+ मृतक थप्नुहोस्';
+      $('comp_m_cancel_btn').style.display = 'none';
+    };
+
+    $('comp_lo_save_btn').onclick = () => {
+      const name = $('comp_lo_name').value.trim();
+      if (!name) return alert('जग्गाधनीको नाम लेख्नुहोस् ।');
+      const s = store.get();
+      s.landowners = s.landowners || [];
+      const note = $('comp_lo_note').value.trim();
+      if (editLoIdx >= 0) {
+        s.landowners[editLoIdx] = { ...s.landowners[editLoIdx], name, note, manuallyEdited: true };
+        editLoIdx = -1;
+        $('comp_lo_save_btn').textContent = '+ अन्य जग्गाधनी थप्नुहोस्';
+        $('comp_lo_cancel_btn').style.display = 'none';
+      } else {
+        s.landowners.push({ name, note, fromMrtkIndex: null, manuallyEdited: true });
+      }
+      $('comp_lo_name').value = ''; $('comp_lo_note').value = '';
+      renderLandowners(); store.notifyChange();
+    };
+
+    $('comp_lo_cancel_btn').onclick = () => {
+      editLoIdx = -1;
+      $('comp_lo_name').value = ''; $('comp_lo_note').value = '';
+      $('comp_lo_save_btn').textContent = '+ अन्य जग्गाधनी थप्नुहोस्';
+      $('comp_lo_cancel_btn').style.display = 'none';
+    };
+
+    $('comp_lo_sync_btn').onclick = () => {
+      syncLandownersFromMrtks(); renderLandowners(); store.notifyChange();
+    };
+
+    renderMrtks(); renderLandowners();
+  }
+};
+</script>

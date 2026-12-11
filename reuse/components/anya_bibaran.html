@@ -1,0 +1,208 @@
+<!-- File: reuse/components/anya_bibaran.html -->
+<div class="comp-box">
+  <div class="comp-card" style="background:#f1f5f9; border-color:#94a3b8;">
+    <div class="comp-title">६.क. प्रदेश, नाता सम्बन्ध र शुल्क विवरण</div>
+    <div class="row-2">
+      <div>
+        <label>प्रदेश:</label>
+        <select id="comp_province" class="input-box">
+          <option value="कोशी प्रदेश">कोशी प्रदेश</option><option value="मधेश प्रदेश">मधेश प्रदेश</option>
+          <option value="बागमती प्रदेश">बागमती प्रदेश</option><option value="गण्डकी प्रदेश">गण्डकी प्रदेश</option>
+          <option value="लुम्बिनी प्रदेश">लुम्बिनी प्रदेश</option><option value="कर्णाली प्रदेश">कर्णाली प्रदेश</option>
+          <option value="सुदूरपश्चिम प्रदेश">सुदूरपश्चिम प्रदेश</option>
+        </select>
+      </div>
+      <div>
+        <label>नाता सम्बन्ध:</label>
+        <div style="display:flex; gap:12px; padding-top:6px; font-size:12px;">
+          <label><input type="radio" name="comp_rel_type" value="inside"> ३ पुस्ता भित्र</label>
+          <label><input type="radio" name="comp_rel_type" value="outside"> ३ पुस्ता बाहिर</label>
+        </div>
+      </div>
+    </div>
+    <div id="comp_hold_div" style="display:none; margin-bottom:6px;">
+      <label>स्वामित्व अवधि (लाभकरको लागि):</label>
+      <div style="display:flex; gap:12px; font-size:12px;">
+        <label><input type="radio" name="comp_hold_type" value="old"> ५ वर्ष माथि</label>
+        <label><input type="radio" name="comp_hold_type" value="new"> ५ वर्ष मुनि</label>
+      </div>
+    </div>
+    <div class="row-3">
+      <div><label>सेवा शुल्क (रू.):</label><input type="text" id="comp_fee_s" class="input-box"></div>
+      <div style="padding-top:16px;"><label><input type="checkbox" id="comp_chk_late"> विलम्ब शुल्क</label></div>
+      <div><label>विलम्ब (रू.):</label><input type="text" id="comp_fee_l" class="input-box"></div>
+    </div>
+    <label>सनाखतपछिको व्यहोरा ('साथै' पछि जोडिने):</label>
+    <textarea id="comp_extra" class="input-box" placeholder="३५ दिने सार्वजनिक सूचनामा नपरेको हकदावी, सर्जमिन मुचुल्का..."></textarea>
+  </div>
+
+  <!-- ६.ख. प्रक्रिया छनोट (सूचना र सर्जमिन ट्याब देखाउने/लुकाउने) -->
+  <div class="comp-card" style="background:#eff6ff; border-color:#60a5fa; margin-top:10px;">
+    <div class="comp-title" style="color:#1e40af;">६.ख. आवश्यक थप प्रक्रिया छनोट (टिक लगाए अनुसार मुख्य ट्याब खुल्नेछन्)</div>
+    <div style="display:flex; flex-wrap:wrap; gap:24px; font-size:14px; font-weight:bold; padding:4px 0;">
+      <label style="color:#1e3a8a; cursor:pointer; font-size:14px;">
+        <input type="checkbox" id="comp_chk_issue_suchana"> 📢 सुचना जारी गर्ने ? <small style="font-weight:normal;">(सुचना आदेश, सुचना, सुचना चिठी ट्याब)</small>
+      </label>
+      <label style="color:#065f46; cursor:pointer; font-size:14px;">
+        <input type="checkbox" id="comp_chk_issue_sarjamin"> 👥 सर्जमिन गर्ने ? <small style="font-weight:normal;">(सर्जमिन सम्बन्धी ट्याबहरू)</small>
+      </label>
+    </div>
+  </div>
+
+  <div class="comp-card" style="background:#fefce8; border-color:#facc15; margin-top:10px;">
+    <div style="display:flex; flex-wrap:wrap; gap:14px; font-weight:bold; font-size:13px; margin-bottom:8px;">
+      <label><input type="checkbox" id="comp_chk_hissa"> हकहिस्सा मात्र?</label>
+      <label><input type="checkbox" id="comp_chk_guthi"> गुठी जग्गा?</label>
+      <label><input type="checkbox" id="comp_chk_mohi"> मोही छ?</label>
+      <label><input type="checkbox" id="comp_chk_varg"> वर्गीकरण निर्णय थप?</label>
+      <label><input type="checkbox" id="comp_chk_filter_kitta"> नामसारी हुने कित्ता छान्न?</label>
+    </div>
+
+    <div id="comp_mohi_wrap" style="display:none; border-top:1px dashed #ca8a04; padding-top:6px; margin-bottom:8px;">
+      <label>मोहीको नाम (खाली छोडे यथावत):</label>
+      <input type="text" id="comp_mohi_name" class="input-box" placeholder="मोहीको नाम">
+      <div id="comp_mohi_kittas" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px;"></div>
+      <button type="button" id="comp_mohi_add" class="btn btn-amber">+ मोही विवरण थप्नुहोस्</button>
+      <div id="comp_mohi_list" style="margin-top:6px;"></div>
+    </div>
+
+    <div id="comp_varg_wrap" style="display:none; border-top:1px dashed #ca8a04; padding-top:6px; margin-bottom:8px;">
+      <input type="text" id="comp_varg_src" class="input-box" placeholder="मोठ फाँटबाट भिडीआए बमोजिम">
+      <div id="comp_varg_kittas" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+    </div>
+
+    <div id="comp_filter_kitta_wrap" style="display:none; border-top:1px dashed #0284c7; padding-top:6px;">
+      <div id="comp_filter_kitta_list" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+    </div>
+  </div>
+
+  <div class="comp-card" style="background:#fdf4ff; border-color:#d8b4fe; margin-top:10px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <label>मोठ / रोक्का विवरण (भिडी आएको व्यहोरा):</label>
+      <span id="comp_moth_reset" style="font-size:11px; color:#7c3aed; cursor:pointer;">🔄 अटो-जेनेरेट रिसेट</span>
+    </div>
+    <textarea id="comp_moth_status" class="input-box" style="height:68px;"></textarea>
+    <label>थप निर्णय (नामसारी पछि):</label>
+    <textarea id="comp_extra_decision" class="input-box" placeholder="उदा: रोक्का यथावत राख्न..."></textarea>
+  </div>
+</div>
+
+<script>
+window.ReuseComponents = window.ReuseComponents || {};
+window.ReuseComponents.anya = {
+  mount(container, store) {
+    const $ = id => container.querySelector('#' + id);
+    const s = store.get();
+    s.flags = s.flags || {}; s.extra = s.extra || {};
+
+    const renderMohi = () => {
+      $('comp_mohi_wrap').style.display = $('comp_chk_mohi').checked ? 'block' : 'none';
+      if (!$('comp_chk_mohi').checked) return;
+      const allK = (s.lands || []).flatMap(l => l.ks);
+      $('comp_mohi_kittas').innerHTML = allK.map(k => `<label style="font-weight:normal; font-size:12px;"><input type="checkbox" class="cm-k" value="${k}"> कि.नं. ${k}</label>`).join('');
+      $('comp_mohi_list').innerHTML = (s.mohis || []).map((m, i) => `
+        <div class="item-list" style="background:#fef9c3;"><span>${m.name || 'यथावत'} (कि.नं. ${m.kittas.join(', ')})</span><span class="del-btn" data-md="${i}">×</span></div>
+      `).join('');
+      $('comp_mohi_list').querySelectorAll('[data-md]').forEach(el => {
+        el.onclick = () => { s.mohis.splice(Number(el.dataset.md), 1); renderMohi(); store.notifyChange(); };
+      });
+    };
+
+    const renderVarg = () => {
+      $('comp_varg_wrap').style.display = $('comp_chk_varg').checked ? 'block' : 'none';
+      if (!$('comp_chk_varg').checked) return;
+      $('comp_varg_src').value = s.extra.varg_source || 'मोठ फाँटबाट भिडीआए बमोजिम';
+      s.extra.varg_kittas = s.extra.varg_kittas || (s.lands || []).flatMap(l => l.ks);
+      $('comp_varg_kittas').innerHTML = (s.lands || []).flatMap(l => l.ks).map(k =>
+        `<label style="font-weight:normal; font-size:12px;"><input type="checkbox" class="cv-k" value="${k}" ${s.extra.varg_kittas.includes(k)?'checked':''}> कि.नं. ${k}</label>`
+      ).join('');
+      $('comp_varg_kittas').querySelectorAll('.cv-k').forEach(cb => {
+        cb.onchange = () => {
+          s.extra.varg_kittas = Array.from($('comp_varg_kittas').querySelectorAll('.cv-k:checked')).map(c => c.value);
+          store.notifyChange();
+        };
+      });
+    };
+
+    const renderFilterKittas = () => {
+      $('comp_filter_kitta_wrap').style.display = $('comp_chk_filter_kitta').checked ? 'block' : 'none';
+      if (!$('comp_chk_filter_kitta').checked) return;
+      s.extra.namsari_kittas = s.extra.namsari_kittas || (s.lands || []).flatMap(l => l.ks.map(k => `${l.vdc}_${l.ward}_${k}`));
+      let html = '';
+      (s.lands || []).forEach(l => l.ks.forEach(k => {
+        const key = `${l.vdc}_${l.ward}_${k}`;
+        html += `<label style="font-weight:normal; font-size:12px;"><input type="checkbox" class="cf-k" value="${key}" ${s.extra.namsari_kittas.includes(key)?'checked':''}> ${l.vdc}-${l.ward}: ${k}</label>`;
+      }));
+      $('comp_filter_kitta_list').innerHTML = html;
+      $('comp_filter_kitta_list').querySelectorAll('.cf-k').forEach(cb => {
+        cb.onchange = () => {
+          s.extra.namsari_kittas = Array.from($('comp_filter_kitta_list').querySelectorAll('.cf-k:checked')).map(c => c.value);
+          store.notifyChange();
+        };
+      });
+    };
+
+    $('comp_province').value = s.extra.province || 'बागमती प्रदेश';
+    $('comp_province').onchange = () => { s.extra.province = $('comp_province').value; store.notifyChange(); };
+
+    const relType = s.extra.rel_type || 'inside';
+    container.querySelectorAll('input[name="comp_rel_type"]').forEach(r => {
+      r.checked = (r.value === relType);
+      r.onchange = () => {
+        s.extra.rel_type = r.value;
+        $('comp_hold_div').style.display = r.value === 'outside' ? 'block' : 'none';
+        store.notifyChange();
+      };
+    });
+    $('comp_hold_div').style.display = relType === 'outside' ? 'block' : 'none';
+
+    container.querySelectorAll('input[name="comp_hold_type"]').forEach(r => {
+      r.checked = (r.value === (s.extra.hold_type || 'old'));
+      r.onchange = () => { s.extra.hold_type = r.value; store.notifyChange(); };
+    });
+
+    $('comp_fee_s').value = s.extra.fee_s ?? '३५००';
+    $('comp_fee_l').value = s.extra.fee_l ?? '१००';
+    $('comp_chk_late').checked = s.flags.late !== undefined ? !!s.flags.late : true;
+    $('comp_extra').value = s.extra.sanakhat_extra || '';
+    $('comp_moth_status').value = s.extra.moth_status || '';
+    $('comp_extra_decision').value = s.extra.extra_decision || '';
+
+    $('comp_chk_issue_suchana').checked = !!s.flags.issue_suchana;
+    $('comp_chk_issue_sarjamin').checked = !!s.flags.issue_sarjamin;
+    $('comp_chk_hissa').checked = !!s.flags.hissa;
+    $('comp_chk_guthi').checked = !!s.flags.guthi;
+    $('comp_chk_mohi').checked = !!s.flags.mohi;
+    $('comp_chk_varg').checked = !!s.flags.vargikaran;
+    $('comp_chk_filter_kitta').checked = !!s.flags.filter_kitta;
+
+    $('comp_fee_s').oninput = () => { s.extra.fee_s = $('comp_fee_s').value; s.extra.fee_s_manual = true; store.notifyChange(); };
+    $('comp_fee_l').oninput = () => { s.extra.fee_l = $('comp_fee_l').value; store.notifyChange(); };
+    $('comp_chk_late').onchange = () => { s.flags.late = $('comp_chk_late').checked; store.notifyChange(); };
+    $('comp_extra').oninput = () => { s.extra.sanakhat_extra = $('comp_extra').value; store.notifyChange(); };
+    $('comp_moth_status').oninput = () => { s.manualMoth = true; s.extra.moth_status = $('comp_moth_status').value; store.notifyChange(); };
+    $('comp_moth_reset').onclick = () => { s.manualMoth = false; store.notifyChange(); $('comp_moth_status').value = s.extra.moth_status || ''; };
+    $('comp_extra_decision').oninput = () => { s.extra.extra_decision = $('comp_extra_decision').value; store.notifyChange(); };
+    $('comp_varg_src').oninput = () => { s.extra.varg_source = $('comp_varg_src').value; store.notifyChange(); };
+
+    $('comp_chk_issue_suchana').onchange = () => { s.flags.issue_suchana = $('comp_chk_issue_suchana').checked; store.notifyChange(); };
+    $('comp_chk_issue_sarjamin').onchange = () => { s.flags.issue_sarjamin = $('comp_chk_issue_sarjamin').checked; store.notifyChange(); };
+    $('comp_chk_hissa').onchange = () => { s.flags.hissa = $('comp_chk_hissa').checked; store.notifyChange(); };
+    $('comp_chk_guthi').onchange = () => { s.flags.guthi = $('comp_chk_guthi').checked; store.notifyChange(); };
+    $('comp_chk_mohi').onchange = () => { s.flags.mohi = $('comp_chk_mohi').checked; renderMohi(); store.notifyChange(); };
+    $('comp_chk_varg').onchange = () => { s.flags.vargikaran = $('comp_chk_varg').checked; renderVarg(); store.notifyChange(); };
+    $('comp_chk_filter_kitta').onchange = () => { s.flags.filter_kitta = $('comp_chk_filter_kitta').checked; renderFilterKittas(); store.notifyChange(); };
+
+    $('comp_mohi_add').onclick = () => {
+      const ks = Array.from($('comp_mohi_kittas').querySelectorAll('.cm-k:checked')).map(c => c.value);
+      if (!ks.length) return alert('कित्ता छान्नुहोस् ।');
+      s.mohis = s.mohis || [];
+      s.mohis.push({ name: $('comp_mohi_name').value.trim(), kittas: ks });
+      $('comp_mohi_name').value = '';
+      renderMohi(); store.notifyChange();
+    };
+
+    renderMohi(); renderVarg(); renderFilterKittas();
+  }
+};
+</script>

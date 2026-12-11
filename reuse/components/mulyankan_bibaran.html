@@ -1,0 +1,214 @@
+<!-- File: reuse/components/mulyankan_bibaran.html -->
+<div class="comp-box">
+  <div class="comp-card" style="background:#f8fafc; border-color:#cbd5e1;">
+    <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center;">
+      <label style="font-weight:bold; color:#c2410c;"><input type="checkbox" id="comp_chk_rec_house"> घरबाटो विवरण आवश्यक छ</label>
+      <label><input type="checkbox" id="comp_chk_hissa_val"> हकहिस्सा %</label>
+      <div id="comp_global_hissa_wrap" style="display:none;">
+        <input type="text" id="comp_global_hissa_pc" class="input-box" placeholder="%" style="width:65px; margin:0; display:inline-block;"> %
+      </div>
+      <label><input type="checkbox" id="comp_chk_show_table"> टिप्पणीमा टेबल राख्ने</label>
+      <label><input type="checkbox" id="comp_chk_reg_fant"> रजिष्ट्रेशन फाँटबाट प्राप्त</label>
+      <label><input type="checkbox" id="comp_chk_no_total"> कुल मुल्य नराख्ने</label>
+    </div>
+  </div>
+
+  <div id="comp_val_main_body" style="display:none; margin-top:10px;">
+    <!-- घरबाटो सिफारिस पत्रहरू -->
+    <div class="comp-card" style="background:#f0f9ff; border-color:#bae6fd; margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <div class="comp-title" style="margin:0; color:#0369a1;">५.क. घरबाटो सिफारिस पत्र विवरण</div>
+        <button type="button" id="comp_add_hr_btn" class="btn btn-green" style="width:auto; margin:0; padding:3px 9px;">+ थप्नुहोस्</button>
+      </div>
+      <div id="comp_hr_list"></div>
+    </div>
+
+    <!-- कित्तागत मूल्याङ्कन र साविक खरिद मूल्य -->
+    <div style="overflow-x:auto;">
+      <table class="doc-table">
+        <thead>
+          <tr style="background:#f1f5f9;">
+            <th>गा.वि.स.-वडा:कि.नं.</th><th>क्षेत्रफल</th><th>बाटो</th><th>वर्गिकरण</th><th>दररेट</th><th class="hissa-col" style="display:none;">%</th><th>न्युनत्तम मुल्य</th><th>साविक खरिद मूल्य</th>
+          </tr>
+        </thead>
+        <tbody id="comp_val_tbody"></tbody>
+        <tfoot>
+          <tr style="background:#fefce8; font-weight:bold;">
+            <td colspan="6" style="text-align:right; padding-right:8px;">कुल न्युनत्तम मुल्याङ्कन:</td>
+            <td id="comp_total_min_val" colspan="2" style="text-align:right; padding-right:8px;">०</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <!-- कुल थैली / साविक जम्मा खरिद र घर मूल्य -->
+    <div class="row-2" style="margin-top:8px;">
+      <div class="comp-card" style="background:#f0f9ff; border-color:#7dd3fc;">
+        <label>साविक जम्मा खरिद मूल्य (सबैको एकमुष्ठ):</label>
+        <input type="text" id="comp_bulk_purchase" class="input-box" placeholder="कुल खरिद मूल्य" style="margin:0;">
+      </div>
+      <div class="comp-card" style="background:#fff7ed; border-color:#fed7aa;">
+        <label style="color:#c2410c;"><input type="checkbox" id="comp_chk_add_house"> 🏠 घरको मूल्य थप्ने?</label>
+        <div id="comp_house_box" style="display:none; margin-top:6px;">
+          <div id="comp_house_kittas" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px;"></div>
+          <div style="display:grid; grid-template-columns:1fr 2fr auto; gap:6px;">
+            <select id="comp_h_count" class="input-box" style="margin:0;"><option value="१">१ घर</option><option value="२">२ घर</option><option value="३">३ घर</option><option value="४">४ घर</option></select>
+            <input type="text" id="comp_h_price" class="input-box" placeholder="घरको मूल्य (रू.)" style="margin:0;">
+            <button type="button" id="comp_h_add_btn" class="btn btn-amber" style="width:auto; margin:0;">+</button>
+          </div>
+          <div id="comp_house_list" style="margin-top:6px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+window.ReuseComponents = window.ReuseComponents || {};
+window.ReuseComponents.mulyankan = {
+  mount(container, store) {
+    const $ = id => container.querySelector('#' + id);
+
+    const renderHR = () => {
+      const s = store.get();
+      s.hr_recs = s.hr_recs || [];
+      $('comp_hr_list').innerHTML = s.hr_recs.map((r, i) => `
+        <div style="display:grid; grid-template-columns:2fr 0.7fr 1.1fr 1.2fr auto; gap:6px; margin-bottom:6px;">
+          <input type="text" class="input-box hr-in" data-i="${i}" data-f="loc" value="${r.loc||''}" placeholder="स्थानीय तह" style="margin:0;">
+          <input type="text" class="input-box hr-in" data-i="${i}" data-f="ward" value="${r.ward||''}" placeholder="वडा" style="margin:0;">
+          <input type="text" class="input-box hr-in" data-i="${i}" data-f="sc" value="${r.sc||''}" placeholder="च.नं." style="margin:0;">
+          <input type="text" class="input-box hr-in bs-date-input" maxlength="10" data-i="${i}" data-f="sd" value="${r.sd||''}" placeholder="मिति" style="margin:0;">
+          <button type="button" class="btn btn-red hr-del" data-i="${i}" style="width:auto; margin:0; padding:4px 9px;">×</button>
+        </div>`).join('') || '<small style="color:#64748b;">घरबाटो सिफारिस छैन ।</small>';
+
+      $('comp_hr_list').querySelectorAll('.hr-in').forEach(inp => {
+        inp.oninput = () => { s.hr_recs[Number(inp.dataset.i)][inp.dataset.f] = inp.value; store.notifyChange(); };
+      });
+      $('comp_hr_list').querySelectorAll('.hr-del').forEach(btn => {
+        btn.onclick = () => { s.hr_recs.splice(Number(btn.dataset.i), 1); renderHR(); store.notifyChange(); };
+      });
+    };
+
+    const renderValTable = () => {
+      const s = store.get(), isH = !!s.flags?.modal_hissa;
+      container.querySelectorAll('.hissa-col').forEach(el => el.style.display = isH ? '' : 'none');
+      let html = '', totalMin = 0;
+
+      (s.lands || []).forEach(l => l.ks.forEach(k => {
+        const id = `${l.vdc}_${l.ward}_${k}`;
+        s.areas[id] = s.areas[id] || { r:'', a:'', p:'', d:'', sqm:'', rate:'', path:'', cat:'', percent:'१००' };
+        const a = s.areas[id];
+        const ad = a.sqm ? `${NepaliUtils.toNepNum(a.sqm)} व.मि.` : `${NepaliUtils.toNepNum(a.r||'०')}-${NepaliUtils.toNepNum(a.a||'०')}-${NepaliUtils.toNepNum(a.p||'०')}-${NepaliUtils.toNepNum(a.d||'०')}`;
+        const rowMin = store.calcRowMinVal ? store.calcRowMinVal(a) : 0;
+        totalMin += rowMin;
+        html += `<tr>
+          <td style="text-align:left;">${l.vdc} ${l.ward}-${k}</td>
+          <td>${ad}</td>
+          <td><input type="text" list="road_list" class="input-box vt-in" data-id="${id}" data-vdc="${l.vdc}" data-ward="${l.ward}" data-f="path" value="${a.path||''}" style="margin:0;"></td>
+          <td><input type="text" list="cat_list" class="input-box vt-in" data-id="${id}" data-vdc="${l.vdc}" data-ward="${l.ward}" data-f="cat" value="${a.cat||''}" style="margin:0;"></td>
+          <td><input type="text" class="input-box vt-in" data-id="${id}" data-f="rate" value="${a.rate||''}" style="margin:0; width:90px;"></td>
+          <td class="hissa-col" style="display:${isH?'':'none'};"><input type="text" class="input-box vt-in" data-id="${id}" data-f="percent" value="${a.percent||'१००'}" style="margin:0; width:55px;"></td>
+          <td id="comp_rmin_${id}" style="text-align:right; font-weight:bold;">${NepaliUtils.toNepNum(rowMin)}</td>
+          <td><input type="text" class="input-box vp-in" data-id="${id}" value="${(s.purchasePrices||{})[id]||''}" placeholder="खरिद मूल्य" style="margin:0; width:95px;"></td>
+        </tr>`;
+      }));
+
+      $('comp_val_tbody').innerHTML = html || '<tr><td colspan="8">पहिले जग्गा विवरण भर्नुहोस् ।</td></tr>';
+      $('comp_total_min_val').textContent = NepaliUtils.toNepNum(totalMin);
+
+      $('comp_val_tbody').querySelectorAll('.vt-in').forEach(inp => {
+        inp.onfocus = () => {
+          if (inp.dataset.f === 'path' && store.updateRoadDatalist) store.updateRoadDatalist(inp.dataset.vdc, inp.dataset.ward);
+        };
+        inp.oninput = () => {
+          const id = inp.dataset.id, f = inp.dataset.f;
+          s.areas[id][f] = inp.value;
+          if ((f === 'path' || f === 'cat') && store.lookupValuationRate) {
+            const r = store.lookupValuationRate(inp.dataset.vdc, inp.dataset.ward, s.areas[id].path, s.areas[id].cat);
+            if (r > 0) {
+              s.areas[id].rate = NepaliUtils.toNepNum(r);
+              const rateInp = inp.closest('tr').querySelector('[data-f="rate"]');
+              if (rateInp) rateInp.value = s.areas[id].rate;
+            }
+          }
+          const cell = $('comp_rmin_' + id);
+          if (cell && store.calcRowMinVal) cell.textContent = NepaliUtils.toNepNum(store.calcRowMinVal(s.areas[id]));
+          let sum = 0; (s.lands || []).forEach(l => l.ks.forEach(k => { sum += store.calcRowMinVal ? store.calcRowMinVal(s.areas[`${l.vdc}_${l.ward}_${k}`]) : 0; }));
+          $('comp_total_min_val').textContent = NepaliUtils.toNepNum(sum);
+          store.notifyChange();
+        };
+      });
+
+      $('comp_val_tbody').querySelectorAll('.vp-in').forEach(inp => {
+        inp.oninput = () => { s.purchasePrices = s.purchasePrices || {}; s.purchasePrices[inp.dataset.id] = inp.value; store.notifyChange(); };
+      });
+    };
+
+    const renderHouseBox = () => {
+      const s = store.get(), chk = $('comp_chk_add_house');
+      chk.checked = !!s.flags?.add_house;
+      $('comp_house_box').style.display = chk.checked ? 'block' : 'none';
+      if (!chk.checked) return;
+
+      let kHtml = '';
+      (s.lands || []).forEach(l => l.ks.forEach(k => {
+        kHtml += `<label style="font-size:12px; font-weight:normal;"><input type="checkbox" class="comp-hk" value="${k}"> ${k}</label>`;
+      }));
+      $('comp_house_kittas').innerHTML = kHtml;
+
+      $('comp_house_list').innerHTML = (s.houseEntries || []).map((h, i) => `
+        <div class="item-list" style="background:#ffedd5;">
+          <span>कि.नं. <b>${h.ks.join(', ')}</b>: ${h.count} घर — रू. <b>${h.price}</b></span>
+          <span class="del-btn" data-hdel="${i}">×</span>
+        </div>`).join('');
+
+      $('comp_house_list').querySelectorAll('[data-hdel]').forEach(el => {
+        el.onclick = () => { s.houseEntries.splice(Number(el.dataset.hdel), 1); renderHouseBox(); store.notifyChange(); };
+      });
+    };
+
+    const syncFlagsUI = () => {
+      const s = store.get(); s.flags = s.flags || {};
+      $('comp_chk_rec_house').checked = !!s.flags.rec_house;
+      $('comp_val_main_body').style.display = s.flags.rec_house ? 'block' : 'none';
+      $('comp_chk_hissa_val').checked = !!s.flags.modal_hissa;
+      $('comp_global_hissa_wrap').style.display = s.flags.modal_hissa ? 'block' : 'none';
+      $('comp_chk_show_table').checked = !!s.flags.show_table;
+      $('comp_chk_reg_fant').checked = !!s.flags.reg_fant;
+      $('comp_chk_no_total').checked = !!s.flags.no_total;
+      $('comp_bulk_purchase').value = s.bulkPurchase || '';
+    };
+
+    $('comp_chk_rec_house').onchange = () => {
+      const s = store.get(); s.flags.rec_house = $('comp_chk_rec_house').checked;
+      if (s.flags.rec_house && typeof store.syncRecsFromLands === 'function') store.syncRecsFromLands();
+      syncFlagsUI(); renderHR(); renderValTable(); store.notifyChange();
+    };
+    $('comp_chk_hissa_val').onchange = () => {
+      const s = store.get(); s.flags.modal_hissa = $('comp_chk_hissa_val').checked; s.flags.hissa = s.flags.modal_hissa;
+      syncFlagsUI(); renderValTable(); store.notifyChange();
+    };
+    $('comp_global_hissa_pc').oninput = () => {
+      const s = store.get(), val = $('comp_global_hissa_pc').value;
+      for (const k in (s.areas || {})) s.areas[k].percent = val;
+      renderValTable(); store.notifyChange();
+    };
+    ['show_table', 'reg_fant', 'no_total'].forEach(k => {
+      $('comp_chk_' + k).onchange = () => { store.get().flags[k] = $('comp_chk_' + k).checked; store.notifyChange(); };
+    });
+    $('comp_add_hr_btn').onclick = () => { store.get().hr_recs.push({ loc:'', ward:'', sc:'', sd:'' }); renderHR(); store.notifyChange(); };
+    $('comp_bulk_purchase').oninput = () => { store.get().bulkPurchase = $('comp_bulk_purchase').value; store.notifyChange(); };
+    $('comp_chk_add_house').onchange = () => { store.get().flags.add_house = $('comp_chk_add_house').checked; renderHouseBox(); store.notifyChange(); };
+    $('comp_h_add_btn').onclick = () => {
+      const ks = Array.from(container.querySelectorAll('.comp-hk:checked')).map(c => c.value);
+      const price = $('comp_h_price').value.trim(), count = $('comp_h_count').value;
+      if (!ks.length || !price) return alert('कित्ता र मूल्य भर्नुहोस् ।');
+      store.get().houseEntries.push({ ks, price, count });
+      $('comp_h_price').value = '';
+      renderHouseBox(); store.notifyChange();
+    };
+
+    syncFlagsUI(); renderHR(); renderValTable(); renderHouseBox();
+  }
+};
+</script>

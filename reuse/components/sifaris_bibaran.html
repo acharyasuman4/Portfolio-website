@@ -1,0 +1,151 @@
+<!-- File: reuse/components/sifaris_bibaran.html -->
+<div class="comp-box">
+  <!-- १. नामसारी सिफारिस (Multiple) -->
+  <div class="comp-card" style="background:#eff6ff; border-color:#bfdbfe;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <label style="font-size:13px; color:#1e40af; font-weight:bold; margin:0;">
+        <input type="checkbox" id="comp_chk_rec_namsari"> ४.क. नामसारी सिफारिस (एकभन्दा बढी थप्न मिल्ने)
+      </label>
+      <button type="button" id="comp_add_nam_rec" class="btn btn-blue" style="width:auto; padding:3px 9px; margin:0;">+ थप्नुहोस्</button>
+    </div>
+    <div id="comp_nam_rec_list"></div>
+  </div>
+
+  <!-- २. नाम फरक परेकोमा सिफारिस (Multiple) -->
+  <div class="comp-card" style="background:#faf5ff; border-color:#d8b4fe; margin-top:10px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <label style="font-size:13px; color:#6b21a8; font-weight:bold; margin:0;">
+        <input type="checkbox" id="comp_chk_rec_namediff"> ४.ख. नाम फरक परेकोमा सिफारिस (एकभन्दा बढी थप्न मिल्ने)
+      </label>
+      <button type="button" id="comp_add_diff_rec" class="btn btn-dark" style="width:auto; padding:3px 9px; margin:0; background:#7c3aed;">+ थप्नुहोस्</button>
+    </div>
+    <div id="comp_diff_rec_list"></div>
+  </div>
+</div>
+
+<script>
+window.ReuseComponents = window.ReuseComponents || {};
+window.ReuseComponents.sifaris = {
+  mount(container, store) {
+    const $ = id => container.querySelector('#' + id);
+
+    const getDefaultOfficeFromNamsari = (s) => {
+      const first = (s.namsari_recs || []).find(r => (r.loc || '').trim() || (r.ward || '').trim());
+      return first ? { loc: first.loc || '', ward: first.ward || '' } : { loc: '', ward: '' };
+    };
+
+    const syncEmptyDiffOffices = () => {
+      const s = store.get(), def = getDefaultOfficeFromNamsari(s);
+      if (!def.loc && !def.ward) return;
+      (s.name_diff_recs || []).forEach(r => {
+        if (!r.locManuallyEdited && !r.loc) r.loc = def.loc;
+        if (!r.wardManuallyEdited && !r.ward) r.ward = def.ward;
+      });
+    };
+
+    const renderNamsariRecs = () => {
+      const s = store.get();
+      s.flags = s.flags || {};
+      if (s.flags.rec_namsari === undefined) s.flags.rec_namsari = true;
+      $('comp_chk_rec_namsari').checked = !!s.flags.rec_namsari;
+
+      s.namsari_recs = s.namsari_recs && s.namsari_recs.length ? s.namsari_recs : [{ loc: '', ward: '', sc: '', sd: '' }];
+
+      $('comp_nam_rec_list').innerHTML = s.namsari_recs.map((r, i) => `
+        <div class="sub-row-card" style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:8px; margin-bottom:6px;">
+          <div style="display:grid; grid-template-columns:2fr 0.7fr 1.1fr 1.2fr auto; gap:6px; align-items:center;">
+            <input type="text" class="input-box nr-in" data-i="${i}" data-f="loc" value="${r.loc||''}" placeholder="स्थानीय तहको नाम" style="margin:0;">
+            <input type="text" class="input-box nr-in" data-i="${i}" data-f="ward" value="${r.ward||''}" placeholder="वडा नं." style="margin:0;">
+            <input type="text" class="input-box nr-in" data-i="${i}" data-f="sc" value="${r.sc||''}" placeholder="सि.च.नं." style="margin:0;">
+            <input type="text" class="input-box nr-in bs-date-input" maxlength="10" data-i="${i}" data-f="sd" value="${r.sd||''}" placeholder="सि.मिति" style="margin:0;">
+            <button type="button" class="btn btn-red nr-del" data-i="${i}" style="width:auto; margin:0; padding:5px 9px;">×</button>
+          </div>
+        </div>
+      `).join('');
+
+      $('comp_nam_rec_list').querySelectorAll('.nr-in').forEach(inp => {
+        inp.oninput = () => {
+          s.namsari_recs[Number(inp.dataset.i)][inp.dataset.f] = inp.value;
+          if (inp.dataset.f === 'loc' || inp.dataset.f === 'ward') {
+            syncEmptyDiffOffices();
+            renderDiffRecs();
+          }
+          store.notifyChange();
+        };
+      });
+
+      $('comp_nam_rec_list').querySelectorAll('.nr-del').forEach(btn => {
+        btn.onclick = () => {
+          s.namsari_recs.splice(Number(btn.dataset.i), 1);
+          renderNamsariRecs(); store.notifyChange();
+        };
+      });
+    };
+
+    const renderDiffRecs = () => {
+      const s = store.get();
+      s.flags = s.flags || {};
+      $('comp_chk_rec_namediff').checked = !!s.flags.rec_name_diff;
+      s.name_diff_recs = s.name_diff_recs || [];
+
+      if (!s.flags.rec_name_diff) { $('comp_diff_rec_list').innerHTML = ''; return; }
+      if (!s.name_diff_recs.length) {
+        const def = getDefaultOfficeFromNamsari(s);
+        s.name_diff_recs.push({ loc: def.loc, ward: def.ward, sc: '', sd: '', diff_text: '' });
+      }
+
+      $('comp_diff_rec_list').innerHTML = s.name_diff_recs.map((r, i) => `
+        <div class="sub-row-card" style="background:#fff; border:1px solid #d8b4fe; border-radius:6px; padding:8px; margin-bottom:8px;">
+          <div style="display:grid; grid-template-columns:2fr 0.7fr 1.1fr 1.2fr auto; gap:6px; align-items:center; margin-bottom:6px;">
+            <input type="text" class="input-box dr-in" data-i="${i}" data-f="loc" value="${r.loc||''}" placeholder="स्थानीय तहको नाम" style="margin:0;">
+            <input type="text" class="input-box dr-in" data-i="${i}" data-f="ward" value="${r.ward||''}" placeholder="वडा नं." style="margin:0;">
+            <input type="text" class="input-box dr-in" data-i="${i}" data-f="sc" value="${r.sc||''}" placeholder="च.नं." style="margin:0;">
+            <input type="text" class="input-box dr-in bs-date-input" maxlength="10" data-i="${i}" data-f="sd" value="${r.sd||''}" placeholder="मिति" style="margin:0;">
+            <button type="button" class="btn btn-red dr-del" data-i="${i}" style="width:auto; margin:0; padding:5px 9px;">×</button>
+          </div>
+          <input type="text" class="input-box dr-in" data-i="${i}" data-f="diff_text" value="${r.diff_text||''}" placeholder="फरक परेको व्यहोरा (उदा: जग्गाधनी स्रेस्तामा राम बहादुर र नागरिकतामा रामबहादुर खड्का लेखिएको एकै व्यक्ति भएको)" style="margin:0;">
+        </div>
+      `).join('');
+
+      $('comp_diff_rec_list').querySelectorAll('.dr-in').forEach(inp => {
+        inp.oninput = () => {
+          const item = s.name_diff_recs[Number(inp.dataset.i)];
+          item[inp.dataset.f] = inp.value;
+          if (inp.dataset.f === 'loc') item.locManuallyEdited = true;
+          if (inp.dataset.f === 'ward') item.wardManuallyEdited = true;
+          store.notifyChange();
+        };
+      });
+
+      $('comp_diff_rec_list').querySelectorAll('.dr-del').forEach(btn => {
+        btn.onclick = () => {
+          s.name_diff_recs.splice(Number(btn.dataset.i), 1);
+          renderDiffRecs(); store.notifyChange();
+        };
+      });
+    };
+
+    $('comp_chk_rec_namsari').onchange = () => {
+      store.get().flags.rec_namsari = $('comp_chk_rec_namsari').checked;
+      store.notifyChange();
+    };
+    $('comp_add_nam_rec').onclick = () => {
+      store.get().namsari_recs.push({ loc: '', ward: '', sc: '', sd: '' });
+      renderNamsariRecs(); store.notifyChange();
+    };
+
+    $('comp_chk_rec_namediff').onchange = () => {
+      store.get().flags.rec_name_diff = $('comp_chk_rec_namediff').checked;
+      renderDiffRecs(); store.notifyChange();
+    };
+    $('comp_add_diff_rec').onclick = () => {
+      const s = store.get(), def = getDefaultOfficeFromNamsari(s);
+      s.flags.rec_name_diff = true;
+      s.name_diff_recs.push({ loc: def.loc, ward: def.ward, sc: '', sd: '', diff_text: '' });
+      renderDiffRecs(); store.notifyChange();
+    };
+
+    renderNamsariRecs(); renderDiffRecs();
+  }
+};
+</script>
