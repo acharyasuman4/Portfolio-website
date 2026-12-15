@@ -1,0 +1,244 @@
+// File: reuse/dual_cloud_sync.js
+(function (global) {
+  const OWNER_EMAIL = "acharyasuman874@gmail.com";
+
+  const TIPPANI_CONFIG = {
+    apiKey: "AIzaSyC-z6bwrO1WBc5Hw_hp2oft0t61Ad1lhAA",
+    authDomain: "tippani-1ce85.firebaseapp.com",
+    projectId: "tippani-1ce85",
+    storageBucket: "tippani-1ce85.firebasestorage.app",
+    messagingSenderId: "726601718679",
+    appId: "1:726601718679:web:d547963860b89922c282d2"
+  };
+
+  const JAGGA_CONFIG = {
+    apiKey: "AIzaSyB9IMZWznFBaZBdxcJoRFe4_62roaNYa-A",
+    authDomain: "jaggadarta.firebaseapp.com",
+    projectId: "jaggadarta",
+    storageBucket: "jaggadarta.firebasestorage.app",
+    messagingSenderId: "701456180925",
+    appId: "1:701456180925:web:7d7335af812a64be55f9d4"
+  };
+
+  let tApp = null, tAuth = null, tDb = null;
+  let jApp = null, jAuth = null, jDb = null;
+  let currentUser = null, currentProfile = null;
+  let unsubRecords = null, unsubCounters = null;
+  let _onAuthReady = null, _onDataSync = null;
+
+  function ensureApps() {
+    if (typeof firebase === "undefined") return false;
+    tApp = firebase.apps.find(a => a.name === "[DEFAULT]") || firebase.initializeApp(TIPPANI_CONFIG);
+    tAuth = tApp.auth();
+    tDb = tApp.firestore();
+
+    jApp = firebase.apps.find(a => a.name === "JaggaDartaBridge") || firebase.initializeApp(JAGGA_CONFIG, "JaggaDartaBridge");
+    jAuth = jApp.auth();
+    jDb = jApp.firestore();
+    return true;
+  }
+
+  async function loadProfile(user) {
+    if (!user) { currentProfile = null; return null; }
+    const email = (user.email || "").trim().toLowerCase();
+    let docData = null;
+
+    try {
+      const snap = await tDb.collection("app_users").doc(email).get();
+      if (snap.exists) docData = snap.data();
+    } catch {}
+
+    // यदि tippani मा प्रोफाइल छैन भने jaggadarta बाट तान्ने
+    if (!docData && jAuth?.currentUser) {
+      try {
+        const jSnap = await jDb.collection("app_users").doc(email).get();
+        if (jSnap.exists) {
+          docData = jSnap.data();
+          await tDb.collection("app_users").doc(email).set(docData, { merge: true });
+        }
+      } catch {}
+    }
+
+    if (docData && docData.disabled === true && email !== OWNER_EMAIL) {
+      alert("तपाईंको आईडी Owner/Admin द्वारा हटाइएको छ।");
+      await logout();
+      return null;
+    }
+
+    currentProfile = {
+      email,
+      name: docData?.name || email.split("@")[0],
+      pad: docData?.pad || "",
+      role: (email === OWNER_EMAIL) ? "owner" : (docData?.role || "staff"),
+      officeCode: docData?.officeCode || ""
+    };
+
+    if (email === OWNER_EMAIL && (!docData || docData.role !== "owner")) {
+      try {
+        await tDb.collection("app_users").doc(email).set({ email, name: currentProfile.name, role: "owner", disabled: false }, { merge: true });
+      } catch {}
+    }
+    return currentProfile;
+  }
+
+  function stopListeners() {
+    if (unsubRecords) { unsubRecords(); unsubRecords = null; }
+    if (unsubCounters) { unsubCounters(); unsubCounters = null; }
+  }
+
+  function startListeners() {
+    stopListeners();
+    if (!tDb || !currentUser || !currentProfile) return;
+    const isOwner = currentProfile.role === "owner";
+    const offCode = currentProfile.officeCode;
+    if (!isOwner && !offCode) return;
+
+    const qRec = isOwner
+      ? tDb.collection("namsari_records")
+      : tDb.collection("namsari_records").where("officeCode", "==", offCode);
+
+    unsubRecords = qRec.onSnapshot(snap => {
+      const list = [];
+      snap.forEach(doc => {
+        const d = doc.data();
+        if (d && !d._deleted && d.unique_id) list.push(d);
+      });
+      list.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+      localStorage.setItem("namsari_saved_cases_v1", JSON.stringify(list));
+      if (_onDataSync) _onDataSync("records", list);
+    }, err => console.warn("Records sync:", err));
+
+    const qCnt = isOwner
+      ? tDb.collection("misil_counters")
+      : tDb.collection("misil_counters").where("officeCode", "==", offCode);
+
+    unsubCounters = qCnt.onSnapshot(snap => {
+      const map = JSON.parse(localStorage.getItem("namsari_misil_counters_v2") || "{}");
+      snap.forEach(doc => {
+        const c = doc.data();
+        if (c && c.officeCode && c.aaba) {
+          map[c.officeCode] = map[c.officeCode] || {};
+          map[c.officeCode][c.aaba] = { nextNo: Number(c.nextNo || 1), initialized: !!c.initialized, updatedAt: c.updatedAt || "" };
+        }
+      });
+      localStorage.setItem("namsari_misil_counters_v2", JSON.stringify(map));
+      if (_onDataSync) _onDataSync("counters", map);
+    }, err => console.warn("Counters sync:", err));
+  }
+
+  async function init(onAuthReady, onDataSync) {
+    _onAuthReady = onAuthReady;
+    _onDataSync = onDataSync;
+    if (!ensureApps()) {
+      if (_onAuthReady) _onAuthReady({ mode: "offline", user: null, profile: null });
+      return;
+    }
+
+    tAuth.onAuthStateChanged(async (user) => {
+      currentUser = user;
+      stopListeners();
+      if (user) {
+        await loadProfile(user);
+        if (typeof DualOfficeAdmin !== "undefined") {
+          await DualOfficeAdmin.syncOfficeLetterheadOnLogin();
+        }
+        startListeners();
+      } else {
+        currentProfile = null;
+      }
+      if (_onAuthReady) {
+        _onAuthReady({ mode: currentUser ? "online" : "needs_login", user: currentUser, profile: currentProfile });
+      }
+    });
+  }
+
+  // लगइन: पहिले tippani-1ce85 मा, यदि त्यहाँ नभए jaggadarta बाट अटो-माइग्रेट गरी लगइन
+  async function login(email, password) {
+    if (!ensureApps()) throw new Error("Firebase लोड भएको छैन।");
+    const cleanEmail = email.trim().toLowerCase();
+
+    try {
+      await tAuth.signInWithEmailAndPassword(cleanEmail, password);
+      try { await jAuth.signInWithEmailAndPassword(cleanEmail, password); } catch {}
+    } catch (err) {
+      if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential") {
+        // jaggadarta मा चेक गर्ने
+        const jCred = await jAuth.signInWithEmailAndPassword(cleanEmail, password);
+        const jSnap = await jDb.collection("app_users").doc(cleanEmail).get();
+        if (jSnap.exists && jSnap.data()?.disabled === true && cleanEmail !== OWNER_EMAIL) {
+          await jAuth.signOut();
+          throw new Error("तपाईंको आईडी निष्क्रिय गरिएको छ।");
+        }
+        try {
+          await tAuth.createUserWithEmailAndPassword(cleanEmail, password);
+        } catch (ce) {
+          if (ce.code !== "auth/email-already-in-use") throw ce;
+          await tAuth.signInWithEmailAndPassword(cleanEmail, password);
+        }
+        if (jSnap.exists) {
+          await tDb.collection("app_users").doc(cleanEmail).set(jSnap.data(), { merge: true });
+          const offCode = jSnap.data()?.officeCode;
+          if (offCode) {
+            const oSnap = await jDb.collection("offices").doc(offCode).get();
+            if (oSnap.exists) await tDb.collection("offices").doc(offCode).set(oSnap.data(), { merge: true });
+          }
+        }
+        return jCred;
+      }
+      throw err;
+    }
+  }
+
+  async function logout() {
+    stopListeners();
+    currentUser = null;
+    currentProfile = null;
+    if (tAuth) await tAuth.signOut();
+    if (jAuth) try { await jAuth.signOut(); } catch {}
+  }
+
+  async function saveNamsariRecord(record) {
+    if (!tDb || !currentUser || !currentProfile) return;
+    const officeCode = currentProfile.officeCode || (typeof DualOfficeAdmin !== "undefined" ? DualOfficeAdmin.getCurrentOfficeCode() : "DEFAULT");
+    const docId = `${officeCode}__${record.unique_id}`;
+    const payload = {
+      ...JSON.parse(JSON.stringify(record)),
+      recordId: docId,
+      officeCode,
+      updatedAtMs: Date.now(),
+      updatedBy: currentUser.email,
+      _deleted: false
+    };
+    await tDb.collection("namsari_records").doc(docId).set(payload, { merge: true });
+  }
+
+  async function saveMisilCounter(officeCode, aaba, nextNo, initialized = true) {
+    if (!tDb || !currentUser) return;
+    const docId = `${officeCode}__${aaba}`;
+    await tDb.collection("misil_counters").doc(docId).set({
+      officeCode,
+      aaba,
+      nextNo: Number(nextNo),
+      initialized: !!initialized,
+      updatedAt: new Date().toISOString(),
+      updatedBy: currentUser.email
+    }, { merge: true });
+  }
+
+  global.DualCloudSync = {
+    OWNER_EMAIL,
+    TIPPANI_CONFIG,
+    JAGGA_CONFIG,
+    init,
+    login,
+    logout,
+    saveNamsariRecord,
+    saveMisilCounter,
+    getCurrentUser: () => currentUser,
+    getUserProfile: () => currentProfile,
+    getTippaniDb: () => tDb,
+    getTippaniAuth: () => tAuth,
+    getJaggaDb: () => jDb,
+    getJaggaAuth: () => jAuth
+  };
+})(window);

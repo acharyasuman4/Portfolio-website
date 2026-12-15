@@ -1,25 +1,43 @@
 <!-- File: reuse/components/sifaris_bibaran.html -->
 <div class="comp-box">
-  <!-- १. नामसारी सिफारिस (Multiple) -->
   <div class="comp-card" style="background:#eff6ff; border-color:#bfdbfe;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-      <label style="font-size:13px; color:#1e40af; font-weight:bold; margin:0;">
+      <label style="font-size:14px; color:#1e40af; font-weight:bold; margin:0;">
         <input type="checkbox" id="comp_chk_rec_namsari"> ४.क. नामसारी सिफारिस (एकभन्दा बढी थप्न मिल्ने)
       </label>
-      <button type="button" id="comp_add_nam_rec" class="btn btn-blue" style="width:auto; padding:3px 9px; margin:0;">+ थप्नुहोस्</button>
+      <button type="button" id="comp_add_nam_rec" class="btn btn-blue" style="width:auto; padding:4px 10px; margin:0;">+ थप्नुहोस्</button>
     </div>
     <div id="comp_nam_rec_list"></div>
   </div>
 
-  <!-- २. नाम फरक परेकोमा सिफारिस (Multiple) -->
   <div class="comp-card" style="background:#faf5ff; border-color:#d8b4fe; margin-top:10px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-      <label style="font-size:13px; color:#6b21a8; font-weight:bold; margin:0;">
+      <label style="font-size:14px; color:#6b21a8; font-weight:bold; margin:0;">
         <input type="checkbox" id="comp_chk_rec_namediff"> ४.ख. नाम फरक परेकोमा सिफारिस (एकभन्दा बढी थप्न मिल्ने)
       </label>
-      <button type="button" id="comp_add_diff_rec" class="btn btn-dark" style="width:auto; padding:3px 9px; margin:0; background:#7c3aed;">+ थप्नुहोस्</button>
+      <button type="button" id="comp_add_diff_rec" class="btn btn-dark" style="width:auto; padding:4px 10px; margin:0; background:#7c3aed;">+ थप्नुहोस्</button>
     </div>
     <div id="comp_diff_rec_list"></div>
+  </div>
+
+  <!-- ४.ग. बहु-जग्गाधनी र कित्ता लिङ्क (१ भन्दा बढी जग्गाधनी भए मात्र देखिने) -->
+  <div class="comp-card" id="comp_owner_kitta_card" style="display:none; background:#fffbeb; border-color:#f59e0b; margin-top:10px;">
+    <div class="comp-title" style="color:#92400e;">४.ग. जग्गाधनी र कित्ता मिलाउने (स्वचालित हकहिस्सा % सहित)</div>
+    <div style="font-size:12.5px; color:#78350f; margin-bottom:6px;">
+      कुन कित्ता कुन जग्गाधनी(हरू) को नाममा छ टिक लगाएर थप्नुहोस् — नामसारी हुने मृतकको अनुपात अनुसार हकहिस्सा % आफैँ गणना हुनेछ।
+    </div>
+    <div class="row-2">
+      <div style="background:#fff; padding:8px; border:1px solid #fcd34d; border-radius:6px;">
+        <label>जग्गाधनी(हरू) छान्नुहोस्:</label>
+        <div id="comp_ok_owners" style="display:flex; flex-direction:column; gap:4px;"></div>
+      </div>
+      <div style="background:#fff; padding:8px; border:1px solid #fcd34d; border-radius:6px;">
+        <label>कित्ता(हरू) छान्नुहोस्:</label>
+        <div id="comp_ok_kittas" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+      </div>
+    </div>
+    <button type="button" id="comp_ok_add_btn" class="btn btn-amber" style="width:auto; margin-top:8px; padding:7px 14px;">+ जग्गाधनी-कित्ता जोडा थप्नुहोस्</button>
+    <div id="comp_ok_list" style="margin-top:8px;"></div>
   </div>
 </div>
 
@@ -44,12 +62,10 @@ window.ReuseComponents.sifaris = {
     };
 
     const renderNamsariRecs = () => {
-      const s = store.get();
-      s.flags = s.flags || {};
+      const s = store.get(); s.flags = s.flags || {};
       if (s.flags.rec_namsari === undefined) s.flags.rec_namsari = true;
       $('comp_chk_rec_namsari').checked = !!s.flags.rec_namsari;
-
-      s.namsari_recs = s.namsari_recs && s.namsari_recs.length ? s.namsari_recs : [{ loc: '', ward: '', sc: '', sd: '' }];
+      s.namsari_recs = s.namsari_recs?.length ? s.namsari_recs : [{ loc: '', ward: '', sc: '', sd: '' }];
 
       $('comp_nam_rec_list').innerHTML = s.namsari_recs.map((r, i) => `
         <div class="sub-row-card" style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:8px; margin-bottom:6px;">
@@ -60,34 +76,28 @@ window.ReuseComponents.sifaris = {
             <input type="text" class="input-box nr-in bs-date-input" maxlength="10" data-i="${i}" data-f="sd" value="${r.sd||''}" placeholder="सि.मिति" style="margin:0;">
             <button type="button" class="btn btn-red nr-del" data-i="${i}" style="width:auto; margin:0; padding:5px 9px;">×</button>
           </div>
-        </div>
-      `).join('');
+        </div>`).join('');
 
       $('comp_nam_rec_list').querySelectorAll('.nr-in').forEach(inp => {
         inp.oninput = () => {
           s.namsari_recs[Number(inp.dataset.i)][inp.dataset.f] = inp.value;
           if (inp.dataset.f === 'loc' || inp.dataset.f === 'ward') {
+            s.namsari_recs_manual = true;
             syncEmptyDiffOffices();
             renderDiffRecs();
           }
           store.notifyChange();
         };
       });
-
       $('comp_nam_rec_list').querySelectorAll('.nr-del').forEach(btn => {
-        btn.onclick = () => {
-          s.namsari_recs.splice(Number(btn.dataset.i), 1);
-          renderNamsariRecs(); store.notifyChange();
-        };
+        btn.onclick = () => { s.namsari_recs.splice(Number(btn.dataset.i), 1); renderNamsariRecs(); store.notifyChange(); };
       });
     };
 
     const renderDiffRecs = () => {
-      const s = store.get();
-      s.flags = s.flags || {};
+      const s = store.get(); s.flags = s.flags || {};
       $('comp_chk_rec_namediff').checked = !!s.flags.rec_name_diff;
       s.name_diff_recs = s.name_diff_recs || [];
-
       if (!s.flags.rec_name_diff) { $('comp_diff_rec_list').innerHTML = ''; return; }
       if (!s.name_diff_recs.length) {
         const def = getDefaultOfficeFromNamsari(s);
@@ -103,9 +113,8 @@ window.ReuseComponents.sifaris = {
             <input type="text" class="input-box dr-in bs-date-input" maxlength="10" data-i="${i}" data-f="sd" value="${r.sd||''}" placeholder="मिति" style="margin:0;">
             <button type="button" class="btn btn-red dr-del" data-i="${i}" style="width:auto; margin:0; padding:5px 9px;">×</button>
           </div>
-          <input type="text" class="input-box dr-in" data-i="${i}" data-f="diff_text" value="${r.diff_text||''}" placeholder="फरक परेको व्यहोरा (उदा: जग्गाधनी स्रेस्तामा राम बहादुर र नागरिकतामा रामबहादुर खड्का लेखिएको एकै व्यक्ति भएको)" style="margin:0;">
-        </div>
-      `).join('');
+          <input type="text" class="input-box dr-in" data-i="${i}" data-f="diff_text" value="${r.diff_text||''}" placeholder="फरक परेको व्यहोरा" style="margin:0;">
+        </div>`).join('');
 
       $('comp_diff_rec_list').querySelectorAll('.dr-in').forEach(inp => {
         inp.oninput = () => {
@@ -116,28 +125,93 @@ window.ReuseComponents.sifaris = {
           store.notifyChange();
         };
       });
-
       $('comp_diff_rec_list').querySelectorAll('.dr-del').forEach(btn => {
-        btn.onclick = () => {
-          s.name_diff_recs.splice(Number(btn.dataset.i), 1);
-          renderDiffRecs(); store.notifyChange();
+        btn.onclick = () => { s.name_diff_recs.splice(Number(btn.dataset.i), 1); renderDiffRecs(); store.notifyChange(); };
+      });
+    };
+
+    const isOwnerDeceased = (lo, s) => {
+      if (!lo) return false;
+      if (typeof lo.fromMrtkIndex === 'number' && s.mrtks[lo.fromMrtkIndex]) return true;
+      if (typeof lo.linkedMrtkIndex === 'number' && s.mrtks[lo.linkedMrtkIndex]) return true;
+      return (s.mrtks || []).some(m => m.name.trim() === (lo.name || '').trim());
+    };
+
+    const renderOwnerKittaSection = () => {
+      const s = store.get();
+      const card = $('comp_owner_kitta_card');
+      if ((s.landowners || []).length <= 1) { card.style.display = 'none'; return; }
+      card.style.display = 'block';
+      s.ownerKittaLinks = s.ownerKittaLinks || [];
+
+      const assignedSet = new Set(s.ownerKittaLinks.flatMap(g => g.kittaKeys || []));
+
+      $('comp_ok_owners').innerHTML = s.landowners.map((lo, idx) => {
+        const isD = isOwnerDeceased(lo, s);
+        return `<label style="font-weight:normal; font-size:13px; cursor:pointer;">
+          <input type="checkbox" class="ok-own-chk" value="${idx}"> ${lo.name}
+          <small style="color:${isD ? '#be123c' : '#15803d'};">(${isD ? 'मृतक' : 'जीवित/अन्य'})</small>
+        </label>`;
+      }).join('');
+
+      let kHtml = '';
+      (s.lands || []).forEach(l => l.ks.forEach(k => {
+        const key = `${l.vdc}_${l.ward}_${k}`;
+        const used = assignedSet.has(key);
+        kHtml += `<label style="font-weight:normal; font-size:13px; padding:2px 6px; border-radius:4px; border:1px solid #ddd; background:${used ? '#e2e8f0' : '#fff'}; color:${used ? '#64748b' : '#000'};">
+          <input type="checkbox" class="ok-kit-chk" value="${key}" ${used ? 'disabled' : ''}> ${l.vdc}-${l.ward}: <b>${k}</b> ${used ? '(तोकिसकेको)' : ''}
+        </label>`;
+      }));
+      $('comp_ok_kittas').innerHTML = kHtml || '<small>जग्गा थपिएको छैन</small>';
+
+      $('comp_ok_list').innerHTML = s.ownerKittaLinks.map((g, gi) => {
+        const oNames = g.ownerIndices.map(oi => s.landowners[oi]?.name || '-').join(', ');
+        const kLabels = g.kittaKeys.map(kk => kk.split('_')[2]).join(', ');
+        return `<div class="item-list" style="background:#fef3c7; border-color:#f59e0b; font-size:13px;">
+          <span><b>जग्गाधनी:</b> ${oNames} → <b>कि.नं.:</b> ${kLabels} (हकहिस्सा: <b>${g.percentNep}%</b>)</span>
+          <span class="del-btn" data-okdel="${gi}">×</span>
+        </div>`;
+      }).join('');
+
+      $('comp_ok_list').querySelectorAll('[data-okdel]').forEach(el => {
+        el.onclick = () => {
+          const gi = Number(el.dataset.okdel);
+          const removed = s.ownerKittaLinks.splice(gi, 1)[0];
+          (removed.kittaKeys || []).forEach(kk => { if (s.areas[kk]) s.areas[kk].percent = '१००'; });
+          renderOwnerKittaSection(); store.notifyChange();
         };
       });
     };
 
-    $('comp_chk_rec_namsari').onchange = () => {
-      store.get().flags.rec_namsari = $('comp_chk_rec_namsari').checked;
-      store.notifyChange();
-    };
-    $('comp_add_nam_rec').onclick = () => {
-      store.get().namsari_recs.push({ loc: '', ward: '', sc: '', sd: '' });
-      renderNamsariRecs(); store.notifyChange();
+    $('comp_ok_add_btn').onclick = () => {
+      const s = store.get();
+      const ownerIndices = Array.from(container.querySelectorAll('.ok-own-chk:checked')).map(c => Number(c.value));
+      const kittaKeys = Array.from(container.querySelectorAll('.ok-kit-chk:checked')).map(c => c.value);
+      if (!ownerIndices.length || !kittaKeys.length) return alert('कम्तिमा एक जग्गाधनी र एक कित्ता छान्नुहोस् ।');
+
+      const totalOwners = ownerIndices.length;
+      const deceasedCnt = ownerIndices.filter(oi => isOwnerDeceased(s.landowners[oi], s)).length;
+      const rawPc = (totalOwners > 0 && deceasedCnt > 0)
+        ? Math.ceil((100 * deceasedCnt / totalOwners) * 100) / 100
+        : 100;
+      const percentNep = NepaliUtils.toNepNum(rawPc);
+
+      kittaKeys.forEach(kk => {
+        s.areas[kk] = s.areas[kk] || { r:'', a:'', p:'', d:'', sqm:'', rate:'', path:'', cat:'', percent:'१००' };
+        s.areas[kk].percent = percentNep;
+      });
+      if (rawPc < 100) {
+        s.flags.modal_hissa = true;
+        s.flags.hissa = true;
+      }
+
+      s.ownerKittaLinks.push({ ownerIndices, kittaKeys, percent: rawPc, percentNep });
+      renderOwnerKittaSection(); store.notifyChange();
     };
 
-    $('comp_chk_rec_namediff').onchange = () => {
-      store.get().flags.rec_name_diff = $('comp_chk_rec_namediff').checked;
-      renderDiffRecs(); store.notifyChange();
-    };
+    $('comp_chk_rec_namsari').onchange = () => { s.flags.rec_namsari = $('comp_chk_rec_namsari').checked; store.notifyChange(); };
+    $('comp_add_nam_rec').onclick = () => { store.get().namsari_recs.push({ loc: '', ward: '', sc: '', sd: '' }); renderNamsariRecs(); store.notifyChange(); };
+    $('comp_chk_rec_namediff').onchange = () => { store.get().flags.rec_name_diff = $('comp_chk_rec_namediff').checked; renderDiffRecs(); store.notifyChange(); };
     $('comp_add_diff_rec').onclick = () => {
       const s = store.get(), def = getDefaultOfficeFromNamsari(s);
       s.flags.rec_name_diff = true;
@@ -145,7 +219,7 @@ window.ReuseComponents.sifaris = {
       renderDiffRecs(); store.notifyChange();
     };
 
-    renderNamsariRecs(); renderDiffRecs();
+    renderNamsariRecs(); renderDiffRecs(); renderOwnerKittaSection();
   }
 };
 </script>
