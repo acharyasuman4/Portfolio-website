@@ -565,6 +565,11 @@ const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getToda
       const appNames = joinWithRa((currentRecord?.applicants || []).map(a => a.name));
       return appNames || l.fbOwner || "-";
     }
+    function getNsLineForDate(dt) {
+      if (!dt || typeof NepaliDateTool === "undefined" || typeof NepaliDateTool.getNepalSambatFromBS !== "function") return "";
+      const ns = NepaliDateTool.getNepalSambatFromBS(dt);
+      return ns ? ns.formatted : "";
+    }
 
     function renderPreview() {
       ensureLetterhead();
@@ -577,6 +582,7 @@ const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getToda
       const oAddr = document.getElementById("officeAddrInput").value.trim() || "..............";
       const subject = document.getElementById("subjectInput").value.trim();
       const bodyText = document.getElementById("bodyInput").value.trim();
+      const nsText = getNsLineForDate(dt);
 
       const lands = currentRecord?.lands || [];
       const rowsHtml = lands.length
@@ -607,9 +613,12 @@ const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getToda
         .join("");
 
       document.getElementById("napi-content").innerHTML = `
-        <div class="ps-dt-row" style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:14pt;">
+<div class="ps-dt-row" style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:14pt;">
           <div>पत्र सङ्ख्याः ${escapeHtml(ps)}<br>चलानी नंः ${escapeHtml(cn)}</div>
-          <div style="padding-top:20px;">मितिः ${escapeHtml(dt)}</div>
+          <div style="text-align:right; padding-top:4px; line-height:1.4;">
+            <div>मितिः ${escapeHtml(dt)}</div>
+            ${nsText ? `<div>${escapeHtml(nsText)}</div>` : ""}
+          </div>
         </div>
 
         <div style="text-align:center; font-weight:bold; margin-bottom:15px; font-size:16pt;">
@@ -705,13 +714,14 @@ saveNapiDate(document.getElementById("dateInput").value.trim()); notifyDocActivi
         const psTable = document.createElement("table");
         psTable.setAttribute("width", "100%");
         psTable.setAttribute("style", "width:100%; border:none; border-collapse:collapse; font-size:14pt; margin-bottom:10px;");
+const nsText = getNsLineForDate(dt);
         psTable.innerHTML = `
           <tr>
             <td style="border:none; text-align:left; vertical-align:top;">पत्र सङ्ख्याः ${escapeHtml(toNepaliDigits(ps))}<br>चलानी नंः ${escapeHtml(toNepaliDigits(cn))}</td>
-            <td style="border:none; text-align:right; vertical-align:bottom;">मितिः ${escapeHtml(toNepaliDigits(dt))}</td>
+            <td style="border:none; text-align:right; vertical-align:top;">मितिः ${escapeHtml(toNepaliDigits(dt))}${nsText ? `<br>${escapeHtml(nsText)}` : ""}</td>
           </tr>
         `;
-        napiDiv.firstElementChild.replaceWith(psTable);
+                napiDiv.firstElementChild.replaceWith(psTable);
       }
 
       const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>

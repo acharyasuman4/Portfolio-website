@@ -1015,6 +1015,8 @@
       <div class="brand-title">
         <span>🏛️</span>
         <span id="headerOfficeTitle">भूमि प्रशासन कार्यालय, सिन्धुपाल्चोक</span>
+                <span id="headerTodayNepaliDate" style="font-size:15px; color: rgb(221, 221, 9); font-weight:500; background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28); padding:3px 10px; border-radius:14px; margin-left:8px;"></span>
+
       </div>
       <div class="header-actions">
         <button class="btn btn-sm btn-outline"
@@ -2442,6 +2444,20 @@
     function markSfQ11Manual() {
       ensureSifarisFormObj().q11Manual = true;
     }
+
+    function updateHeaderTodayDate() {
+      const el = document.getElementById("headerTodayNepaliDate");
+      if (!el || typeof NepaliDateTool === "undefined") return;
+      const todayBs = NepaliDateTool.getTodayBS();
+      if (!todayBs) return;
+      const nepalNow = new Date(Date.now() + (5 * 60 + 45) * 60000);
+      const ns = (typeof NepaliDateTool.getNepalSambatFromAD === "function")
+        ? NepaliDateTool.getNepalSambatFromAD(nepalNow.getUTCFullYear(), nepalNow.getUTCMonth() + 1, nepalNow.getUTCDate())
+        : null;
+      const nsPart = ns ? ` ( नेपाल संवत ${ns.yearNep} ${ns.monthName}${ns.paksha} ${ns.tithiName})` : "";
+      el.textContent = `${todayBs.formatted} ${todayBs.weekday}${nsPart}`;
+    }
+
     // ================= INITIALIZATION & NAVIGATION =================
     function init() {
       loadSettings();
@@ -2449,6 +2465,7 @@
       renderStepTabs();
       resetFormFromRecord();
       updateSavedCount();
+      updateHeaderTodayDate();
 
       window.addEventListener("message", async function (event) {
         if (!event.data || !event.data.type) return;

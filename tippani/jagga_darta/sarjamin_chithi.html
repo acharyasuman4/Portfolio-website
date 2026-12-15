@@ -1099,6 +1099,11 @@ employees = loadEmployees();
         window.parent.postMessage({ type: "UPDATE_SARJAMIN_DATE", recordId: currentRecord.recordId, sarjaminDate: val }, "*");
       } catch {}
     }
+    function getNsLineForDate(dt) {
+      if (!dt || typeof NepaliDateTool === "undefined" || typeof NepaliDateTool.getNepalSambatFromBS !== "function") return "";
+      const ns = NepaliDateTool.getNepalSambatFromBS(dt);
+      return ns ? ns.formatted : "";
+    }
 
     // ================= RENDER PREVIEW & WORD =================
     function renderPreview() {
@@ -1110,6 +1115,7 @@ employees = loadEmployees();
       const off = document.getElementById("officerInput").value.trim() || "भूमि प्रशासन अधिकृत";
       const subject = document.getElementById("subjectInput").value.trim();
       const bodyText = document.getElementById("bodyInput").value.trim();
+      const nsText = getNsLineForDate(dt);
 
       const recipientHtml = buildRecipientHtml();
       const processedCC = getProcessedBodhartha();
@@ -1117,9 +1123,12 @@ employees = loadEmployees();
       const ccRemaining = processedCC.slice(1).map((txt, i) => `${toNepaliDigits(i + 2)}. ${escapeHtml(txt)}<br>`).join("");
 
       document.getElementById("sarjamin-chithi-content").innerHTML = `
-        <div class="ps-dt-row" style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:14pt;">
+<div class="ps-dt-row" style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:14pt;">
           <div>पत्र सङ्ख्याः ${escapeHtml(ps)}<br>चलानी नंः ${escapeHtml(cn)}</div>
-          <div style="padding-top:20px;">मितिः ${escapeHtml(dt)}</div>
+          <div style="text-align:right; padding-top:4px; line-height:1.4;">
+            <div>मितिः ${escapeHtml(dt)}</div>
+            ${nsText ? `<div>${escapeHtml(nsText)}</div>` : ""}
+          </div>
         </div>
 
         <div style="text-align:center; font-weight:bold; margin-bottom:15px; font-size:16pt;">
@@ -1192,13 +1201,14 @@ employees = loadEmployees();
         const psTable = document.createElement("table");
         psTable.setAttribute("width", "100%");
         psTable.setAttribute("style", "width:100%; border:none; border-collapse:collapse; font-size:14pt; margin-bottom:10px;");
+const nsText = getNsLineForDate(dt);
         psTable.innerHTML = `
           <tr>
             <td style="border:none; text-align:left; vertical-align:top;">पत्र सङ्ख्याः ${escapeHtml(toNepaliDigits(ps))}<br>चलानी नंः ${escapeHtml(toNepaliDigits(cn))}</td>
-            <td style="border:none; text-align:right; vertical-align:bottom;">मितिः ${escapeHtml(toNepaliDigits(dt))}</td>
+            <td style="border:none; text-align:right; vertical-align:top;">मितिः ${escapeHtml(toNepaliDigits(dt))}${nsText ? `<br>${escapeHtml(nsText)}` : ""}</td>
           </tr>
         `;
-        chithiDiv.firstElementChild.replaceWith(psTable);
+                chithiDiv.firstElementChild.replaceWith(psTable);
       }
 
       const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
