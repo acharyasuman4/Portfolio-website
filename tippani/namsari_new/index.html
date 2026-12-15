@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>नामसारी प्रणाली - दर्ता, सूचना, सर्जमिन र टिप्पणी</title>
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css?v=5.1">
+  <style>
+    @media print {
+      .common-office-header, .common-office-header * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <div class="top-bar no-print">
+    <div class="top-bar-group">
+      <a href="/" class="top-btn" style="background:#334155; text-decoration:none;">🏠 गृहपृष्ठ</a>
+      <a href="/tippani/" class="top-btn" style="background:#1e40af; text-decoration:none;">📂 टिप्पणी मेनु</a>
+      <span style="font-weight:bold; font-size:15px;">🏛️ <span id="hdr_office_name">भूमि प्रशासन कार्यालय</span></span>
+      <label class="badge" style="cursor:pointer; display:flex; align-items:center; gap:5px; color:#fef08a; margin:0;">
+        <input type="checkbox" id="chk_keep_letterhead"> लेटरहेड राख्ने
+      </label>
+    </div>
+    <div class="top-bar-group">
+      <input type="search" id="search_uid_input" name="uid_search_box" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" class="no-nepali" placeholder="ID खोज्नुहोस् (105-8384)" style="padding:4px 8px; border-radius:4px; border:1px solid #475569; width:155px; font-size:13px;">
+      <button type="button" onclick="searchCaseById()" class="top-btn" style="background:#0284c7;">🔍 खोज्नुहोस्</button>
+      <button type="button" onclick="DataEntryModal.open('nivedak')" class="top-btn" style="background:#7c3aed;">📝 Data Entry (नयाँ / पुरानो)</button>
+      <button type="button" onclick="saveCurrentQuick()" class="top-btn" style="background:#16a34a;">💾 Save</button>
+      <button type="button" onclick="printActiveDocument()" class="top-btn" style="background:#2563eb;">🖨️ Print</button>
+      <button type="button" onclick="exportWord()" class="top-btn" style="background:#d97706;">📄 Word</button>
+      <span class="badge" id="hdr_auth_badge" style="background:#334155;">👤 Offline</span>
+      <button type="button" id="btn_open_login" onclick="openCloudLogin()" class="top-btn" style="background:#0ea5e9;">🔐 Login</button>
+      <button type="button" id="btn_open_admin" onclick="DualOfficeAdmin.openModal()" class="top-btn" style="background:#be123c; display:none;">🏢 Admin/Office</button>
+      <button type="button" id="btn_do_logout" onclick="doCloudLogout()" class="top-btn" style="background:#64748b; display:none;">🚪 Logout</button>
+    </div>
+  </div>
+
+  <!-- Main Tabs Bar + BS र नेपाल संवत् मिति -->
+  <div class="tabs-bar no-print">
+    <div class="tabs-list" id="mainTabsList">
+      <button class="tab-btn active" data-tab="darta" onclick="switchMainTab('darta', this)">दर्ता</button>
+      <button class="tab-btn suchana-tab" data-tab="suchana_aadesh" style="display:none;" onclick="switchMainTab('suchana_aadesh', this)">सुचना आदेश</button>
+      <button class="tab-btn suchana-tab" data-tab="suchana" style="display:none;" onclick="switchMainTab('suchana', this)">सुचना</button>
+      <button class="tab-btn suchana-tab" data-tab="suchana_chithi" style="display:none;" onclick="switchMainTab('suchana_chithi', this)">सुचना चिठी</button>
+      <button class="tab-btn sarjamin-tab" data-tab="sarjamin_aadesh" style="display:none;" onclick="switchMainTab('sarjamin_aadesh', this)">सर्जमिन आदेश</button>
+      <button class="tab-btn sarjamin-tab" data-tab="sarjamin" style="display:none;" onclick="switchMainTab('sarjamin', this)">सर्जमिन</button>
+      <button class="tab-btn sarjamin-tab" data-tab="sarjamin_chithi" style="display:none;" onclick="switchMainTab('sarjamin_chithi', this)">सर्जमिन चिठी</button>
+      <button class="tab-btn sarjamin-tab" data-tab="sarjamin_tauko" style="display:none;" onclick="switchMainTab('sarjamin_tauko', this)">सर्जमिन टाउको</button>
+      <button class="tab-btn" data-tab="tippani" onclick="switchMainTab('tippani', this)">टिप्पणी</button>
+    </div>
+    <div id="todayDateBanner" class="today-date-banner">आजको मिति लोड हुँदैछ...</div>
+  </div>
+
+  <!-- ट्याब २–९ माथि देखिने टाइटल बार -->
+  <div id="mainTabTitleStrip" class="main-tab-title-strip no-print">
+    <div style="text-align:left;">Unique ID: <span id="mts_uid">-</span></div>
+    <div style="text-align:center;" id="mts_misil"></div>
+    <div style="text-align:right;">निवेदक: <span id="mts_app">-</span></div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="main-layout">
+    <div class="input-panel no-print" id="tabEditorPanel"></div>
+    <div class="preview-container">
+      <div id="preview" class="preview-page"></div>
+    </div>
+  </div>
+
+  <!-- Fullscreen 7-Tab Data Entry Popup Modal -->
+  <div id="dataEntryOverlay" class="modal-overlay" onclick="closeEntryAndRefresh()"></div>
+  <div id="dataEntryModal" class="entry-modal no-print">
+    <div class="entry-modal-header">
+      <div style="font-weight:700; font-size:15px;">📋 नामसारी डाटा प्रविष्टि तथा फाइल व्यवस्थापन</div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <select id="de_old_case_select" class="input-box no-nepali" style="margin:0; width:270px; font-size:13px !important; padding:4px !important;"></select>
+        <button type="button" id="de_new_case_btn" class="top-btn" style="background:#16a34a;">➕ नयाँ फाइल</button>
+        <button type="button" onclick="closeEntryAndRefresh()" class="top-btn" style="background:#ef4444;">✕</button>
+      </div>
+    </div>
+
+    <div class="de-title-strip">
+      <div style="text-align:left;">Unique ID: <span id="de_hdr_uid">-</span></div>
+      <div style="text-align:center;" id="de_hdr_misil"></div>
+      <div style="text-align:right;">निवेदक: <span id="de_hdr_app">-</span></div>
+    </div>
+
+    <div class="entry-subtabs" id="de_subtabs_bar"></div>
+    <div class="entry-modal-body" id="de_modal_body"></div>
+
+    <div class="entry-modal-footer">
+      <button type="button" id="de_prev_btn" class="btn btn-dark" style="width:auto; margin:0; padding:6px 18px;">⬅ अघिल्लो</button>
+      <div style="font-size:12.5px; color:#64748b;">अर्को थिच्दा विवरण स्वतः सेभ हुँदै जान्छ ।</div>
+      <button type="button" id="de_next_btn" class="btn btn-blue" style="width:auto; margin:0; padding:6px 18px;">अर्को ➡</button>
+    </div>
+  </div>
+
+<!-- टिप्पणी Print / Word अघि मि.नं. सोध्ने Popup -->
+  <div id="misilPromptOverlay" class="modal-overlay" style="z-index:1700;" onclick="closeMisilPrompt()"></div>
+  <div id="misilPromptModal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1701; background:#fff; width:92vw; max-width:410px; border-radius:10px; box-shadow:0 15px 45px rgba(0,0,0,0.45); overflow:hidden;" class="no-print">
+    <div style="background:#0f172a; color:#fff; padding:10px 14px; font-weight:700; display:flex; justify-content:space-between; align-items:center;">
+      <span>📌 मि.नं. र मिति यकिन गर्नुहोस् (टिप्पणी)</span>
+      <button type="button" onclick="closeMisilPrompt()" style="background:#ef4444; color:#fff; border:none; border-radius:4px; padding:2px 8px; cursor:pointer;">✕</button>
+    </div>
+    <div style="padding:14px;">
+      <div id="mp_info_text" style="font-size:13px; background:#eff6ff; border:1px solid #bfdbfe; padding:8px; border-radius:6px; margin-bottom:10px; color:#1e3a8a;"></div>
+      <div class="row-2">
+        <div><label>मिसिल नं. (मि.नं.):</label><input type="text" id="mp_misil_no" class="input-box" style="font-weight:bold;"></div>
+        <div><label>मिति (BS):</label><input type="text" id="mp_misil_date" class="input-box bs-date-input" maxlength="10"></div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+        <button type="button" onclick="closeMisilPrompt()" class="btn btn-dark" style="width:auto; margin:0; padding:7px 14px;">रद्द</button>
+        <button type="button" onclick="confirmMisilAndOutput()" class="btn btn-green" style="width:auto; margin:0; padding:7px 16px;">✅ Continue &amp; Proceed</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Login Modal -->
+  <div id="cloudLoginOverlay" class="modal-overlay" style="z-index:1850;" onclick="closeCloudLogin()"></div>
+  <div id="cloudLoginModal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1851; background:#fff; width:92vw; max-width:390px; border-radius:10px; box-shadow:0 15px 45px rgba(0,0,0,0.45); overflow:hidden;" class="no-print">
+    <div style="background:#0f172a; color:#fff; padding:10px 14px; font-weight:700; display:flex; justify-content:space-between; align-items:center;">
+      <span>🔐 नामसारी प्रणाली लगइन</span>
+      <button type="button" onclick="closeCloudLogin()" style="background:#ef4444; color:#fff; border:none; border-radius:4px; padding:2px 8px; cursor:pointer;">✕</button>
+    </div>
+    <div style="padding:14px;">
+      <label>Email (User ID):</label>
+      <input type="email" id="cl_email" data-no-nepali="true" class="input-box no-nepali" placeholder="user@office.com">
+      <label>Password:</label>
+      <input type="password" id="cl_pass" data-no-nepali="true" class="input-box no-nepali" placeholder="पासवर्ड" onkeydown="if(event.key==='Enter') doCloudLogin();">
+      <div id="cl_err" style="color:#dc2626; font-size:12px; min-height:18px; margin-bottom:6px;"></div>
+      <button type="button" id="cl_login_btn" onclick="doCloudLogin()" class="btn btn-blue" style="font-size:14px;">लगइन गर्नुहोस्</button>
+      <button type="button" onclick="closeCloudLogin()" class="btn btn-dark" style="margin-top:6px;">अफलाइन चलाइरहनुहोस्</button>
+    </div>
+  </div>
+
+  <datalist id="vdc_list"></datalist>
+  <datalist id="road_list"><option value="गोरेटो बाटो"><option value="नभएको"><option value="कच्ची मोटर बाटो"></datalist>
+  <datalist id="cat_list"><option value="कृषि"><option value="आवासीय"><option value="व्यवसायिक"></datalist>
+
+  <!-- Firebase SDK (एकपटक मात्र) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="../../reuse/dual_cloud_sync.js?v=5.1"></script>
+  <script src="../../reuse/dual_office_admin.js?v=5.1"></script>
+
+  <!-- Core & Templates -->
+  <script src="../jagga_darta/script/nepali_date_tool.js?v=5.1"></script>
+  <script src="../../reuse/letterhead.js?v=5.1"></script>
+  <script src="../../reuse/nepali_utils.js?v=5.1"></script>
+  <script src="../../reuse/component_loader.js?v=5.1"></script>
+  <script src="./js/state.js?v=5.1"></script>
+  <script src="./js/data_entry_modal.js?v=5.1"></script>
+  <script src="./js/darta_dashboard.js?v=5.1"></script>
+  <script src="./js/suchana.js?v=5.1"></script>
+  <script src="./js/tippani.js?v=5.1"></script>
+
+  <script>
+    let activeMainTab = 'darta';
+    let lastRenderedPanelTab = null;
+    let pendingOutputMode = null;
+
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+
+    function syncTabVisibility(s) {
+      const showSuchana = !!s.flags?.issue_suchana;
+      const showSarjamin = !!s.flags?.issue_sarjamin;
+      document.querySelectorAll('.suchana-tab').forEach(b => b.style.display = showSuchana ? 'inline-block' : 'none');
+      document.querySelectorAll('.sarjamin-tab').forEach(b => b.style.display = showSarjamin ? 'inline-block' : 'none');
+
+      if ((!showSuchana && ['suchana_aadesh', 'suchana', 'suchana_chithi'].includes(activeMainTab)) ||
+          (!showSarjamin && ['sarjamin_aadesh', 'sarjamin', 'sarjamin_chithi', 'sarjamin_tauko'].includes(activeMainTab))) {
+        activeMainTab = 'darta';
+        document.querySelectorAll('#mainTabsList .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'darta'));
+      }
+    }
+
+    function applyLetterheadToPreview() {
+      const lh = document.getElementById('docLetterhead');
+      if (!lh) return;
+      if (CaseStore.getKeepLetterhead()) {
+        if (typeof CommonHeader !== 'undefined') CommonHeader.render('docLetterhead');
+      } else {
+        lh.innerHTML = '<div style="height:122px;"></div>';
+      }
+    }
+
+    function switchMainTab(tabKey, btnEl) {
+      activeMainTab = tabKey;
+      lastRenderedPanelTab = null;
+      document.querySelectorAll('#mainTabsList .tab-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      renderActiveTab(true);
+    }
+
+    function closeEntryAndRefresh() {
+      DataEntryModal.close();
+      lastRenderedPanelTab = null;
+      renderActiveTab(true);
+    }
+
+    function searchCaseById() {
+      const val = document.getElementById('search_uid_input').value.trim();
+      if (!val) return alert('कृपया Unique ID लेख्नुहोस् ।');
+      lastRenderedPanelTab = null;
+      if (!CaseStore.loadCaseByUniqueId(val)) alert('उक्त ID को फाइल भेटिएन ।');
+    }
+
+    function saveCurrentQuick() {
+      const uid = CaseStore.saveCurrentCase();
+      if (uid) alert(`✅ सेभ भयो ! ID: ${NepaliUtils.toNepNum(uid)}`);
+    }
+
+    function printActiveDocument() {
+      if (activeMainTab === 'tippani') { openMisilPrompt('print'); return; }
+      window.print();
+    }
+
+    function exportWord() {
+      if (activeMainTab === 'tippani') { openMisilPrompt('word'); return; }
+      runWordDownload();
+    }
+
+    function runWordDownload() {
+      const content = document.getElementById('preview').innerHTML;
+      const { uid } = CaseStore.getUniqueInfo();
+      const style = `<style>@page{size:A4; margin:1cm 1cm 1cm 2.2cm;} body{font-family:'Mukta',sans-serif; font-size:14pt;} table{border-collapse:collapse; width:100%;} .doc-table{border:1pt solid black;} .doc-table th,.doc-table td{border:1pt solid black; padding:4px; text-align:center; font-size:11pt;} p{text-align:justify; margin:0 0 10pt 0;}</style>`;
+      const blob = new Blob(['\ufeff', `<html><head><meta charset="utf-8">${style}</head><body>${content}</body></html>`], { type: 'application/msword' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${activeMainTab}_${uid || 'namsari'}.doc`;
+      a.click();
+    }
+
+function openMisilPrompt(mode) {
+      pendingOutputMode = mode;
+      const s = CaseStore.get();
+      const info = CaseStore.getNextMisilInfo();
+      const hasExisting = !!(s.meta.misil_generated && (s.meta.misil_no || '').trim());
+
+      document.getElementById('mp_misil_no').value = hasExisting ? s.meta.misil_no : info.nextNoNep;
+      document.getElementById('mp_misil_date').value = (s.meta.misil_date || '').trim() || info.todayBS;
+
+      document.getElementById('mp_info_text').innerHTML = hasExisting
+        ? `कार्यालय: <b>${info.officeCode}</b> | आ.व.: <b>${NepaliUtils.toNepNum(info.aaba)}</b><br>यो फाइलमा पहिले नै मि.नं. <b>${s.meta.misil_no}</b> जारी भइसकेको छ । चाहेमा सच्याउनुहोस् वा Continue थिच्नुहोस् ।`
+        : `कार्यालय: <b>${info.officeCode}</b> | आ.व.: <b>${NepaliUtils.toNepNum(info.aaba)}</b><br>प्रणालीले अर्को क्रम संख्या <b>${info.nextNoNep}</b> सुझाव गरेको छ । सच्याउन चाहे बदल्नुहोस् वा Continue थिच्नुहोस् ।`;
+
+      document.getElementById('misilPromptOverlay').style.display = 'block';
+      document.getElementById('misilPromptModal').style.display = 'block';
+    }
+
+    function closeMisilPrompt() {
+      pendingOutputMode = null;
+      document.getElementById('misilPromptOverlay').style.display = 'none';
+      document.getElementById('misilPromptModal').style.display = 'none';
+    }
+
+    function confirmMisilAndOutput() {
+      const mno = document.getElementById('mp_misil_no').value.trim();
+      const mdt = document.getElementById('mp_misil_date').value.trim();
+      if (!mno) return alert('कृपया मि.नं. भर्नुहोस् ।');
+
+      const mode = pendingOutputMode;
+      try {
+        CaseStore.commitMisilNumber(mno, mdt);
+      } catch (e) {
+        console.error('Misil commit error:', e);
+      }
+      closeMisilPrompt();
+
+      if (mode === 'print') {
+        window.print();
+      } else if (mode === 'word') {
+        runWordDownload();
+      }
+    }
+
+    function saveAdminStartMisilFromPopup() {
+      const num = CaseStore.setAdminStartingMisil(document.getElementById('mp_admin_start_in').value);
+      const nep = NepaliUtils.toNepNum(num);
+      document.getElementById('mp_misil_no').value = nep;
+      alert(`✅ यस आ.व. को सुरुवाती मि.नं. ${nep} सेट भयो ।`);
+    }
+
+    function confirmMisilAndOutput() {
+      const mno = document.getElementById('mp_misil_no').value.trim();
+      const mdt = document.getElementById('mp_misil_date').value.trim();
+      if (!mno) return alert('कृपया मि.नं. भर्नुहोस् ।');
+      CaseStore.commitMisilNumber(mno, mdt);
+      const mode = pendingOutputMode;
+      closeMisilPrompt();
+      if (mode === 'print') setTimeout(() => window.print(), 80);
+      else if (mode === 'word') setTimeout(() => runWordDownload(), 80);
+    }
+
+    function openCloudLogin() {
+      setText('cl_err', '');
+      document.getElementById('cloudLoginOverlay').style.display = 'block';
+      document.getElementById('cloudLoginModal').style.display = 'block';
+      document.getElementById('cl_email').focus();
+    }
+
+    function closeCloudLogin() {
+      document.getElementById('cloudLoginOverlay').style.display = 'none';
+      document.getElementById('cloudLoginModal').style.display = 'none';
+    }
+
+    async function doCloudLogin() {
+      const email = document.getElementById('cl_email').value.trim();
+      const pass = document.getElementById('cl_pass').value;
+      const errEl = document.getElementById('cl_err');
+      const btn = document.getElementById('cl_login_btn');
+      if (!email || !pass) { errEl.textContent = 'कृपया Email र Password भर्नुहोस् ।'; return; }
+      errEl.textContent = ''; btn.disabled = true; btn.textContent = 'लगइन हुँदैछ...';
+      try {
+        await DualCloudSync.login(email, pass);
+        closeCloudLogin();
+      } catch (e) {
+        errEl.textContent = 'लगइन असफल: ' + (e.message || e);
+      } finally {
+        btn.disabled = false; btn.textContent = 'लगइन गर्नुहोस्';
+      }
+    }
+
+    async function doCloudLogout() {
+      if (!confirm('के तपाईं Logout गर्न चाहनुहुन्छ?')) return;
+      await DualCloudSync.logout();
+    }
+
+    function updateAuthHeaderUI(info) {
+      const badge = document.getElementById('hdr_auth_badge');
+      const btnIn = document.getElementById('btn_open_login');
+      const btnAdm = document.getElementById('btn_open_admin');
+      const btnOut = document.getElementById('btn_do_logout');
+      if (!badge) return;
+      if (info && info.mode === 'online' && info.profile) {
+        const icon = info.profile.role === 'owner' ? '👑' : (info.profile.role === 'admin' ? '🛡️' : '👤');
+        badge.textContent = `${icon} ${info.profile.name} (${info.profile.officeCode || 'सबै'})`;
+        badge.style.background = '#065f46';
+        if (btnIn) btnIn.style.display = 'none';
+        if (btnOut) btnOut.style.display = 'inline-block';
+        if (btnAdm) btnAdm.style.display = (info.profile.role === 'owner' || info.profile.role === 'admin') ? 'inline-block' : 'none';
+      } else {
+        badge.textContent = '👤 Offline';
+        badge.style.background = '#334155';
+        if (btnIn) btnIn.style.display = 'inline-block';
+        if (btnOut) btnOut.style.display = 'none';
+        if (btnAdm) btnAdm.style.display = 'none';
+      }
+    }
+
+    function renderActiveTab(forcePanel = false) {
+      const s = CaseStore.get();
+      syncTabVisibility(s);
+
+      const layout = document.querySelector('.main-layout');
+      if (layout) layout.classList.toggle('dashboard-mode', activeMainTab === 'darta');
+
+      const { uidNep, aaba } = CaseStore.getUniqueInfo();
+      const off = CaseStore.getOfficeSettings();
+      setText('hdr_office_name', `${off.office} (${off.addr})`);
+      setText('hdr_unique_id', uidNep || '-');
+      setText('hdr_misil_no', (s.meta.misil_generated && s.meta.misil_no) ? s.meta.misil_no : '');
+
+      const strip = document.getElementById('mainTabTitleStrip');
+      if (strip) {
+        if (activeMainTab !== 'darta' && uidNep) {
+          strip.style.display = 'grid';
+          setText('mts_uid', uidNep);
+          setText('mts_misil', (s.meta.misil_generated && s.meta.misil_no)
+            ? `मि.नं. ${s.meta.misil_no}/${aaba ? NepaliUtils.toNepNum(aaba) : ''}`
+            : '');
+          setText('mts_app', s.apps[0]?.name || '-');
+        } else {
+          strip.style.display = 'none';
+        }
+      }
+
+      const renderer = window.NamsariTabRenderers && window.NamsariTabRenderers[activeMainTab];
+      const needPanel = forcePanel || (lastRenderedPanelTab !== activeMainTab);
+
+      if (renderer) {
+        try {
+          if (typeof renderer === 'function') {
+            renderer(s, off);
+          } else {
+            if (needPanel && typeof renderer.renderPanel === 'function') {
+              renderer.renderPanel(s, off);
+              lastRenderedPanelTab = activeMainTab;
+            }
+            if (typeof renderer.renderPreview === 'function') {
+              renderer.renderPreview(s, off);
+            }
+          }
+          applyLetterheadToPreview();
+        } catch (err) {
+          console.error('Tab render error:', err);
+          const prevEl = document.getElementById('preview');
+          if (prevEl) prevEl.innerHTML = `<div style="padding:20px; border:2px solid #dc2626; background:#fef2f2; color:#991b1b;"><b>त्रुटि (${activeMainTab}):</b> ${err.message}</div>`;
+        }
+        return;
+      }
+
+      if (needPanel) {
+        const panel = document.getElementById('tabEditorPanel');
+        if (panel) panel.innerHTML = `<div class="input-group"><b>ट्याब: ${activeMainTab}</b><p style="font-size:13px;">सर्जमिन मोड्युल पछि थपिनेछ ।</p></div>`;
+        lastRenderedPanelTab = activeMainTab;
+      }
+      const prevEl = document.getElementById('preview');
+      if (prevEl) prevEl.innerHTML = `<div id="docLetterhead"></div><div style="text-align:center; font-weight:bold; font-size:16pt;">${activeMainTab} (सर्जमिन मोड्युल बाँकी)</div>`;
+      applyLetterheadToPreview();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof NepaliDateTool.attachGlobalNepaliInputHandler === 'function') {
+        NepaliDateTool.attachGlobalNepaliInputHandler();
+      }
+
+      const chkLH = document.getElementById('chk_keep_letterhead');
+      if (chkLH) {
+        chkLH.checked = CaseStore.getKeepLetterhead();
+        chkLH.onchange = () => CaseStore.setKeepLetterhead(chkLH.checked);
+      }
+
+      NepaliUtils.FloatingTipot.init('नामसारी', {
+        getTipot: () => { const s = CaseStore.get(); s.tipot = s.tipot || { missingDocs: [], notes: '' }; return s.tipot; },
+        onSaveTipot: (data) => { CaseStore.get().tipot = data; CaseStore.notifyChange(); }
+      });
+      ComponentLoader.renderTodayDateBanner('todayDateBanner');
+      DataEntryModal.bindEvents();
+      CaseStore.subscribe((_, forcePanel) => renderActiveTab(!!forcePanel));
+      CaseStore.restoreFromSession();
+      CaseStore.initMasterData();
+      renderActiveTab(true);
+
+      if (typeof DualCloudSync !== 'undefined') {
+        DualCloudSync.init(
+          (authInfo) => {
+            updateAuthHeaderUI(authInfo);
+            CaseStore.refreshAll();
+          },
+          (kind) => {
+            if (kind === 'records' || kind === 'counters') CaseStore.refreshAll();
+          }
+        );
+      }
+    });
+  </script>
+</body>
+</html>
