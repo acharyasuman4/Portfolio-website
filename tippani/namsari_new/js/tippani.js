@@ -2,53 +2,11 @@
 (function (global) {
   global.NamsariTabRenderers = global.NamsariTabRenderers || {};
 
-  function renderPanel(s) {
+  const stripTags = h => String(h || '').replace(/<\/?[^>]+(>|$)/g, '').replace(/\s+/g, ' ').trim();
+  const escHtml = t => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+
+  function buildTippaniparts(s, off) {
     const fin = CaseStore.computeFinancials();
-    const panel = document.getElementById('tabEditorPanel');
-    panel.innerHTML = `
-      <div class="input-group" style="background:#eff6ff; border-color:#93c5fd;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <b>९. टिप्पणी सम्पादन</b>
-          <button type="button" onclick="DataEntryModal.open('anya')" class="btn btn-blue" style="width:auto; margin:0; padding:4px 10px;">📝 पूरा डाटा Popup</button>
-        </div>
-        <div class="row-2" style="margin-top:6px;">
-          <div><label>मि.नं. (प्रिन्ट पछि/Edit):</label><input type="text" id="tp_mn" class="input-box" value="${s.meta.misil_no || ''}" placeholder="प्रिन्टमा आउने"></div>
-          <div><label>मि. मिति:</label><input type="text" id="tp_md" class="input-box bs-date-input" maxlength="10" value="${s.meta.misil_date || ''}" placeholder="प्रिन्टमा आउने"></div>
-        </div>
-        <div class="row-3">
-          <div><label>सेवा शुल्क (रू.):</label><input type="text" id="tp_fs" class="input-box" value="${s.extra.fee_s || ''}"></div>
-          <div><label>विलम्ब शुल्क:</label><input type="text" id="tp_fl" class="input-box" value="${s.extra.fee_l || ''}"></div>
-          <div style="padding-top:18px; font-size:13px;"><label><input type="checkbox" id="tp_late" ${s.flags.late ? 'checked' : ''}> विलम्ब</label></div>
-        </div>
-        <div id="tp_fin_summary" style="font-size:13px; color:#1e40af;">
-          कायम थैली: <b>रू. ${NepaliUtils.toNepNum(fin.finalThaili)}</b> | लाभकर: <b>रू. ${NepaliUtils.toNepNum(fin.labhakarAmount)}</b>
-        </div>
-      </div>
-
-      <div class="input-group">
-        <label>मोठ / रोक्का विवरण (भिडी आएको व्यहोरा):</label>
-        <textarea id="tp_moth" class="input-box" style="height:72px;">${s.extra.moth_status || ''}</textarea>
-        <label>सनाखतपछिको व्यहोरा ('साथै' पछि):</label>
-        <textarea id="tp_extra" class="input-box" style="height:64px;">${s.extra.sanakhat_extra || ''}</textarea>
-        <label>थप निर्णय (नामसारी पछि):</label>
-        <textarea id="tp_dec" class="input-box" style="height:58px;">${s.extra.extra_decision || ''}</textarea>
-      </div>`;
-
-    panel.querySelector('#tp_mn').oninput = e => { s.meta.misil_no = e.target.value; s.meta.misil_generated = !!e.target.value.trim(); CaseStore.notifyChange(); };
-    panel.querySelector('#tp_md').oninput = e => { s.meta.misil_date = e.target.value; CaseStore.notifyChange(); };
-    panel.querySelector('#tp_fs').oninput = e => { s.extra.fee_s = e.target.value; s.extra.fee_s_manual = true; CaseStore.notifyChange(); };
-    panel.querySelector('#tp_fl').oninput = e => { s.extra.fee_l = e.target.value; CaseStore.notifyChange(); };
-    panel.querySelector('#tp_late').onchange = e => { s.flags.late = e.target.checked; CaseStore.notifyChange(); };
-    panel.querySelector('#tp_moth').oninput = e => { s.manualMoth = true; s.extra.moth_status = e.target.value; CaseStore.notifyChange(); };
-    panel.querySelector('#tp_extra').oninput = e => { s.extra.sanakhat_extra = e.target.value; CaseStore.notifyChange(); };
-    panel.querySelector('#tp_dec').oninput = e => { s.extra.extra_decision = e.target.value; CaseStore.notifyChange(); };
-  }
-
-  function renderPreview(s, off) {
-    const fin = CaseStore.computeFinancials();
-    const finEl = document.getElementById('tp_fin_summary');
-    if (finEl) finEl.innerHTML = `कायम थैली: <b>रू. ${NepaliUtils.toNepNum(fin.finalThaili)}</b> | लाभकर: <b>रू. ${NepaliUtils.toNepNum(fin.labhakarAmount)}</b>`;
-
     const sons = s.apps.filter(x => x.type !== 'wife');
     const wives = s.apps.filter(x => x.type === 'wife');
     const appTable = `
@@ -101,6 +59,13 @@
     const activeNamesOnly = NepaliUtils.nepJoin(s.apps.filter(a => !a.renounce).map(a => `<b>${a.name}</b>`)) || '.......';
     const nivedakKa = s.apps.length > 1 ? 'निवेदकहरूले' : 'निवेदकले';
 
+    // १. निवेदक / माग दावी पार्ट (Auto HTML)
+    const autoNivedakHtml = `${off.def_dist} जिल्ला ${landFinal} जग्गाधनी ${landownerNames}को नाममा दर्ता रही आएकोमा ${decDts} मा मृत्यु भएकोले ${nijaText}को शेषपछिको हक खाने नजिकको ${s.apps.length > 1 ? 'हकदारहरू हामी मात्र भएकोले हाम्रो' : 'हकदार म मात्र भएकोले मेरो'} नाममा नामसारी गरिपाउँ भनी ${nivedakKa} द.नं. <b>${s.meta.darta_no || '.......'}</b> मिति <b>${s.meta.darta_date || '.......'}</b> को माग निवेदन दिनुभएको ।`;
+
+    // २. मोठ / रोक्का पार्ट (Auto HTML)
+    const autoMothHtml = s.extra.moth_status || '';
+
+    // ३. मूल्याङ्कन तालिका + राजस्व पार्ट
     const recParts = [];
     if (s.flags.rec_namsari) {
       const validN = (s.namsari_recs || []).filter(r => r.loc || r.sc || r.sd);
@@ -115,12 +80,10 @@
       }
     }
     if (s.flags.rec_name_diff && s.name_diff_recs?.length) {
-      const dp = s.name_diff_recs.map(r =>
+      recParts.push(NepaliUtils.nepJoin(s.name_diff_recs.map(r =>
         `<b>${r.loc || '.......'} ${r.ward || '.......'}</b> नं. वडा कार्यालयको च.नं. <b>${r.sc || '.......'}</b> मिति <b>${r.sd || '.......'}</b> को नाम फरक परेको सिफारिस (${r.diff_text || ''})`
-      );
-      recParts.push(NepaliUtils.nepJoin(dp));
+      )));
     }
-
     const regPhaatNote = s.flags.reg_fant ? 'भनी रजिष्ट्रेशन फाँटबाट भिडी आएको' : '';
     const hrDetail = (() => {
       if (!s.hr_recs?.length) return '....... ....... नं. वडा कार्यालयको च.नं. ....... मिति ....... को घरबाटो सिफारिस';
@@ -132,57 +95,100 @@
       });
       return NepaliUtils.nepJoin(hp) + ' को घरबाटो सिफारिस';
     })();
-
     if (s.flags.rec_house && !s.flags.show_table) recParts.push(hrDetail);
     const recText = NepaliUtils.nepJoin(recParts);
 
-    // टिप्पणी तालिका: एउटै स्तम्भ 'थैली अङ्क' + मर्ज गरिएको घरको मुल्य + कुल थैली (अक्षेरेपी ...)
     let hrTableHtml = '';
-    if (s.flags.rec_house && s.flags.show_table && !s.flags.reg_fant) {
-      let sn = 1, rows = '';
+    const isTableMode = !!(s.flags.rec_house && s.flags.show_table && !s.flags.reg_fant);
+    if (isTableMode) {
+      const isHA = !!s.flags.modal_hissa;
+      const groups = {};
+      let sumRowsDisplayed = 0;
+
       s.lands.forEach(l => l.ks.forEach(k => {
         const a = s.areas[`${l.vdc}_${l.ward}_${k}`]; if (!a) return;
-        const fa = a.sqm ? `${NepaliUtils.toNepNum(a.sqm)} व.मि.` : `${NepaliUtils.toNepNum(a.r || '०')}-${NepaliUtils.toNepNum(a.a || '०')}-${NepaliUtils.toNepNum(a.p || '०')}-${NepaliUtils.toNepNum(a.d || '०')}`;
-        const rowThaili = CaseStore.calcRowKayamThaili ? CaseStore.calcRowKayamThaili(l, k) : CaseStore.calcRowMinVal(a);
-        rows += `<tr><td>${NepaliUtils.toNepNum(sn++)}</td><td>${l.vdc}-${l.ward}</td><td>${k}</td><td>${fa}</td><td>${a.path || '-'}/${a.cat || '-'}</td><td style="text-align:right;">${NepaliUtils.toNepNum(rowThaili)}</td></tr>`;
+        const pctNum = isHA ? (NepaliUtils.n2e(a.percent || '१००') || 100) : 100;
+        const pk = String(pctNum);
+        if (!groups[pk]) groups[pk] = { pctNum, pctNep: NepaliUtils.toNepNum(pctNum), items: [] };
+        groups[pk].items.push({ l, k, a });
       }));
+
+      let sn = 1, tableRows = '';
+      Object.keys(groups).sort((a, b) => parseFloat(b) - parseFloat(a)).forEach(pk => {
+        const g = groups[pk];
+        const thailiHdr = (isHA && g.pctNum < 100) ? `थैली अङ्क (${g.pctNep}% हकहिस्साको)` : 'थैली अङ्क';
+        tableRows += `<tr style="background:#f2f2f2; font-weight:bold;"><th>क्र.सं.</th><th>गा.वि.स.</th><th>कि.नं.</th><th>क्षेत्रफल</th><th>बाटो / वर्गिकरण</th><th>${thailiHdr}</th></tr>`;
+        g.items.forEach(({ l, k, a }) => {
+          const fa = a.sqm ? `${NepaliUtils.toNepNum(a.sqm)} व.मि.` : `${NepaliUtils.toNepNum(a.r || '०')}-${NepaliUtils.toNepNum(a.a || '०')}-${NepaliUtils.toNepNum(a.p || '०')}-${NepaliUtils.toNepNum(a.d || '०')}`;
+          const rowThaili = CaseStore.calcRowKayamThaili ? CaseStore.calcRowKayamThaili(l, k) : CaseStore.calcRowMinVal(a);
+          sumRowsDisplayed += rowThaili;
+          tableRows += `<tr><td>${NepaliUtils.toNepNum(sn++)}</td><td>${l.vdc}-${l.ward}</td><td>${k}</td><td>${fa}</td><td>${a.path || '-'}/${a.cat || '-'}</td><td style="text-align:right;">${NepaliUtils.toNepNum(rowThaili)}</td></tr>`;
+        });
+      });
+
+      let bulkDiffRow = '';
+      if (fin.bulkManual > sumRowsDisplayed) {
+        bulkDiffRow = `<tr><td colspan="5" style="text-align:right; font-weight:bold;">साविक एकमुष्ठ खरिद मूल्य अनुसार थप कायम थैली</td><td style="text-align:right; font-weight:bold;">${NepaliUtils.toNepNum(fin.bulkManual - sumRowsDisplayed)}</td></tr>`;
+      }
 
       let houseMergeRow = '';
       if (s.flags.add_house && s.houseEntries?.length) {
+        let hTotal = 0;
         const hParts = s.houseEntries.map(h => {
-          const kl = h.ks.join(', ');
-          if (s.houseEntries.length === 1 && h.count === '१') return `कि.नं. ${kl}`;
-          return `कि.नं. ${kl} मा ${h.count === '१' ? 'एउटा' : h.count + ' वटा'}`;
+          const kl = (h.ks || []).join(', ');
+          const hv = CaseStore.calcHouseEntryValue ? CaseStore.calcHouseEntryValue(h) : { value: NepaliUtils.n2e(h.price), pct: 100, pctNep: '१००' };
+          hTotal += hv.value;
+          const pctTxt = (hv.pct < 100) ? ` को ${hv.pctNep}% हिस्सा` : '';
+          if (s.houseEntries.length === 1 && h.count === '१') return `कि.नं. ${kl}${pctTxt}`;
+          return `कि.नं. ${kl}${pctTxt} मा ${h.count === '१' ? 'एउटा' : h.count + ' वटा'}`;
         });
-        houseMergeRow = `<tr><td colspan="5" style="text-align:right; font-weight:bold;">घरको मुल्य रू. (${hParts.join(', ')})</td><td style="text-align:right; font-weight:bold;">${NepaliUtils.toNepNum(fin.houseValTotal)}</td></tr>`;
+        houseMergeRow = `<tr><td colspan="5" style="text-align:right; font-weight:bold;">घरको मुल्य रू. (${hParts.join(', ')})</td><td style="text-align:right; font-weight:bold;">${NepaliUtils.toNepNum(hTotal)}</td></tr>`;
       }
 
       const grandTotalRow = `<tr style="font-weight:bold; background:#fefce8;"><td colspan="5" style="text-align:right;">कुल थैली (अक्षेरेपी ${NepaliUtils.numberToNepaliWords(fin.finalThaili)} रूपैयाँ)</td><td style="text-align:right;">${NepaliUtils.toNepNum(fin.finalThaili)}</td></tr>`;
-
       hrTableHtml = `<p style="margin:2px 0;">${hrDetail}को आधारमा देहाय बमोजिम थैली अङ्क कायम हुने ${regPhaatNote} ।</p>
-        <table class="doc-table">
-          <tr style="background:#f2f2f2;"><th>क्र.सं.</th><th>गा.वि.स.</th><th>कि.नं.</th><th>क्षेत्रफल</th><th>बाटो / वर्गिकरण</th><th>थैली अङ्क</th></tr>
-          ${rows}${houseMergeRow}${grandTotalRow}
-        </table>`;
+        <table class="doc-table">${tableRows}${bulkDiffRow}${houseMergeRow}${grandTotalRow}</table>`;
     } else if (s.flags.reg_fant) {
       hrTableHtml = `<p style="margin:2px 0;">रजिष्ट्रेशन फाँटबाट प्राप्त विवरण अनुसार कुल थैली अङ्क रू. <b>${NepaliUtils.toNepNum(fin.finalThaili)}</b> कायम हुने ${regPhaatNote} ।</p>`;
     }
 
-    const houseText = (s.flags.add_house && s.houseEntries?.length)
-      ? NepaliUtils.nepJoin(s.houseEntries.map(h => `कि.नं. ${NepaliUtils.nepJoin(h.ks.map(k => `<b>${k}</b>`))} मा भएको ${h.count} घरको मूल्य रू. <b>${h.price}</b> समेतको आधारमा `))
-      : '';
-    const thailiPrefix = s.flags.no_total ? '' : `${houseText}कायम भएको कुल थैली अंक रू. <b>${NepaliUtils.toNepNum(fin.finalThaili)}</b> अक्षेरेपी <b>${NepaliUtils.numberToNepaliWords(fin.finalThaili)}</b> रूपैयाँको `;
-
     const province = s.extra.province || 'बागमती प्रदेश';
-    const feeParts = [`${province}को आर्थिक ऐन बमोजिमको सेवा शुल्क रू. <b>${s.extra.fee_s || '०'}</b>`];
-    if (s.flags.late) feeParts.push(`विलम्ब शुल्क रू. <b>${s.extra.fee_l || '१००'}</b>`);
-    if (fin.labhakarAmount > 0) feeParts.push(`पुँजीगत लाभकर रू. <b>${NepaliUtils.toNepNum(fin.labhakarAmount)}</b>`);
-    const feeText = ((s.flags.rec_house || s.flags.reg_fant) && !s.flags.no_total) ? (thailiPrefix + NepaliUtils.nepJoin(feeParts)) : NepaliUtils.nepJoin(feeParts);
+    let feeText = '';
+
+    // बहु-मृतक (२ वा सोभन्दा बढी मृतक) हुँदा अलग-अलग थैली, सेवा शुल्क र विलम्ब शुल्क
+    if (fin.perDeceased && fin.perDeceased.length > 1 && (s.flags.rec_house || s.flags.reg_fant || fin.finalThaili > 0)) {
+      const thailiListTxt = NepaliUtils.nepJoin(fin.perDeceased.map(d => `मृतक <b>${d.name}</b>को थैली रू. <b>${NepaliUtils.toNepNum(d.thaili)}</b>`));
+      const sewaListTxt = NepaliUtils.nepJoin(fin.perDeceased.map(d => `रू. <b>${NepaliUtils.toNepNum(d.sewa)}</b>`));
+      const totSewa = fin.totalMultiSewa;
+      const totLate = fin.totalMultiLate;
+      const totLabh = fin.totalMultiLabhakar;
+
+      feeText = `${thailiListTxt} को ${province}को आर्थिक ऐन बमोजिमको सेवा शुल्क क्रमशः ${sewaListTxt} गरी कुल रू. <b>${NepaliUtils.toNepNum(totSewa)}</b> (${NepaliUtils.numberToNepaliWords(totSewa)})`;
+      if (totLate > 0) feeText += ` र कुल विलम्ब शुल्क रू. <b>${NepaliUtils.toNepNum(totLate)}</b>`;
+      if (totLabh > 0) feeText += ` तथा पुँजीगत लाभकर रू. <b>${NepaliUtils.toNepNum(totLabh)}</b>`;
+      feeText += ` राजस्व असुली भई`;
+    } else {
+      const houseText = (!isTableMode && s.flags.add_house && s.houseEntries?.length)
+        ? NepaliUtils.nepJoin(s.houseEntries.map(h => {
+            const hv = CaseStore.calcHouseEntryValue ? CaseStore.calcHouseEntryValue(h) : { value: NepaliUtils.n2e(h.price), pct: 100, pctNep: '१००' };
+            const pctTxt = (hv.pct < 100) ? `को ${hv.pctNep}% हिस्सा ` : '';
+            return `कि.नं. ${NepaliUtils.nepJoin((h.ks || []).map(k => `<b>${k}</b>`))} ${pctTxt}मा भएको ${h.count} घरको मूल्य रू. <b>${NepaliUtils.toNepNum(hv.value)}</b> समेतको आधारमा `;
+          }))
+        : '';
+      const thailiPrefix = s.flags.no_total ? '' : `${houseText}कायम भएको कुल थैली अंक रू. <b>${NepaliUtils.toNepNum(fin.finalThaili)}</b> अक्षेरेपी <b>${NepaliUtils.numberToNepaliWords(fin.finalThaili)}</b> रूपैयाँको `;
+      const feeParts = [`${province}को आर्थिक ऐन बमोजिमको सेवा शुल्क रू. <b>${s.extra.fee_s || '०'}</b>`];
+      if (s.flags.late) feeParts.push(`विलम्ब शुल्क रू. <b>${s.extra.fee_l || '१००'}</b>`);
+      if (fin.labhakarAmount > 0) feeParts.push(`पुँजीगत लाभकर रू. <b>${NepaliUtils.toNepNum(fin.labhakarAmount)}</b>`);
+      feeText = (((s.flags.rec_house || s.flags.reg_fant) && !s.flags.no_total) ? (thailiPrefix + NepaliUtils.nepJoin(feeParts)) : NepaliUtils.nepJoin(feeParts)) + ' असुली भई';
+    }
 
     const haqParts = (s.haq_groups || []).map(g => `<b>${NepaliUtils.nepJoin(g.names)}ले द.नं. ${g.reg} मिति ${g.dt} को</b>`);
     const haqNote = haqParts.length ? `, हकदारहरू मध्येका ${NepaliUtils.nepJoin(haqParts)} निवेदनबाट दिएको मञ्जुरी` : '';
     const extrainfo = s.extra.sanakhat_extra?.trim() ? ` साथै ${s.extra.sanakhat_extra.trim()}` : '';
 
+    const autoMulyankanHtml = `माग दावी अनुसारका जग्गा निवेदकको नाममा नामसारी गरिदिनका लागि अनुरोध गर्दै ${recText}, मृतक र निवेदकहरू बीचको नाता प्रमाणपत्र, मृत्युदर्ता, निवेदकको नागरिकता र सनाखत${haqNote}${extrainfo} लगायतका प्रमाणहरूको आधारमा ${feeText}`;
+
+    // ४. निर्णय पार्ट (Auto HTML)
     let mohiText = '';
     if (s.flags.mohi && s.mohis?.length) {
       mohiText = ' ' + NepaliUtils.nepJoin(s.mohis.map(m => {
@@ -192,20 +198,118 @@
     }
 
     let vargText = '';
-    if (s.flags.vargikaran && s.extra.varg_kittas?.length) {
-      const cm = {};
-      s.extra.varg_kittas.forEach(kn => {
-        let cat = '.......';
-        for (const k in s.areas) { if (k.endsWith('_' + kn)) { cat = s.areas[k].cat || '.......'; break; } }
-        if (!cm[cat]) cm[cat] = [];
-        cm[cat].push(`<b>${NepaliUtils.toNepNum(kn)}</b>`);
-      });
-      vargText = ` र ${s.extra.varg_source || 'मोठ फाँटबाट भिडीआए बमोजिम'} श्रेस्ता पुर्जामा ${NepaliUtils.nepJoin(Object.keys(cm).map(c => `कि.नं. ${NepaliUtils.nepJoin(cm[c])} लाई <b>${c}</b> क्षेत्र`))} जनाउन`;
+    if (s.flags.vargikaran) {
+      if (isTableMode) {
+        vargText = ` र ${s.extra.varg_source || ''} श्रेस्ता पुर्जामा माथि तालिकाबमोजिम बर्गीकरण जनाउन`;
+      } else if (s.extra.varg_kittas?.length) {
+        const cm = {};
+        s.extra.varg_kittas.forEach(kn => {
+          let cat = '.......';
+          for (const k in s.areas) { if (k.endsWith('_' + kn)) { cat = s.areas[k].cat || '.......'; break; } }
+          if (!cm[cat]) cm[cat] = [];
+          cm[cat].push(`<b>${NepaliUtils.toNepNum(kn)}</b>`);
+        });
+        vargText = ` र ${s.extra.varg_source || ''} श्रेस्ता पुर्जामा ${NepaliUtils.nepJoin(Object.keys(cm).map(c => `कि.नं. ${NepaliUtils.nepJoin(cm[c])} लाई <b>${c}</b> क्षेत्र`))} जनाउन`;
+      }
     }
 
     const hissaText = s.flags.hissa ? ' को हकहिस्सा मात्र' : '';
     const guthiText = s.flags.guthi ? ' <b>गुठी यथावत कायम राखी</b> ' : '';
     const extraDec = s.extra.extra_decision?.trim() ? ` साथै ${s.extra.extra_decision.trim()}` : '';
+    const autoNirnayaHtml = `मुलुकी देवानी संहिता ऐन, २०७४ को दफा २३९(१) बमोजिमको हकदार ${activeNamesOnly}को नाममा ${namsariLandFinal}${hissaText}${guthiText}${mohiText} मालपोत ऐन, २०३४ को दफा ८(१) बमोजिम नामसारी हुन${vargText}${extraDec} आवश्यक निर्णयार्थ पेश ।`;
+
+    return { fin, appTable, mrtkTable, hrTableHtml, autoNivedakHtml, autoMothHtml, autoMulyankanHtml, autoNirnayaHtml };
+  }
+
+  function renderPanel(s, off) {
+    s.docOverrides = s.docOverrides || {};
+    s.docOverrides.tippani = s.docOverrides.tippani || { nivedak: null, moth: null, mulyankan: null, nirnaya: null };
+    const ov = s.docOverrides.tippani;
+    const parts = buildTippaniparts(s, off);
+    const fin = parts.fin;
+
+    const panel = document.getElementById('tabEditorPanel');
+    panel.innerHTML = `
+      <div class="input-group" style="background:#eff6ff; border-color:#93c5fd;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <b>९. टिप्पणी सम्पादन (४ खण्ड)</b>
+          <button type="button" onclick="DataEntryModal.open('anya')" class="btn btn-blue" style="width:auto; margin:0; padding:4px 10px;">📝 पूरा डाटा Popup</button>
+        </div>
+        <div class="row-2" style="margin-top:6px;">
+          <div><label>मि.नं.:</label><input type="text" id="tp_mn" class="input-box" value="${s.meta.misil_no || ''}" placeholder="प्रिन्टमा आउने"></div>
+          <div><label>मि. मिति:</label><input type="text" id="tp_md" class="input-box bs-date-input" maxlength="10" value="${s.meta.misil_date || ''}" placeholder="प्रिन्टमा आउने"></div>
+        </div>
+        <div id="tp_fin_summary" style="font-size:12.5px; color:#1e40af; background:#fff; padding:5px 8px; border-radius:4px; border:1px solid #bfdbfe;"></div>
+      </div>
+
+      <div class="input-group">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label>१. निवेदक / माग दावी पार्ट:</label>
+          <span class="tp-reset" data-k="nivedak" style="font-size:11.5px; color:#2563eb; cursor:pointer;">🔄 अटो</span>
+        </div>
+        <textarea id="tp_sec_nivedak" class="input-box" style="height:82px; font-size:13.5px !important;">${ov.nivedak !== null ? ov.nivedak : stripTags(parts.autoNivedakHtml)}</textarea>
+
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label>२. मोठ / रोक्का पार्ट:</label>
+          <span class="tp-reset" data-k="moth" style="font-size:11.5px; color:#2563eb; cursor:pointer;">🔄 अटो</span>
+        </div>
+        <textarea id="tp_sec_moth" class="input-box" style="height:64px; font-size:13.5px !important;">${ov.moth !== null ? ov.moth : stripTags(parts.autoMothHtml)}</textarea>
+
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label>३. न्युनत्तम मुल्याङ्कन / राजस्व पार्ट:</label>
+          <span class="tp-reset" data-k="mulyankan" style="font-size:11.5px; color:#2563eb; cursor:pointer;">🔄 अटो</span>
+        </div>
+        <textarea id="tp_sec_mulyankan" class="input-box" style="height:90px; font-size:13.5px !important;">${ov.mulyankan !== null ? ov.mulyankan : stripTags(parts.autoMulyankanHtml)}</textarea>
+
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label>४. निर्णय पार्ट:</label>
+          <span class="tp-reset" data-k="nirnaya" style="font-size:11.5px; color:#2563eb; cursor:pointer;">🔄 अटो</span>
+        </div>
+        <textarea id="tp_sec_nirnaya" class="input-box" style="height:78px; font-size:13.5px !important;">${ov.nirnaya !== null ? ov.nirnaya : stripTags(parts.autoNirnayaHtml)}</textarea>
+      </div>`;
+
+    panel.querySelector('#tp_mn').oninput = e => { s.meta.misil_no = e.target.value; s.meta.misil_generated = !!e.target.value.trim(); CaseStore.notifyChange(); };
+    panel.querySelector('#tp_md').oninput = e => { s.meta.misil_date = e.target.value; CaseStore.notifyChange(); };
+
+    ['nivedak', 'moth', 'mulyankan', 'nirnaya'].forEach(k => {
+      panel.querySelector('#tp_sec_' + k).oninput = e => {
+        s.docOverrides.tippani[k] = e.target.value;
+        CaseStore.notifyChange();
+      };
+    });
+
+    panel.querySelectorAll('.tp-reset').forEach(btn => {
+      btn.onclick = () => {
+        const k = btn.dataset.k;
+        s.docOverrides.tippani[k] = null;
+        const fresh = buildTippaniparts(s, off);
+        const map = { nivedak: fresh.autoNivedakHtml, moth: fresh.autoMothHtml, mulyankan: fresh.autoMulyankanHtml, nirnaya: fresh.autoNirnayaHtml };
+        panel.querySelector('#tp_sec_' + k).value = stripTags(map[k]);
+        CaseStore.notifyChange();
+      };
+    });
+  }
+
+  function renderPreview(s, off) {
+    s.docOverrides = s.docOverrides || {};
+    const ov = s.docOverrides.tippani || {};
+    const parts = buildTippaniparts(s, off);
+    const fin = parts.fin;
+
+    const finEl = document.getElementById('tp_fin_summary');
+    if (finEl) {
+      if (fin.perDeceased?.length > 1) {
+        finEl.innerHTML = fin.perDeceased.map(d => `<b>${d.name}:</b> थैली ${NepaliUtils.toNepNum(d.thaili)} → सेवा ${NepaliUtils.toNepNum(d.sewa)}, विलम्ब ${NepaliUtils.toNepNum(d.lateFee)}`).join('<br>') +
+          `<br><b>कुल सेवा: रू. ${NepaliUtils.toNepNum(fin.totalMultiSewa)} | कुल विलम्ब: रू. ${NepaliUtils.toNepNum(fin.totalMultiLate)}</b>`;
+      } else {
+        finEl.innerHTML = `कायम थैली: <b>रू. ${NepaliUtils.toNepNum(fin.finalThaili)}</b> | सेवा: <b>रू. ${s.extra.fee_s || '०'}</b> | लाभकर: <b>रू. ${NepaliUtils.toNepNum(fin.labhakarAmount)}</b>`;
+      }
+    }
+
+    const nivBody = (ov.nivedak !== null && ov.nivedak !== undefined) ? escHtml(ov.nivedak) : parts.autoNivedakHtml;
+    const mothBody = (ov.moth !== null && ov.moth !== undefined) ? escHtml(ov.moth) : parts.autoMothHtml;
+    const mulBody = (ov.mulyankan !== null && ov.mulyankan !== undefined) ? escHtml(ov.mulyankan) : parts.autoMulyankanHtml;
+    const nirBody = (ov.nirnaya !== null && ov.nirnaya !== undefined) ? escHtml(ov.nirnaya) : parts.autoNirnayaHtml;
 
     document.getElementById('preview').innerHTML = `
       <div id="docLetterhead"></div>
@@ -215,17 +319,13 @@
       </table>
       <table style="width:100%; border:none; border-collapse:collapse; margin-bottom:10px;">
         <tr>
-          <td style="width:65%; vertical-align:top; padding-right:10px;">${appTable}</td>
-          <td style="width:35%; vertical-align:top;">${mrtkTable}</td>
+          <td style="width:65%; vertical-align:top; padding-right:10px;">${parts.appTable}</td>
+          <td style="width:35%; vertical-align:top;">${parts.mrtkTable}</td>
         </tr>
       </table>
       <p style="text-indent:10px; margin:2px;">श्रीमान्,</p>
-      <p style="text-indent:50px; margin:2px;">
-        ${off.def_dist} जिल्ला ${landFinal} जग्गाधनी ${landownerNames}को नाममा दर्ता रही आएकोमा ${decDts} मा मृत्यु भएकोले ${nijaText}को शेषपछिको हक खाने नजिकको ${s.apps.length > 1 ? 'हकदारहरू हामी मात्र भएकोले हाम्रो' : 'हकदार म मात्र भएकोले मेरो'} नाममा नामसारी गरिपाउँ भनी ${nivedakKa} द.नं. <b>${s.meta.darta_no || '.......'}</b> मिति <b>${s.meta.darta_date || '.......'}</b> को माग निवेदन दिनुभएको ।
-      </p>
-      <p style="text-indent:50px; margin:2px;">
-        ${s.extra.moth_status || ''} ${hrTableHtml} माग दावी अनुसारका जग्गा निवेदकको नाममा नामसारी गरिदिनका लागि अनुरोध गर्दै ${recText}, मृतक र निवेदकहरू बीचको नाता प्रमाणपत्र, मृत्युदर्ता, निवेदकको नागरिकता र सनाखत${haqNote}${extrainfo} लगायतका प्रमाणहरूको आधारमा ${feeText} असुली भई मुलुकी देवानी संहिता ऐन, २०७४ को दफा २३९(१) बमोजिमको हकदार ${activeNamesOnly}को नाममा ${namsariLandFinal}${hissaText}${guthiText}${mohiText} मालपोत ऐन, २०३४ को दफा ८(१) बमोजिम नामसारी हुन${vargText}${extraDec} आवश्यक निर्णयार्थ पेश ।
-      </p>`;
+      <p style="text-indent:50px; margin:2px;">${nivBody}</p>
+      <p style="text-indent:50px; margin:2px;">${mothBody} ${parts.hrTableHtml} ${mulBody} ${nirBody}</p>`;
   }
 
   global.NamsariTabRenderers.tippani = { renderPanel, renderPreview };

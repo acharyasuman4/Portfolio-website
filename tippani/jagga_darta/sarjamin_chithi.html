@@ -638,7 +638,7 @@ try {
       const gs = getGlobalSettings();
       const dist = gs.def_dist || "सिन्धुपाल्चोक";
       return [
-        { id: 1, sn: 1, name: "श्री नापी कार्यालय,", addr: dist, desc: "फिल्ड नाँपजाँच/निरीक्षणका लागि प्रतिनिधी पठाइदिनुहुन ।", checked: true },
+        { id: 1, sn: 1, name: "श्री नापी कार्यालय,", addr: dist, desc: "फिल्ड नाँपजाँच/निरीक्षणका लागि प्रतिनिधी पठाइ स्थलगत सर्जमिन सहितको प्राविधिक प्रतिवेदन यस कार्यालयलाई उपलब्ध गराइदिनुहुन ।", checked: true },
         { id: 2, sn: 2, name: "श्री वडा कार्यालय,", addr: dist, desc: "सर्जमिन हुने दिन प्रतिनिधी खटाइ आवश्यक सहयोग गरिदिनुहुन ।", checked: true }
       ];
     }
@@ -972,7 +972,7 @@ try {
     function buildFullSarjaminChithiBody(rec) {
       const kittaCount = (rec?.lands && rec.lands.length) ? rec.lands.length : 1;
       const landWord = (kittaCount === 1) ? "जग्गा" : "जग्गाहरू";
-      const serjaminBefore = `मिसिल संलग्न हकदावीको ३५ दिने सार्वजानिक सूचना प्रकाशन भई सोको म्याद भुक्तान भएको, सम्बन्धित निकायबाट सूचना टाँसको जानकारी प्राप्त भई आएको, कोही कसैको दावी विरोध नपरेको देखिएको हुँदा पछि प्रमाण बुझ्दा ठहरेबमोजिम हुनेगरि हाललाई उक्त ${landWord}`;
+      const serjaminBefore = `उक्त ${landWord}`;
 
       if (!rec) return `${serjaminBefore} ${SERJAMIN_AFTER_PART}`;
       const { nivedakBibaran, nivedakPaxiBibaran } = computeNivedakParts(rec);

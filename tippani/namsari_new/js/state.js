@@ -64,6 +64,11 @@ const MISIL_COUNTERS_V2_KEY = 'namsari_misil_counters_v2';
     currentCase.meta.misil_date = cleanDt;
     currentCase.meta.misil_generated = true;
 
+    if (currentCase._pendingSubmissionId && global.DualCloudSync?.getCurrentUser()) {
+      DualCloudSync.updatePublicSubmissionStatus(currentCase._pendingSubmissionId, "accepted").catch(() => {});
+      delete currentCase._pendingSubmissionId;
+    }
+
     const info = getNextMisilInfo();
     const issuedNum = parseInt(NepaliUtils.n2e(cleanNo), 10);
     if (!isNaN(issuedNum) && issuedNum >= info.nextNo) {
@@ -167,6 +172,12 @@ issue_sarjamin: false,
         aadeshFinal: 'भूमि प्रशासन निर्देशिका, २०८१ को दफा १९९ को उपदफा १ख बमोजिम थप प्रमाण बुझ्नुपर्ने देखियो । अतः उल्लिखित कित्ता जग्गाको हकभोग कसले गरेको छ ? निवेदकको माग बमोजिम नामसारी गरिदिँदा कोही कसैको हकभोगमा प्रतिकूल असर पर्छ/पर्दैन? यस अघि कोही कसैले नामसारी सम्बन्धमा यस कार्यालयबाट कार्यवाही चलाएको छ/छैन? लगायतका उल्लिखित सम्पूर्ण व्यहोरा खुलाई हकदावी सम्बन्धमा ३५ दिने सार्वजानिक सूचना मुलुकी देवानी कार्यविधि संहिता, २०७४ को दफा २८२ बमोजिम राष्ट्रिय दैनिकमा समेत प्रकाशित गर्नू । सूचनाको म्यादभित्र दावि परे मिसिल सामेल गरि र नपरे म्याद भुक्तान भएपछि सूचना प्रकाशित भएको पत्रिका र सूचना टाँसको जानकारी समेत मिसिल सामेल गरी पेश गर्नू ।',
         suchanaFinal: 'यो सुचना प्रकाशित गरिएको छ । अतः मृतक ज.ध.को स्याहार सम्भार काजकिरिया गर्ने कोही व्यक्ति वा अरू कानूनी हकवाला भए यो सूचना प्रकाशित भएको मितिले ३५ दिनभित्र आफूसँग भएको सबुत प्रमाणहरू संलग्न राखी आफैं वा वारेस मार्फत दावी/उजुरी गर्न आउनुहोला/हकदावी गर्नुहोला । म्याद नाघी आएको दावी/उजुरी उपर कुनै कार्यवाही नहुने र नियमानुसार भई जाने व्यहोरा समेत यसै सूचनाद्वारा जानकारी गराइन्छ ।'
       },
+      docOverrides: {
+        tippani: { nivedak: null, moth: null, mulyankan: null, nirnaya: null },
+        suchana_aadesh: { body: null },
+        suchana: { body: null },
+        suchana_chithi: { body: null }
+      },
       tabMeta: {
         suchana_dt: '', suchana_cn: '',
         sarj_aadesh_dt: '', sarj_cn: '', sarj_dt: '', sarj_place: '', sarj_witness: ''
@@ -261,7 +272,7 @@ issue_sarjamin: false,
     dl.innerHTML = sorted.length ? sorted.map(r => `<option value="${r}">`).join('') : '<option value="गोरेटो बाटो"><option value="नभएको"><option value="कच्ची मोटर बाटो">';
   }
 
-  function syncRecsFromLands() {
+function syncRecsFromLands() {
     if (!currentCase.lands.length) return;
     const map = new Map();
     currentCase.lands.forEach(l => {
@@ -269,14 +280,7 @@ issue_sarjamin: false,
       if (mp) map.set(`${mp.currentLocal}_${mp.currentWard}`, mp);
     });
     map.forEach(val => {
-      if (!currentCase.namsari_recs.some(r => r.loc === val.currentLocal && r.ward === val.currentWard)) {
-        if (currentCase.namsari_recs.length === 1 && !currentCase.namsari_recs[0].loc) {
-          currentCase.namsari_recs[0].loc = val.currentLocal;
-          currentCase.namsari_recs[0].ward = val.currentWard;
-        } else {
-          currentCase.namsari_recs.push({ loc: val.currentLocal, ward: val.currentWard, sc: '', sd: '' });
-        }
-      }
+      // जग्गाको ठेगानाबाट केवल घरबाटो सिफारिस (न्यूनतम मूल्याङ्कन) मा मात्र थपिने
       if (!currentCase.hr_recs.some(r => r.loc === val.currentLocal && r.ward === val.currentWard)) {
         currentCase.hr_recs.push({ loc: val.currentLocal, ward: val.currentWard, sc: '', sd: '' });
       }
@@ -305,6 +309,24 @@ issue_sarjamin: false,
     const hp = Math.ceil(NepaliUtils.n2e((currentCase.purchasePrices || {})[id] || 0) * (pc / 100));
     const op = Math.ceil(NepaliUtils.n2e((currentCase.otherPrices || {})[id] || 0));
     return Math.max(rm, hp, op);
+  }
+  function calcHouseEntryValue(h) {
+    if (!h) return { value: 0, pct: 100, pctNep: '१००' };
+    const raw = NepaliUtils.n2e(h.price || 0);
+    if (!currentCase.flags.modal_hissa || !(h.ks && h.ks.length)) {
+      return { value: Math.ceil(raw), pct: 100, pctNep: '१००' };
+    }
+    const pcts = [];
+    h.ks.forEach(k => {
+      for (const l of (currentCase.lands || [])) {
+        const a = (currentCase.areas || {})[`${l.vdc}_${l.ward}_${k}`];
+        if (a) { pcts.push(NepaliUtils.n2e(a.percent || '१००') || 100); break; }
+      }
+    });
+    const avgPct = pcts.length ? (pcts.reduce((s, x) => s + x, 0) / pcts.length) : 100;
+    const val = (avgPct > 0 && avgPct < 100) ? Math.ceil((raw * avgPct) / 100) : Math.ceil(raw);
+    const cleanPct = Math.round(avgPct * 100) / 100;
+    return { value: val, pct: cleanPct, pctNep: NepaliUtils.toNepNum(cleanPct) };
   }
 
   // न्यूनतम मूल्याङ्कन, थैली अंक र राजस्व गणना (सेवा शुल्क + पुँजीगत लाभकर)
@@ -335,18 +357,17 @@ issue_sarjamin: false,
     }));
 
     const bulkManual = NepaliUtils.n2e(currentCase.bulkPurchase || 0);
-    let houseValTotal = 0;
+let houseValTotal = 0;
     if (currentCase.flags.add_house && currentCase.houseEntries) {
-      currentCase.houseEntries.forEach(h => { houseValTotal += NepaliUtils.n2e(h.price); });
+      currentCase.houseEntries.forEach(h => {
+        houseValTotal += calcHouseEntryValue(h).value;
+      });
     }
-    const finalThaili = Math.max(sumIndividualThaili, bulkManual) + houseValTotal;
-    if (currentCase.flags.reg_fant && NepaliUtils.n2e(currentCase.manualRegMinVal) > 0) {
-  minValTotal = Math.ceil(NepaliUtils.n2e(currentCase.manualRegMinVal));
-  sumIndividualThaili = Math.max(sumIndividualThaili, minValTotal);
-}
+    const landFinalThaili = Math.max(sumIndividualThaili, bulkManual);
+    const finalThaili = landFinalThaili + houseValTotal;
 
     let computedSewa = null, labhakarAmount = 0;
-    if (landRevenueMaster && landRevenueMaster.rates && (currentCase.flags.rec_house || finalThaili > 0)) {
+    if (landRevenueMaster && landRevenueMaster.rates && (currentCase.flags.rec_house || currentCase.flags.reg_fant || finalThaili > 0)) {
       const prov = currentCase.extra.province || 'बागमती प्रदेश';
       const relKey = (currentCase.extra.rel_type === 'outside') ? 'नामसारी (तीन पुस्ता बाहिर)' : 'नामसारी (तीन पुस्ता भित्र)';
       const td = landRevenueMaster.rates[prov]?.[relKey];
@@ -362,9 +383,118 @@ issue_sarjamin: false,
           if (lr) labhakarAmount = Math.ceil(finalThaili * NepaliUtils.n2e(lr[`rural_${ht}`]) / 100);
         }
       }
-    }
-    return { minValTotal, sumIndividualThaili, bulkManual, houseValTotal, finalThaili, highPurchaseKittas, computedSewa, labhakarAmount };
+      // बहु-मृतक अनुसार अलग-अलग थैली, सेवा शुल्क र विलम्ब शुल्क गणना
+    const perDeceased = [];
+    const mrtkList = currentCase.mrtks || [];
+    if (mrtkList.length > 1) {
+      const toDays = s => {
+        const p = NepaliUtils.toEngStr(s).split(/[।/.\-]/).map(Number);
+        return p.length === 3 ? (p[0] * 365 + p[1] * 32 + p[2]) : 0;
+      };
+      const rdDays = toDays(currentCase.meta.darta_date);
+      const baseLateAmt = NepaliUtils.n2e(currentCase.extra.fee_l || '१००') || 100;
 
+      const findGroupForKitta = (kk) => (currentCase.ownerKittaLinks || []).find(g => (g.kittaKeys || []).includes(kk));
+      const matchesDeceased = (lo, mi) => {
+        if (!lo) return false;
+        if (typeof lo.fromMrtkIndex === 'number') return lo.fromMrtkIndex === mi;
+        if (typeof lo.linkedMrtkIndex === 'number') return lo.linkedMrtkIndex === mi;
+        return (lo.name || '').trim() === (mrtkList[mi]?.name || '').trim();
+      };
+
+      const prov = currentCase.extra.province || 'बागमती प्रदेश';
+      const relKey = (currentCase.extra.rel_type === 'outside') ? 'नामसारी (तीन पुस्ता बाहिर)' : 'नामसारी (तीन पुस्ता भित्र)';
+      const td = landRevenueMaster?.rates?.[prov]?.[relKey];
+      const ht = currentCase.extra.hold_type || 'old';
+
+      mrtkList.forEach((m, mi) => {
+        let mLandThaili = 0, mHouseThaili = 0;
+
+        if (currentCase.flags.reg_fant && NepaliUtils.n2e(currentCase.manualRegMinVal) > 0) {
+          mLandThaili = Math.ceil(landFinalThaili / mrtkList.length);
+        } else {
+          (currentCase.lands || []).forEach(l => l.ks.forEach(k => {
+            const kk = `${l.vdc}_${l.ward}_${k}`;
+            const rowVal = calcRowKayamThaili(l, k);
+            if (!rowVal) return;
+            const g = findGroupForKitta(kk);
+            if (g && g.ownerIndices?.length) {
+              const deceasedOwners = g.ownerIndices.filter(oi => isLandownerDeceased(currentCase.landowners[oi], currentCase));
+              const myCnt = g.ownerIndices.filter(oi => matchesDeceased(currentCase.landowners[oi], mi)).length;
+              if (deceasedOwners.length > 0 && myCnt > 0) {
+                mLandThaili += Math.ceil((rowVal * myCnt) / deceasedOwners.length);
+              }
+            } else {
+              mLandThaili += Math.ceil(rowVal / mrtkList.length);
+            }
+          }));
+
+          if (bulkManual > sumIndividualThaili) {
+            mLandThaili += Math.ceil((bulkManual - sumIndividualThaili) / mrtkList.length);
+          }
+        }
+
+        if (currentCase.flags.add_house && currentCase.houseEntries?.length) {
+          currentCase.houseEntries.forEach(h => {
+            const hv = calcHouseEntryValue(h).value;
+            const k0 = h.ks?.[0];
+            let g = null;
+            if (k0) {
+              for (const l of (currentCase.lands || [])) {
+                const candidate = findGroupForKitta(`${l.vdc}_${l.ward}_${k0}`);
+                if (candidate) { g = candidate; break; }
+              }
+            }
+            if (g && g.ownerIndices?.length) {
+              const deceasedOwners = g.ownerIndices.filter(oi => isLandownerDeceased(currentCase.landowners[oi], currentCase));
+              const myCnt = g.ownerIndices.filter(oi => matchesDeceased(currentCase.landowners[oi], mi)).length;
+              if (deceasedOwners.length > 0 && myCnt > 0) {
+                mHouseThaili += Math.ceil((hv * myCnt) / deceasedOwners.length);
+              }
+            } else {
+              mHouseThaili += Math.ceil(hv / mrtkList.length);
+            }
+          });
+        }
+
+        const mThaili = mLandThaili + mHouseThaili;
+        let mSewa = 0, mLabhakar = 0;
+        if (td) {
+          const sr = (td.sewa || []).find(r => mThaili >= NepaliUtils.n2e(r.from) && mThaili <= (r.to === '' ? Infinity : NepaliUtils.n2e(r.to)));
+          if (sr) {
+            const rv = NepaliUtils.n2e(sr.rural);
+            mSewa = Math.ceil(rv < 25 ? (mThaili * rv / 100) : rv);
+          }
+          if (currentCase.extra.rel_type === 'outside' && td.labhakar) {
+            const lr = td.labhakar.find(r => mThaili >= NepaliUtils.n2e(r.from) && mThaili <= (r.to === '' ? Infinity : NepaliUtils.n2e(r.to)));
+            if (lr) mLabhakar = Math.ceil(mThaili * NepaliUtils.n2e(lr[`rural_${ht}`]) / 100);
+          }
+        }
+
+        const mdDays = toDays(m.dt);
+        let mLate = 0;
+        if (currentCase.flags.late) {
+          mLate = (rdDays > 0 && mdDays > 0) ? ((rdDays - mdDays) >= 36 ? baseLateAmt : 0) : baseLateAmt;
+        }
+
+        perDeceased.push({ name: m.name, rel: m.rel, dt: m.dt, thaili: mThaili, sewa: mSewa, lateFee: mLate, labhakar: mLabhakar });
+      });
+    }
+
+    const totalMultiSewa = perDeceased.reduce((a, b) => a + b.sewa, 0);
+    const totalMultiLate = perDeceased.reduce((a, b) => a + b.lateFee, 0);
+    const totalMultiLabhakar = perDeceased.reduce((a, b) => a + b.labhakar, 0);
+
+    return {
+      minValTotal, sumIndividualThaili, bulkManual, landFinalThaili, houseValTotal, finalThaili,
+      highPurchaseKittas,
+      computedSewa: perDeceased.length ? totalMultiSewa : computedSewa,
+      labhakarAmount: perDeceased.length ? totalMultiLabhakar : labhakarAmount,
+      perDeceased, totalMultiSewa, totalMultiLate, totalMultiLabhakar
+    };
+    }
+    
+    return { minValTotal, sumIndividualThaili, bulkManual, landFinalThaili, houseValTotal, finalThaili, highPurchaseKittas, computedSewa, labhakarAmount, perDeceased: [], totalMultiSewa: 0, totalMultiLate: 0, totalMultiLabhakar: 0};
     
   }
 
@@ -381,6 +511,7 @@ issue_sarjamin: false,
   }
 
   function recomputeDerived() {
+    recomputeOwnerKittaHissa();
     if (!currentCase.manualMoth) currentCase.extra.moth_status = generateMothStatusText();
     if (!currentCase.namsari_recs_manual && currentCase.apps[0]?.addr) {
       const m = matchAddressToRecommendation(currentCase.apps[0].addr);
@@ -413,6 +544,28 @@ issue_sarjamin: false,
       currentCase.extra.fee_s = NepaliUtils.toNepNum(fin.computedSewa);
     }
 
+    
+    if (!currentCase.namsari_recs_manual && currentCase.apps?.length) {
+      const matchedList = [];
+      currentCase.apps.forEach(app => {
+        if (!app?.addr) return;
+        const m = matchAddressToRecommendation(app.addr);
+        if (m && !matchedList.some(x => x.loc === m.loc && x.ward === m.ward)) {
+          matchedList.push(m);
+        }
+      });
+      if (matchedList.length) {
+        matchedList.forEach((m, idx) => {
+          if (!currentCase.namsari_recs[idx]) {
+            currentCase.namsari_recs[idx] = { loc: m.loc, ward: m.ward, sc: '', sd: '' };
+          } else {
+            currentCase.namsari_recs[idx].loc = m.loc;
+            currentCase.namsari_recs[idx].ward = m.ward;
+          }
+        });
+      }
+    }
+
     // नाम फरक परेकोमा सिफारिसबाट सूचनाको frk अटो भरिने (म्यानुअल एडिट नभएसम्म)
     if (!currentCase.suchanaMeta.frk_manual && currentCase.flags.rec_name_diff && currentCase.name_diff_recs.length) {
       const parts = currentCase.name_diff_recs
@@ -423,6 +576,41 @@ issue_sarjamin: false,
 
     if (currentCase.meta.darta_no || currentCase.apps.length || currentCase.mrtks.length || currentCase.lands.length) {
       currentCase.isSelected = true;
+    }
+  }
+
+  function isLandownerDeceased(lo, s) {
+    if (!lo) return false;
+    if (typeof lo.fromMrtkIndex === 'number' && s.mrtks[lo.fromMrtkIndex]) return true;
+    if (typeof lo.linkedMrtkIndex === 'number' && s.mrtks[lo.linkedMrtkIndex]) return true;
+    return (s.mrtks || []).some(m => (m.name || '').trim() === (lo.name || '').trim());
+  }
+
+  function recomputeOwnerKittaHissa() {
+    const links = currentCase.ownerKittaLinks || [];
+    if (!links.length) return;
+    let hasPartial = false;
+
+    links.forEach(g => {
+      const owners = g.ownerIndices || [];
+      const totalOwners = owners.length;
+      const deceasedCnt = owners.filter(oi => isLandownerDeceased(currentCase.landowners[oi], currentCase)).length;
+      const rawPc = (totalOwners > 0 && deceasedCnt > 0)
+        ? Math.ceil((100 * deceasedCnt / totalOwners) * 100) / 100
+        : 100;
+      g.percent = rawPc;
+      g.percentNep = NepaliUtils.toNepNum(rawPc);
+      if (rawPc < 100) hasPartial = true;
+
+      (g.kittaKeys || []).forEach(kk => {
+        currentCase.areas[kk] = currentCase.areas[kk] || { r:'', a:'', p:'', d:'', sqm:'', rate:'', path:'', cat:'', percent:'१००' };
+        currentCase.areas[kk].percent = g.percentNep;
+      });
+    });
+
+    if (hasPartial) {
+      currentCase.flags.modal_hissa = true;
+      currentCase.flags.hissa = true;
     }
   }
 
@@ -458,8 +646,13 @@ function saveCurrentCase(silent = false) {
     NepaliUtils.FloatingTipot.saveSessionCase(currentCase);
     if (global.DualCloudSync && DualCloudSync.getCurrentUser()) {
   DualCloudSync.saveNamsariRecord(record).catch(e => console.warn("Cloud save warn:", e));
+  if (currentCase._pendingSubmissionId && global.DualCloudSync?.getCurrentUser()) {
+      DualCloudSync.updatePublicSubmissionStatus(currentCase._pendingSubmissionId, "accepted").catch(() => {});
+      delete currentCase._pendingSubmissionId;
+    }
 }
     return uid;
+    
   }
 
   function loadCaseByUniqueId(uid) {
@@ -593,6 +786,63 @@ function saveCurrentCase(silent = false) {
     listeners.forEach(fn => fn(currentCase, true));
   }
 
+  function loadPublicSubmission(sub) {
+    if (!sub || !sub.payload) return false;
+    const base = createEmptyCase();
+    currentCase = Object.assign(base, sub.payload);
+    currentCase.suchanaMeta = Object.assign(base.suchanaMeta, sub.payload.suchanaMeta || {});
+    currentCase.tipot = Object.assign(base.tipot, sub.payload.tipot || {});
+    currentCase._pendingSubmissionId = sub.subId;
+    currentCase.isSelected = true;
+    NepaliUtils.FloatingTipot.saveSessionCase(currentCase);
+    refreshAll();
+    return true;
+  }
+
+  async function deleteCaseByUniqueId(uid, officeCodeOpt) {
+    const norm = NepaliUtils.toEngStr(uid).trim();
+    const list = listSavedCases();
+    const idx = list.findIndex(x => x.unique_id === norm && (!officeCodeOpt || x.officeCode === officeCodeOpt));
+    if (idx < 0) return false;
+    const target = list[idx];
+
+    if (global.DualCloudSync && DualCloudSync.getCurrentUser()) {
+      await DualCloudSync.deleteNamsariRecord(target);
+    } else {
+      const trash = JSON.parse(localStorage.getItem('namsari_local_trash_v1') || '[]');
+      trash.unshift({ ...target, _deleted: true, deletedAt: new Date().toLocaleString(), deletedBy: 'offline' });
+      localStorage.setItem('namsari_local_trash_v1', JSON.stringify(trash));
+    }
+
+    list.splice(idx, 1);
+    localStorage.setItem(CASES_STORAGE_KEY, JSON.stringify(list));
+
+    if (getUniqueInfo().uid === norm) {
+      currentCase = createEmptyCase();
+      NepaliUtils.FloatingTipot.clearSessionCase();
+    }
+    refreshAll();
+    return true;
+  }
+
+  async function recoverCaseFromTrash(rec) {
+    if (!rec) return false;
+    if (global.DualCloudSync && DualCloudSync.getCurrentUser()) {
+      await DualCloudSync.recoverNamsariRecord(rec.recordId);
+    } else {
+      const trash = JSON.parse(localStorage.getItem('namsari_local_trash_v1') || '[]')
+        .filter(x => x.unique_id !== rec.unique_id);
+      localStorage.setItem('namsari_local_trash_v1', JSON.stringify(trash));
+    }
+    const list = listSavedCases();
+    const clean = { ...rec, _deleted: false };
+    const idx = list.findIndex(x => x.unique_id === clean.unique_id && x.officeCode === clean.officeCode);
+    if (idx >= 0) list[idx] = clean; else list.unshift(clean);
+    localStorage.setItem(CASES_STORAGE_KEY, JSON.stringify(list));
+    refreshAll();
+    return true;
+  }
+
 
   global.CaseStore = {
     get: () => currentCase,
@@ -617,7 +867,7 @@ function saveCurrentCase(silent = false) {
     getKeepLetterhead, 
     setKeepLetterhead,
     getCurrentOfficeCode, getCurrentFiscalAaba, getNextMisilInfo, setAdminStartingMisil, commitMisilNumber,calcRowKayamThaili,
-    refreshAll,
+    refreshAll, loadPublicSubmission, deleteCaseByUniqueId, recoverCaseFromTrash, calcHouseEntryValue, matchAddressToRecommendation, findCurrentMapping, findLocalInfo, matchClassification, recomputeDerived,
 
 refreshAll: () => { recomputeDerived(); listeners.forEach(fn => fn(currentCase, true)); },
 

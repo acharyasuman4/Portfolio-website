@@ -61,6 +61,42 @@
       nextBtn.textContent = (idx === SUBTABS.length - 1) ? '✅ सेभ गरी बन्द गर्नुहोस्' : 'अर्को ➡';
       nextBtn.className = (idx === SUBTABS.length - 1) ? 'btn btn-green' : 'btn btn-blue';
     }
+    // renderSubTabButtons() भित्र राख्ने:
+    const smartBtn = document.getElementById('de_smart_action_btn');
+    if (smartBtn) {
+      if (idx === SUBTABS.length - 1) {
+        const isOnline = !!(typeof DualCloudSync !== 'undefined' && DualCloudSync.getCurrentUser());
+        const s = CaseStore.get();
+        let label = '', actionType = 'tippani';
+
+        if (!isOnline) {
+          label = '📤 कार्यालयमा पेश गर्नुहोस्';
+          actionType = 'public_submit';
+          smartBtn.className = 'btn btn-amber';
+        } else {
+          const suchanaDone = !!(s.meta?.suchana_issued || (s.suchanaMeta?.cn || '').trim());
+          const sarjaminDone = !!(s.meta?.sarjamin_issued || (s.tabMeta?.sarj_cn || '').trim());
+          if (s.flags?.issue_suchana && !suchanaDone) {
+            label = '📢 सुचना आदेशमा जानुहोस्';
+            actionType = 'suchana_aadesh';
+            smartBtn.className = 'btn btn-amber';
+          } else if (s.flags?.issue_sarjamin && !sarjaminDone) {
+            label = '👥 सर्जमिन आदेशमा जानुहोस्';
+            actionType = 'sarjamin_aadesh';
+            smartBtn.className = 'btn btn-amber';
+          } else {
+            label = '📜 टिप्पणीमा जानुहोस्';
+            actionType = 'tippani';
+            smartBtn.className = 'btn btn-blue';
+          }
+        }
+        smartBtn.textContent = label;
+        smartBtn.dataset.action = actionType;
+        smartBtn.style.display = 'inline-block';
+      } else {
+        smartBtn.style.display = 'none';
+      }
+    }
   }
 
   function renderSummaryPreview(bodyEl) {
@@ -177,6 +213,19 @@
         autoSaveSilent();
         const idx = SUBTABS.findIndex(t => t.key === activeSubTab);
         if (idx > 0) switchSubTab(SUBTABS[idx - 1].key);
+      };
+    }
+    const smartBtn = document.getElementById('de_smart_action_btn');
+    if (smartBtn) {
+      smartBtn.onclick = () => {
+        autoSaveSilent();
+        const act = smartBtn.dataset.action;
+        close();
+        if (act === 'public_submit') {
+          if (typeof global.openPublicSubmitModal === 'function') global.openPublicSubmitModal();
+        } else if (act && typeof global.switchMainTab === 'function') {
+          global.switchMainTab(act);
+        }
       };
     }
   }

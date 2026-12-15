@@ -2,11 +2,11 @@
 (function (global) {
   global.NamsariTabRenderers = global.NamsariTabRenderers || {};
 
-  let activeStatusFilter = 'all'; // 'all' | 'initial' | 'suchana' | 'sarjamin' | 'completed'
+  let activeStatusFilter = 'all';
   let activeOfficeFilter = 'ALL';
   let reportState = {
     initialized: false,
-    periodType: 'monthly', // 'monthly' | 'quarterly' | 'yearly'
+    periodType: 'monthly',
     year: 2083,
     month: 8,
     quarter: 1,
@@ -18,7 +18,6 @@
     const todayBS = NepaliDateTool.getTodayBS();
     if (todayBS) {
       let y = todayBS.year, m = todayBS.month;
-      // प्रत्येक महिनाको ७ गतेसम्म अघिल्लो महिना डेफल्ट हुने
       if (todayBS.day <= 7) {
         if (m === 1) { m = 12; y = y - 1; }
         else { m = m - 1; }
@@ -63,10 +62,10 @@
     if (reportState.periodType === 'quarterly') {
       if (dp.aaba !== reportState.aaba) return false;
       const q = Number(reportState.quarter);
-      if (q === 1) return dp.month >= 4 && dp.month <= 6;   // साउन–असोज
-      if (q === 2) return dp.month >= 7 && dp.month <= 9;   // कार्तिक–पुस
-      if (q === 3) return dp.month >= 10 && dp.month <= 12; // माघ–चैत
-      return dp.month >= 1 && dp.month <= 3;                // वैशाख–असार
+      if (q === 1) return dp.month >= 4 && dp.month <= 6;
+      if (q === 2) return dp.month >= 7 && dp.month <= 9;
+      if (q === 3) return dp.month >= 10 && dp.month <= 12;
+      return dp.month >= 1 && dp.month <= 3;
     }
     return dp.aaba === reportState.aaba;
   }
@@ -116,6 +115,81 @@
     a.click();
   }
 
+  async function openOwnerTrashModal() {
+    let modal = document.getElementById('ownerTrashModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'ownerTrashModal';
+      modal.className = 'modal-overlay';
+      modal.style.zIndex = '1870';
+      modal.innerHTML = `
+        <div style="background:#fff; width:95vw; max-width:980px; max-height:86vh; margin:5vh auto; border-radius:10px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 15px 45px rgba(0,0,0,0.45);">
+          <div style="background:#7f1d1d; color:#fff; padding:10px 16px; display:flex; justify-content:space-between; align-items:center;">
+            <b>🗑️ मेटिएका फाइलहरू (Trash — केवल Owner ले रिकभर गर्न मिल्ने)</b>
+            <button type="button" onclick="document.getElementById('ownerTrashModal').style.display='none'" style="background:#0f172a; color:#fff; border:none; border-radius:4px; padding:4px 10px; cursor:pointer;">✕</button>
+          </div>
+          <div id="ownerTrashBody" style="padding:14px; overflow-y:auto;">लोड हुँदैछ...</div>
+        </div>`;
+      document.body.appendChild(modal);
+    }
+    modal.style.display = 'block';
+    const body = modal.querySelector('#ownerTrashBody');
+    body.innerHTML = 'लोड हुँदैछ...';
+
+    let list = [];
+    if (typeof DualCloudSync !== 'undefined' && DualCloudSync.getCurrentUser()) {
+      list = await DualCloudSync.fetchTrashedRecords();
+    } else {
+      list = JSON.parse(localStorage.getItem('namsari_local_trash_v1') || '[]');
+    }
+
+    if (!list.length) {
+      body.innerHTML = '<div style="padding:20px; text-align:center; color:#64748b;">Trash खाली छ ।</div>';
+      return;
+    }
+
+    body.innerHTML = `
+      <table class="doc-table" style="font-size:13.5px;">
+        <thead><tr style="background:#f1f5f9;"><th>Unique ID</th><th>निवेदक</th><th>जग्गाधनी</th><th>कार्यालय</th><th>मेटाउने र मिति</th><th>कार्य</th></tr></thead>
+        <tbody>
+          ${list.map((r, i) => `
+            <tr>
+              <td><b>${NepaliUtils.toNepNum(r.unique_id)}</b></td>
+              <td>${r.applicant_main || '-'}</td>
+              <td>${r.landowner_main || '-'}</td>
+              <td>${r.officeCode || '-'}</td>
+              <td><small>${r.deletedBy || '-'}<br>${r.deletedAt || ''}</small></td>
+              <td style="white-space:nowrap;">
+                <button type="button" class="btn btn-green tr-rec" data-i="${i}" style="width:auto; margin:0; padding:4px 10px;">♻️ Recover</button>
+                <button type="button" class="btn btn-red tr-purge" data-i="${i}" style="width:auto; margin:0 0 0 4px; padding:4px 8px;" title="स्थायी मेटाउने">✕</button>
+              </td>
+            </tr>`).join('')}
+        </tbody>
+      </table>`;
+
+    body.querySelectorAll('.tr-rec').forEach(btn => {
+      btn.onclick = async () => {
+        const rec = list[Number(btn.dataset.i)];
+        await CaseStore.recoverCaseFromTrash(rec);
+        alert(`✅ फाइल (${NepaliUtils.toNepNum(rec.unique_id)}) सफलतापूर्वक रिकभर भयो !`);
+        openOwnerTrashModal();
+      };
+    });
+    body.querySelectorAll('.tr-purge').forEach(btn => {
+      btn.onclick = async () => {
+        const rec = list[Number(btn.dataset.i)];
+        if (!confirm(`⚠️ के तपाईं फाइल (${NepaliUtils.toNepNum(rec.unique_id)}) स्थायी रूपमा मेटाउन चाहनुहुन्छ? पछि रिकभर हुँदैन!`)) return;
+        if (typeof DualCloudSync !== 'undefined' && DualCloudSync.getCurrentUser()) {
+          await DualCloudSync.permanentDeleteNamsariRecord(rec.recordId);
+        } else {
+          const lt = JSON.parse(localStorage.getItem('namsari_local_trash_v1') || '[]').filter(x => x.unique_id !== rec.unique_id);
+          localStorage.setItem('namsari_local_trash_v1', JSON.stringify(lt));
+        }
+        openOwnerTrashModal();
+      };
+    });
+  }
+
   function printDashboardReport() {
     document.body.classList.add('printing-dash-report');
     setTimeout(() => {
@@ -130,8 +204,7 @@
       const pop = document.getElementById('floatingTipotPopup');
       if (pop) {
         NepaliUtils.FloatingTipot.renderPopup();
-        pop.style.display = 'block';
-      }
+NepaliUtils.FloatingTipot.togglePopup();      }
     }, 50);
   }
 
@@ -143,14 +216,11 @@
       : NepaliUtils.buildOfficeCodeFromAddress(off.addr);
 
     const allCasesRaw = CaseStore.listSavedCases();
-    // Owner ले सबै वा छानेको कार्यालय, Staff/Admin ले आफ्नो कार्यालय मात्र
     const officeList = Array.from(new Set(allCasesRaw.map(c => c.officeCode).filter(Boolean)));
     if (myOfficeCode && !officeList.includes(myOfficeCode)) officeList.unshift(myOfficeCode);
 
     const scopedCases = allCasesRaw.filter(c => {
-      if (isOwner) {
-        return activeOfficeFilter === 'ALL' ? true : (c.officeCode === activeOfficeFilter);
-      }
+      if (isOwner) return activeOfficeFilter === 'ALL' ? true : (c.officeCode === activeOfficeFilter);
       return !c.officeCode || c.officeCode === myOfficeCode;
     });
 
@@ -176,9 +246,29 @@
     const periodMatchedCases = scopedCases.filter(matchesReportPeriod);
     const officeLabel = isOwner ? (activeOfficeFilter === 'ALL' ? 'सबै कार्यालय' : activeOfficeFilter) : `${off.office} (${myOfficeCode})`;
 
+    let pendingSubs = [];
+    try { pendingSubs = JSON.parse(localStorage.getItem('namsari_public_submissions_v1') || '[]'); } catch {}
+    const isLoggedIn = !!(typeof DualCloudSync !== 'undefined' && DualCloudSync.getCurrentUser());
+    const subsHtml = (isLoggedIn && pendingSubs.length) ? `
+      <div class="dash-panel dash-no-print" style="background:#fff7ed; border:2px solid #f59e0b;">
+        <div class="dash-panel-title" style="color:#9a3412;">📥 बाहिरबाट प्राप्त निवेदनहरू (${NepaliUtils.toNepNum(pendingSubs.length)})</div>
+        ${pendingSubs.map((sub, i) => `
+          <div class="item-list" style="background:#fff; border-color:#fdba74; font-size:13.5px;">
+            <span>
+              <b>${sub.applicant_main || 'निवेदक'}</b> | ID: <b>${NepaliUtils.toNepNum(sub.unique_id || '-')}</b>
+              ${sub.senderName ? `| पठाउने: ${sub.senderName} (${sub.senderPhone || '-'})` : ''}
+              <small style="color:#64748b;">(${sub.submittedAt || ''})</small>
+            </span>
+            <span class="item-actions">
+              <button type="button" class="btn btn-green dash-sub-accept" data-i="${i}" style="width:auto; margin:0; padding:4px 10px;">📝 लोड गरी सच्याउनुहोस्</button>
+              <button type="button" class="btn btn-red dash-sub-reject" data-id="${sub.subId}" style="width:auto; margin:0; padding:4px 8px;">✕</button>
+            </span>
+          </div>
+        `).join('')}
+      </div>` : '';
+
     const preview = document.getElementById('preview');
     preview.innerHTML = `
-      <!-- Hero Banner -->
       <div class="dash-hero dash-no-print">
         <div>
           <h2 style="margin:0; font-size:21px;">🏛️ नामसारी दर्ता तथा कार्य व्यवस्थापन ड्यासबोर्ड</h2>
@@ -198,10 +288,15 @@
           <button type="button" id="dashNewBtn" class="btn btn-blue" style="width:auto; margin:0; padding:8px 16px; font-size:14px;">➕ नयाँ दर्ता (Popup)</button>
           <button type="button" id="dashEditBtn" class="btn btn-green" style="width:auto; margin:0; padding:8px 16px; font-size:14px;">✏️ सक्रिय फाइल</button>
           <button type="button" id="dashExportJsonBtn" class="btn btn-dark" style="width:auto; margin:0; padding:8px 12px; font-size:13px;">⬇️ Backup</button>
+          
+          ${isOwner ? `<button type="button" id="dashTrashBtn" class="btn btn-red" style="width:auto; margin:0; padding:8px 12px; font-size:13px;">🗑️ Trash / Recover</button>
+            ` : ''}
+            
         </div>
       </div>
 
-      <!-- ४ क्लिक गर्न मिल्ने अवस्था कार्डहरू -->
+      ${subsHtml}
+
       <div class="dash-status-grid dash-no-print">
         <div class="dash-status-card ${activeStatusFilter === 'initial' ? 'active' : ''}" data-st="initial" style="border-left:5px solid #2563eb;">
           <div class="dash-status-num">${NepaliUtils.toNepNum(counts.initial)}</div>
@@ -225,7 +320,6 @@
         </div>
       </div>
 
-      <!-- खोज तथा फाइल सूची (टिपोट र इडिट सहित) -->
       <div class="dash-panel dash-no-print">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
           <div class="dash-panel-title" style="margin:0; border:none;">
@@ -249,7 +343,6 @@
         </div>
       </div>
 
-      <!-- मासिक, त्रैमासिक र वार्षिक प्रतिवेदन (सबै प्रयोगकर्तालाई आफ्नो कार्यालयको) -->
       <div class="dash-panel">
         <div class="dash-report-only-hdr" style="display:none; text-align:center; margin-bottom:12px;">
           <h2 style="margin:0;">${off.office} — ${off.addr}</h2>
@@ -331,6 +424,8 @@
         const tp = c.payload?.tipot || {};
         const pendDocs = (tp.missingDocs || []).filter(d => !d.done).length;
         const hasTipot = pendDocs > 0 || !!(tp.notes && tp.notes.trim());
+        const isAdminOrOwner = typeof DualOfficeAdmin !== 'undefined' && DualOfficeAdmin.isAdmin();
+      const isOfflineMode = !(typeof DualCloudSync !== 'undefined' && DualCloudSync.getCurrentUser());
         return `
           <tr>
             <td><span class="clickable-link dash-tipot-link" data-uid="${c.unique_id}" title="टिपोट हेर्न क्लिक गर्नुहोस्">${NepaliUtils.toNepNum(c.unique_id)}</span></td>
@@ -339,7 +434,12 @@
             <td>${c.landowner_main || '-'}</td>
             <td><span style="background:${st.bg}; color:${st.color}; border:1px solid ${st.color}; padding:2px 7px; border-radius:12px; font-size:12px; font-weight:700;">${st.label}</span></td>
             <td>${hasTipot ? `<span class="clickable-link dash-tipot-link" data-uid="${c.unique_id}">📝 हेर्नुहोस् (${NepaliUtils.toNepNum(pendDocs)})</span>` : `<span class="clickable-link dash-tipot-link" data-uid="${c.unique_id}" style="color:#64748b;">+ टिपोट</span>`}</td>
-            <td><button type="button" class="btn btn-blue dash-open-btn" data-uid="${c.unique_id}" style="width:auto; margin:0; padding:4px 10px;">खोल्नुहोस् / Edit</button></td>
+<td style="white-space:nowrap;">
+              <button type="button" class="btn btn-blue dash-open-btn" data-uid="${c.unique_id}" style="width:auto; margin:0; padding:4px 10px;">खोल्नुहोस् / Edit</button>
+              ${(isOfflineMode || isOwner || (isAdminOrOwner && (!c.officeCode || c.officeCode === myOfficeCode)))
+                ? `<button type="button" class="btn btn-red dash-del-btn" data-uid="${c.unique_id}" data-off="${c.officeCode || ''}" style="width:auto; margin:0 0 0 4px; padding:4px 8px;" title="फाइल मेटाउनुहोस्">🗑️</button>`
+                : ''}
+            </td>            
           </tr>`;
       }).join('') || '<tr><td colspan="7">कुनै फाइल भेटिएन ।</td></tr>';
 
@@ -349,9 +449,34 @@
       preview.querySelectorAll('.dash-open-btn').forEach(b => {
         b.onclick = () => { if (CaseStore.loadCaseByUniqueId(b.dataset.uid)) DataEntryModal.open('nivedak'); };
       });
+      preview.querySelectorAll('.dash-del-btn').forEach(b => {
+        b.onclick = async () => {
+          const uid = b.dataset.uid, offC = b.dataset.off;
+          if (!confirm(`के तपाईं फाइल (${NepaliUtils.toNepNum(uid)}) मेटाउन चाहनुहुन्छ?\n(पहिले Admin ले मेटाएका फाइल Owner ले पछि रिकभर गर्न सक्नुहुन्छ।)`)) return;
+          try {
+            await CaseStore.deleteCaseByUniqueId(uid, offC || undefined);
+          } catch (e) {
+            alert('त्रुटि: ' + e.message);
+          }
+        };
+      });
     };
 
     renderCasesTable();
+
+    preview.querySelectorAll('.dash-sub-accept').forEach(b => {
+      b.onclick = () => {
+        const sub = pendingSubs[Number(b.dataset.i)];
+        if (sub && CaseStore.loadPublicSubmission(sub)) DataEntryModal.open('nivedak');
+      };
+    });
+    preview.querySelectorAll('.dash-sub-reject').forEach(b => {
+      b.onclick = async () => {
+        if (confirm('यो प्राप्त निवेदन हटाउने?') && typeof DualCloudSync !== 'undefined') {
+          await DualCloudSync.updatePublicSubmissionStatus(b.dataset.id, 'rejected');
+        }
+      };
+    });
 
     preview.querySelectorAll('.dash-status-card').forEach(card => {
       card.onclick = () => {
@@ -372,6 +497,9 @@
       const blob = new Blob([JSON.stringify(scopedCases, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `namsari_backup_${todayStr || 'all'}.json`; a.click();
     };
+        const trashBtn = document.getElementById('dashTrashBtn');
+    if (trashBtn) trashBtn.onclick = openOwnerTrashModal;
+
 
     document.getElementById('repPeriodType').onchange = e => { reportState.periodType = e.target.value; CaseStore.refreshAll(); };
     const rY = document.getElementById('repYear'), rM = document.getElementById('repMonth');
