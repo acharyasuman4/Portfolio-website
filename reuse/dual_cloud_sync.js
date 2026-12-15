@@ -23,7 +23,7 @@
   let tApp = null, tAuth = null, tDb = null;
   let jApp = null, jAuth = null, jDb = null;
   let currentUser = null, currentProfile = null;
-  let unsubRecords = null, unsubCounters = null;
+  let unsubRecords = null, unsubCounters = null, unsubSubmissions = null;
   let _onAuthReady = null, _onDataSync = null;
 
   function ensureApps() {
@@ -48,7 +48,6 @@
       if (snap.exists) docData = snap.data();
     } catch {}
 
-    // यदि tippani मा प्रोफाइल छैन भने jaggadarta बाट तान्ने
     if (!docData && jAuth?.currentUser) {
       try {
         const jSnap = await jDb.collection("app_users").doc(email).get();
@@ -84,6 +83,7 @@
   function stopListeners() {
     if (unsubRecords) { unsubRecords(); unsubRecords = null; }
     if (unsubCounters) { unsubCounters(); unsubCounters = null; }
+    if (unsubSubmissions) { unsubSubmissions(); unsubSubmissions = null; }
   }
 
   function startListeners() {
@@ -124,6 +124,18 @@
       localStorage.setItem("namsari_misil_counters_v2", JSON.stringify(map));
       if (_onDataSync) _onDataSync("counters", map);
     }, err => console.warn("Counters sync:", err));
+
+    const qSub = isOwner
+      ? tDb.collection("public_submissions").where("status", "==", "pending")
+      : tDb.collection("public_submissions").where("officeCode", "==", offCode).where("status", "==", "pending");
+
+    unsubSubmissions = qSub.onSnapshot(snap => {
+      const subs = [];
+      snap.forEach(doc => subs.push({ subId: doc.id, ...doc.data() }));
+      subs.sort((a, b) => (b.submittedAtMs || 0) - (a.submittedAtMs || 0));
+      localStorage.setItem("namsari_public_submissions_v1", JSON.stringify(subs));
+      if (_onDataSync) _onDataSync("submissions", subs);
+    }, err => console.warn("Submissions sync:", err));
   }
 
   async function init(onAuthReady, onDataSync) {
@@ -152,7 +164,6 @@
     });
   }
 
-  // लगइन: पहिले tippani-1ce85 मा, यदि त्यहाँ नभए jaggadarta बाट अटो-माइग्रेट गरी लगइन
   async function login(email, password) {
     if (!ensureApps()) throw new Error("Firebase लोड भएको छैन।");
     const cleanEmail = email.trim().toLowerCase();
@@ -162,7 +173,6 @@
       try { await jAuth.signInWithEmailAndPassword(cleanEmail, password); } catch {}
     } catch (err) {
       if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential") {
-        // jaggadarta मा चेक गर्ने
         const jCred = await jAuth.signInWithEmailAndPassword(cleanEmail, password);
         const jSnap = await jDb.collection("app_users").doc(cleanEmail).get();
         if (jSnap.exists && jSnap.data()?.disabled === true && cleanEmail !== OWNER_EMAIL) {
@@ -193,6 +203,7 @@
     stopListeners();
     currentUser = null;
     currentProfile = null;
+    localStorage.removeItem("namsari_public_submissions_v1");
     if (tAuth) await tAuth.signOut();
     if (jAuth) try { await jAuth.signOut(); } catch {}
   }
@@ -225,6 +236,98 @@
     }, { merge: true });
   }
 
+  async function fetchPublicOffices() {
+    if (!ensureApps() || !tDb) return [];
+    const snap = await tDb.collection("offices").get();
+    const list = [];
+    snap.forEach(d => {
+      const v = d.data();
+      if (v && v.officeCode) list.push({ officeCode: v.officeCode, office: v.office || "भूमि प्रशासन कार्यालय", addr: v.addr || v.officeCode });
+    });
+    return list;
+  }
+
+  async function submitPublicApplication(officeCode, senderName, senderPhone, uniqueId, casePayload) {
+    if (!ensureApps() || !tDb) throw new Error("इन्टर्नेट / Firebase जडान छैन।");
+    const subId = `SUB_${Date.now()}_${Math.floor(Math.random() * 900 + 100)}`;
+    const docData = {
+      subId,
+      officeCode,
+      senderName: (senderName || "").trim(),
+      senderPhone: (senderPhone || "").trim(),
+      unique_id: uniqueId || "",
+      applicant_main: casePayload?.apps?.[0]?.name || "",
+      landowner_main: casePayload?.landowners?.[0]?.name || "",
+      status: "pending",
+      submittedAtMs: Date.now(),
+      submittedAt: new Date().toLocaleString(),
+      payload: JSON.parse(JSON.stringify(casePayload))
+    };
+    await tDb.collection("public_submissions").doc(subId).set(docData);
+    return subId;
+  }
+
+  async function updatePublicSubmissionStatus(subId, status) {
+    if (!tDb || !currentUser || !subId) return;
+    await tDb.collection("public_submissions").doc(subId).update({
+      status,
+      handledBy: currentUser.email,
+      handledAtMs: Date.now()
+    });
+  }
+
+  async function deleteNamsariRecord(recordObj) {
+    if (!tDb || !currentUser || !currentProfile) return;
+    const isOwner = currentProfile.role === "owner";
+    const isAdmin = currentProfile.role === "admin";
+    if (!isOwner && !isAdmin) throw new Error("फाइल मेटाउने अधिकार Admin वा Owner लाई मात्र छ।");
+
+    const officeCode = recordObj.officeCode || currentProfile.officeCode || "DEFAULT";
+    if (!isOwner && officeCode !== currentProfile.officeCode) {
+      throw new Error("तपाईंले अन्य कार्यालयको फाइल मेटाउन पाउनुहुन्न।");
+    }
+    const docId = recordObj.recordId || `${officeCode}__${recordObj.unique_id}`;
+    await tDb.collection("namsari_records").doc(docId).set({
+      ...JSON.parse(JSON.stringify(recordObj)),
+      recordId: docId,
+      officeCode,
+      _deleted: true,
+      deletedAtMs: Date.now(),
+      deletedAt: new Date().toLocaleString(),
+      deletedBy: currentUser.email,
+      updatedAtMs: Date.now()
+    }, { merge: true });
+  }
+
+  async function fetchTrashedRecords() {
+    if (!tDb || !currentUser || currentProfile?.role !== "owner") return [];
+    const snap = await tDb.collection("namsari_records").where("_deleted", "==", true).get();
+    const list = [];
+    snap.forEach(d => list.push({ recordId: d.id, ...d.data() }));
+    list.sort((a, b) => (b.deletedAtMs || 0) - (a.deletedAtMs || 0));
+    return list;
+  }
+
+  async function recoverNamsariRecord(recordId) {
+    if (!tDb || !currentUser || currentProfile?.role !== "owner") {
+      throw new Error("फाइल रिकभर गर्ने अधिकार केवल Owner लाई मात्र छ।");
+    }
+    await tDb.collection("namsari_records").doc(recordId).set({
+      _deleted: false,
+      recoveredAtMs: Date.now(),
+      recoveredAt: new Date().toLocaleString(),
+      recoveredBy: currentUser.email,
+      updatedAtMs: Date.now()
+    }, { merge: true });
+  }
+
+  async function permanentDeleteNamsariRecord(recordId) {
+    if (!tDb || !currentUser || currentProfile?.role !== "owner") {
+      throw new Error("स्थायी रूपमा मेटाउने अधिकार केवल Owner लाई मात्र छ।");
+    }
+    await tDb.collection("namsari_records").doc(recordId).delete();
+  }
+
   global.DualCloudSync = {
     OWNER_EMAIL,
     TIPPANI_CONFIG,
@@ -234,6 +337,12 @@
     logout,
     saveNamsariRecord,
     saveMisilCounter,
+    fetchPublicOffices,
+    submitPublicApplication,
+    updatePublicSubmissionStatus, permanentDeleteNamsariRecord,
+    deleteNamsariRecord,
+    fetchTrashedRecords,
+    recoverNamsariRecord,
     getCurrentUser: () => currentUser,
     getUserProfile: () => currentProfile,
     getTippaniDb: () => tDb,

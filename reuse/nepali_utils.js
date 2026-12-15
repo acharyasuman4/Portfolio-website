@@ -2,6 +2,7 @@
 (function (global) {
   const NEP_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
   const SESSION_ACTIVE_CASE_KEY = 'bhumi_active_session_case_v1';
+  const TIPOT_POS_KEY = 'bhumi_floating_tipot_pos_v1';
 
   function toNep(n) {
     if (n === null || n === undefined || n === "") return "";
@@ -31,96 +32,6 @@
     return a.join(', ') + ' र ' + last;
   }
 
-  function numberToNepaliWords(num) {
-    if (!num || Number(num) === 0) return "शुन्य";
-    const N = ["", "एक", "दुई", "तीन", "चार", "पाँच", "छ", "सात", "आठ", "नौ", "दस",
-      "एघार", "बाह्र", "तेह्र", "चौध", "पन्ध्र", "सोह्र", "सत्र", "अठार", "उन्नाइस", "बीस",
-      "एक्काइस", "बाइस", "तेइस", "चौबीस", "पच्चीस", "छब्बीस", "सत्ताइस", "अठ्ठाइस", "उनन्तीस", "तीस",
-      "एकतीस", "बत्तीस", "तेत्तीस", "चौँतीस", "पैंतीस", "छत्तीस", "सैंतीस", "अठतीस", "उनन्चालीस", "चालीस",
-      "एकचालीस", "बयालीस", "त्रिचालीस", "चवालीस", "पैँतालीस", "छयालीस", "सत्चालीस", "अठचालीस", "उनन्चास", "पचास",
-      "एकाउन्न", "बाउन्न", "त्रिपन्न", "चवन्न", "पचपन्न", "छपन्न", "सन्ताउन्न", "अन्ठाउन्न", "उनन्साठी", "साठी",
-      "एकसट्ठी", "बैसट्ठी", "त्रिसट्ठी", "चौसट्ठी", "पैंसट्ठी", "छैंसट्ठी", "सडसट्ठी", "अठसट्ठी", "उनन्सत्तरी", "सत्तरी",
-      "एकहत्तर", "बहत्तर", "त्रिहत्तर", "चौरहत्तर", "पचहत्तर", "छयहत्तर", "सतहत्तर", "अठहत्तर", "उनासी", "अस्सी",
-      "एकासी", "बयासी", "त्रियासी", "चौरासी", "पचासी", "छयासी", "सतासी", "अठासी", "उनान्नब्बे", "नब्बे",
-      "एकान्नब्बे", "बयान्नब्बे", "त्रियान्नब्बे", "चौरान्नब्बे", "पन्चान्नब्बे", "छयान्नब्बे", "सन्तानब्बे", "अन्ठाउन्नब्बे", "उनान्सय"];
-    N[98] = "अन्ठान्नब्बे";
-    let n = Math.floor(Number(num)), w = "";
-    const arba = Math.floor(n / 1e9); n %= 1e9;
-    const cr = Math.floor(n / 1e7); n %= 1e7;
-    const lk = Math.floor(n / 1e5); n %= 1e5;
-    const th = Math.floor(n / 1e3); n %= 1e3;
-    const hn = Math.floor(n / 100); n %= 100;
-    if (arba > 0) w += N[arba] + " अर्ब ";
-    if (cr > 0) w += N[cr] + " करोड ";
-    if (lk > 0) w += N[lk] + " लाख ";
-    if (th > 0) w += N[th] + " हजार ";
-    if (hn > 0) w += N[hn] + " सय ";
-    if (n > 0) w += N[n];
-    return w.trim();
-  }
-
-  function computeAaba(bsDateStr) {
-    const parts = toEngStr(bsDateStr).split(/[।/.\-]/).filter(Boolean);
-    if (parts.length < 2) return "";
-    const year = parseInt(parts[0], 10), month = parseInt(parts[1], 10);
-    if (isNaN(year) || isNaN(month)) return "";
-    const yy = year % 100;
-    return month <= 3
-      ? String(yy - 1).padStart(2, '0') + String(yy).padStart(2, '0')
-      : String(yy).padStart(2, '0') + String(yy + 1).padStart(2, '0');
-  }
-
-  function buildUniqueId(dartaNo, dartaDateBS) {
-    const d = toEngStr(dartaNo).trim();
-    const aaba = computeAaba(dartaDateBS);
-    return {
-      uid: (d && aaba) ? `${d}-${aaba}` : "",
-      uidNep: (d && aaba) ? `${toNepNum(d)}-${toNepNum(aaba)}` : "",
-      dartaAscii: d,
-      aaba
-    };
-  }
-
-  // कार्यालयको ठेगानाबाट Office Code (उदा: "चौतारा, सिन्धुपाल्चोक" -> "चौतारा_सिन्धुपाल्चोक")
-  function buildOfficeCodeFromAddress(addr) {
-    return String(addr || "")
-      .trim()
-      .replace(/[,\s]+/g, "_")
-      .replace(/^_+|_+$/g, "");
-  }
-
-  // ========================================================================
-  // Bottom-Right Draggable टिपोट बार (निवेदक | टिप्पणी प्रकार | Unique ID)
-  // sessionStorage मा मात्र रहने (Reload गर्दा रहने, ब्राउजर बन्द गर्दा रिसेट हुने)
-  // ========================================================================
-// File: reuse/nepali_utils.js
-(function (global) {
-  const NEP_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
-  const SESSION_ACTIVE_CASE_KEY = 'bhumi_active_session_case_v1';
-
-  function toNep(n) {
-    if (n === null || n === undefined || n === "") return "";
-    return n.toString().replace(/\d/g, d => NEP_DIGITS[Number(d)]).replace(/\./g, "।");
-  }
-  function toNepNum(n) {
-    if (n === null || n === undefined || n === "") return "";
-    return n.toString().replace(/\d/g, d => NEP_DIGITS[Number(d)]);
-  }
-  function toEngStr(s) {
-    return String(s ?? "").replace(/[०-९]/g, d => NEP_DIGITS.indexOf(d));
-  }
-  function n2e(s) {
-    if (s === null || s === undefined || s === "") return 0;
-    const cleaned = toEngStr(s).replace(/,/g, '').trim();
-    return parseFloat(cleaned) || 0;
-  }
-  function nepJoin(arr) {
-    const a = [...(arr || [])].filter(Boolean);
-    if (!a.length) return "";
-    if (a.length === 1) return a[0];
-    const last = a.pop();
-    return a.join(', ') + ' र ' + last;
-  }
   function numberToNepaliWords(num) {
     if (!num || Number(num) === 0) return "शुन्य";
     const N = ["", "एक", "दुई", "तीन", "चार", "पाँच", "छ", "सात", "आठ", "नौ", "दस",
@@ -147,6 +58,7 @@
     if (n > 0) w += N[n];
     return w.trim();
   }
+
   function computeAaba(bsDateStr) {
     const parts = toEngStr(bsDateStr).split(/[।/.\-]/).filter(Boolean);
     if (parts.length < 2) return "";
@@ -157,6 +69,7 @@
       ? String(yy - 1).padStart(2, '0') + String(yy).padStart(2, '0')
       : String(yy).padStart(2, '0') + String(yy + 1).padStart(2, '0');
   }
+
   function buildUniqueId(dartaNo, dartaDateBS) {
     const d = toEngStr(dartaNo).trim();
     const aaba = computeAaba(dartaDateBS);
@@ -167,11 +80,12 @@
       aaba
     };
   }
+
   function buildOfficeCodeFromAddress(addr) {
     return String(addr || "").trim().replace(/[,\s]+/g, "_").replace(/^_+|_+$/g, "");
   }
 
-  // Bottom-Right Draggable टिपोट + क्लिक गर्दा सानो टिपोट Popup
+  // Bottom-Center Draggable टिपोट + क्लिक गर्दा सानो टिपोट Popup (ड्राग पोजिसन सेभ हुने)
   const FloatingTipot = {
     _getTipotFn: null,
     _onSaveTipotFn: null,
@@ -186,10 +100,10 @@
         style.id = 'floatingTipotStyle';
         style.textContent = `
           #floatingTipotBar {
-            position: fixed; right: 16px; bottom: 16px; z-index: 1500;
+            position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 1500;
             display: none; align-items: center; gap: 9px;
             background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff;
-            padding: 7px 12px; border-radius: 999px; border: 1.5px solid #60a5fa;
+            padding: 7px 14px; border-radius: 999px; border: 1.5px solid #60a5fa;
             box-shadow: 0 8px 24px rgba(15, 23, 42, 0.38); cursor: grab;
             user-select: none; font-family: 'Mukta', sans-serif; font-size: 13px; max-width: 92vw;
           }
@@ -200,7 +114,7 @@
           .tipot-dot { background: #ef4444; color: #fff; font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 10px; display: none; }
 
           #floatingTipotPopup {
-            position: fixed; right: 16px; bottom: 62px; z-index: 1550;
+            position: fixed; z-index: 1550;
             width: 390px; max-width: 94vw; max-height: 75vh; overflow-y: auto;
             background: #fff; border: 2px solid #2563eb; border-radius: 10px;
             box-shadow: 0 14px 36px rgba(15, 23, 42, 0.32); display: none;
@@ -226,6 +140,7 @@
           <span class="tipot-dot" id="tipotBadgeCount">०</span>
         `;
         document.body.appendChild(bar);
+        this._restoreSavedPos(bar);
 
         const pop = document.createElement('div');
         pop.id = 'floatingTipotPopup';
@@ -255,6 +170,32 @@
         this._bindPopupEvents();
         this._makeDraggableAndClickable(bar, () => this.togglePopup());
       }
+    },
+
+    _restoreSavedPos: function (bar) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(TIPOT_POS_KEY) || 'null');
+        if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
+          bar.style.transform = 'none';
+          bar.style.right = 'auto';
+          bar.style.bottom = 'auto';
+          bar.style.left = Math.max(4, Math.min(window.innerWidth - 180, saved.left)) + 'px';
+          bar.style.top = Math.max(4, Math.min(window.innerHeight - 44, saved.top)) + 'px';
+        }
+      } catch {}
+    },
+
+    _positionPopupNearBar: function () {
+      const bar = document.getElementById('floatingTipotBar');
+      const pop = document.getElementById('floatingTipotPopup');
+      if (!bar || !pop) return;
+      const bRect = bar.getBoundingClientRect();
+      const pRect = pop.getBoundingClientRect();
+      const left = Math.max(8, Math.min(window.innerWidth - pRect.width - 8, bRect.left + (bRect.width - pRect.width) / 2));
+      let top = bRect.top - pRect.height - 8;
+      if (top < 8) top = Math.min(window.innerHeight - pRect.height - 8, bRect.bottom + 8);
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
     },
 
     _bindPopupEvents: function () {
@@ -317,6 +258,7 @@
       if (pop.style.display === 'block') { pop.style.display = 'none'; return; }
       this.renderPopup();
       pop.style.display = 'block';
+      this._positionPopupNearBar();
     },
 
     update: function ({ applicantName, tippaniType, uniqueId, isSelected }) {
@@ -359,6 +301,7 @@
       const onDown = (clientX, clientY) => {
         dragging = true; moved = false;
         const rect = el.getBoundingClientRect();
+        el.style.transform = 'none';
         el.style.left = rect.left + 'px'; el.style.top = rect.top + 'px';
         el.style.right = 'auto'; el.style.bottom = 'auto';
         startX = clientX; startY = clientY;
@@ -373,6 +316,14 @@
         el.style.left = nx + 'px'; el.style.top = ny + 'px';
       };
       const onUp = () => {
+        if (dragging && moved) {
+          try {
+            localStorage.setItem(TIPOT_POS_KEY, JSON.stringify({
+              left: parseFloat(el.style.left) || 0,
+              top: parseFloat(el.style.top) || 0
+            }));
+          } catch {}
+        }
         if (dragging && !moved && typeof onClickCb === 'function') onClickCb();
         dragging = false;
       };
@@ -388,8 +339,15 @@
   };
 
   global.NepaliUtils = {
-    toNep, toNepNum, toEngStr, n2e, nepJoin, numberToNepaliWords,
-    computeAaba, buildUniqueId, buildOfficeCodeFromAddress, FloatingTipot
+    toNep,
+    toNepNum,
+    toEngStr,
+    n2e,
+    nepJoin,
+    numberToNepaliWords,
+    computeAaba,
+    buildUniqueId,
+    buildOfficeCodeFromAddress,
+    FloatingTipot
   };
-})(window);
 })(window);
