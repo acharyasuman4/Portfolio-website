@@ -5,6 +5,21 @@
   const stripTags = h => String(h || '').replace(/<\/?[^>]+(>|$)/g, '').replace(/\s+/g, ' ').trim();
   const escHtml = t => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
 
+  // कित्ता सूची [(vdc, ward, k)] लाई 'साविक ... वडा नं. ... को कि.नं. ...' मा बनाउने हेल्पर
+  function formatKittaGroups(items, boldKitta, areaFormatter) {
+    if (!items.length) return '';
+    const grp = {};
+    items.forEach(({ vdc, ward, k }) => {
+      const gk = `${vdc}__${ward}`;
+      if (!grp[gk]) grp[gk] = { vdc, ward, ks: [] };
+      const kTxt = areaFormatter ? areaFormatter(vdc, ward, k) : (boldKitta ? `<b>${k}</b>` : k);
+      grp[gk].ks.push(kTxt);
+    });
+    return NepaliUtils.nepJoin(Object.values(grp).map(g =>
+      `साविक ${g.vdc} वडा नं. ${NepaliUtils.toNepNum(g.ward)} को कि.नं. ${NepaliUtils.nepJoin(g.ks)}`
+    ));
+  }
+
   function buildTippaniparts(s, off) {
     const fin = CaseStore.computeFinancials();
     const sons = s.apps.filter(x => x.type !== 'wife');
@@ -23,46 +38,64 @@
         ${s.mrtks.map(m => `<tr><td>${m.name}</td><td>${m.rel || '-'}</td><td>${m.dt || '-'}</td></tr>`).join('') || '<tr><td colspan="3">-</td></tr>'}
       </table>`;
 
-    const landownerNames = NepaliUtils.nepJoin(s.landowners.map(l => `<b>${l.name}</b>`)) || '.......';
-    const decDts = s.mrtks.map(m => `<b>${m.rel || ''} ${m.name}</b>को मिति <b>${m.dt || '.......'}</b>`).join(' र ') || '.......';
-    const nijaText = s.mrtks.length > 1 ? 'निजहरू' : 'निज';
-
-    const formatTippaniKittaInline = (vdc, ward, k) => {
-      if (s.flags.show_table) return `<b>${k}</b>`;
+    const formatTippaniKittaInline = (vdc, ward, k, bold = false) => {
+      const kDisp = bold ? `<b>${k}</b>` : k;
+      if (s.flags.show_table) return kDisp;
       const a = (s.areas || {})[`${vdc}_${ward}_${k}`];
-      if (!a) return `<b>${k}</b>`;
-      if ((a.sqm || '').trim()) return `<b>${k}</b> (${NepaliUtils.toNepNum(a.sqm)} व.मि.)`;
+      if (!a) return kDisp;
+      if ((a.sqm || '').trim()) return `${kDisp} (${NepaliUtils.toNepNum(a.sqm)} व.मि.)`;
       if ((a.r || '').trim() || (a.a || '').trim() || (a.p || '').trim() || (a.d || '').trim()) {
-        return `<b>${k}</b> (${NepaliUtils.toNepNum(a.r||'०')}-${NepaliUtils.toNepNum(a.a||'०')}-${NepaliUtils.toNepNum(a.p||'०')}-${NepaliUtils.toNepNum(a.d||'०')} रोपनी आना)`;
+        return `${kDisp} (${NepaliUtils.toNepNum(a.r||'०')}-${NepaliUtils.toNepNum(a.a||'०')}-${NepaliUtils.toNepNum(a.p||'०')}-${NepaliUtils.toNepNum(a.d||'०')} रोपनी आना)`;
       }
-      return `<b>${k}</b>`;
+      return kDisp;
     };
 
-    const landFinal = NepaliUtils.nepJoin(s.lands.map(l =>
-      `साविक <b>${l.vdc}</b> वडा नं. <b>${NepaliUtils.toNepNum(l.ward)}</b> को कि.नं. ${NepaliUtils.nepJoin(l.ks.map(k => formatTippaniKittaInline(l.vdc, l.ward, k)))}`
-    )) || '.......';
+    const allLandItems = [];
+    (s.lands || []).forEach(l => (l.ks || []).forEach(k => allLandItems.push({ vdc: l.vdc, ward: l.ward, k })));
 
-    let namsariLandFinal = landFinal;
-    if (s.flags.filter_kitta && s.extra.namsari_kittas?.length) {
-      const grp = {};
-      s.extra.namsari_kittas.forEach(key => {
-        const [vdc, ward, k] = key.split('_');
-        const gk = `${vdc}_${ward}`;
-        if (!grp[gk]) grp[gk] = { vdc, ward, ks: [] };
-        grp[gk].ks.push(formatTippaniKittaInline(vdc, ward, k));
+    // १. दर्ता रही आएकोमा जग्गा र जग्गाधनी विवरण (लिङ्क गरिएको भए अलग/संयुक्त)
+    let landOwnerClause = '';
+    if (s.ownerKittaLinks && s.ownerKittaLinks.length > 0 && allLandItems.length > 0) {
+      const assignedKeys = new Set();
+      const parts = [];
+      s.ownerKittaLinks.forEach(g => {
+        const items = [];
+        (g.kittaKeys || []).forEach(kk => {
+          assignedKeys.add(kk);
+          const partsKey = kk.split('_');
+          if (partsKey.length >= 3) items.push({ vdc: partsKey[0], ward: partsKey[1], k: partsKey.slice(2).join('_') });
+        });
+        if (!items.length) return;
+        const kStr = formatKittaGroups(items, false, (v, w, k) => formatTippaniKittaInline(v, w, k, false));
+        const oNames = (g.ownerIndices || []).map(oi => s.landowners[oi]?.name).filter(Boolean);
+        const oClause = oNames.length > 1
+          ? `जग्गाधनी ${NepaliUtils.nepJoin(oNames)}को संयुक्त नाममा`
+          : `जग्गाधनी ${oNames[0] || '.......'}को नाममा`;
+        parts.push(`${kStr} ${oClause}`);
       });
-      namsariLandFinal = NepaliUtils.nepJoin(Object.values(grp).map(g =>
-        `साविक <b>${g.vdc}</b> वडा नं. <b>${NepaliUtils.toNepNum(g.ward)}</b> को कि.नं. ${NepaliUtils.nepJoin(g.ks)}`
-      ));
+
+      const unassigned = allLandItems.filter(it => !assignedKeys.has(`${it.vdc}_${it.ward}_${it.k}`));
+      if (unassigned.length) {
+        const uStr = formatKittaGroups(unassigned, false, (v, w, k) => formatTippaniKittaInline(v, w, k, false));
+        const loStr = NepaliUtils.nepJoin(s.landowners.map(l => l.name)) || '.......';
+        parts.push(`${uStr} जग्गाधनी ${loStr}को नाममा`);
+      }
+      landOwnerClause = NepaliUtils.nepJoin(parts) + ' दर्ता रही आएकोमा';
+    } else {
+      const landPlain = formatKittaGroups(allLandItems, false, (v, w, k) => formatTippaniKittaInline(v, w, k, false)) || '.......';
+      const landownerNames = NepaliUtils.nepJoin(s.landowners.map(l => l.name)) || '.......';
+      landOwnerClause = `${landPlain} जग्गाधनी ${landownerNames}को नाममा दर्ता रही आएकोमा`;
     }
 
-    const activeNamesOnly = NepaliUtils.nepJoin(s.apps.filter(a => !a.renounce).map(a => `<b>${a.name}</b>`)) || '.......';
+    const decDts = s.mrtks.map(m => `${m.rel || ''} ${m.name}को मिति ${m.dt || '.......'}`).join(' र ') || '.......';
+    const nijaText = s.mrtks.length > 1 ? 'निजहरू' : 'निज';
+    const activeNamesOnly = NepaliUtils.nepJoin(s.apps.filter(a => !a.renounce).map(a => a.name)) || '.......';
     const nivedakKa = s.apps.length > 1 ? 'निवेदकहरूले' : 'निवेदकले';
 
-    // १. निवेदक / माग दावी पार्ट (Auto HTML)
-    const autoNivedakHtml = `${off.def_dist} जिल्ला ${landFinal} जग्गाधनी ${landownerNames}को नाममा दर्ता रही आएकोमा ${decDts} मा मृत्यु भएकोले ${nijaText}को शेषपछिको हक खाने नजिकको ${s.apps.length > 1 ? 'हकदारहरू हामी मात्र भएकोले हाम्रो' : 'हकदार म मात्र भएकोले मेरो'} नाममा नामसारी गरिपाउँ भनी ${nivedakKa} द.नं. <b>${s.meta.darta_no || '.......'}</b> मिति <b>${s.meta.darta_date || '.......'}</b> को माग निवेदन दिनुभएको ।`;
+    // १. निवेदक / माग दावी पार्ट
+    const autoNivedakHtml = `${off.def_dist} जिल्ला ${landOwnerClause} ${decDts} मा मृत्यु भएकोले ${nijaText}को शेषपछिको हक खाने नजिकको ${s.apps.length > 1 ? 'हकदारहरू हामी मात्र भएकोले हाम्रो' : 'हकदार म मात्र भएकोले मेरो'} नाममा नामसारी गरिपाउँ भनी ${nivedakKa} द.नं. ${s.meta.darta_no || '.......'} मिति ${s.meta.darta_date || '.......'} को माग निवेदन दिनुभएको ।`;
 
-    // २. मोठ / रोक्का पार्ट (Auto HTML)
+    // २. मोठ / रोक्का पार्ट
     const autoMothHtml = s.extra.moth_status || '';
 
     // ३. मूल्याङ्कन तालिका + राजस्व पार्ट
@@ -74,14 +107,14 @@
         const np = validN.map(r => {
           const cl = (r.loc || '').trim(), lp = (cl && cl === lastL) ? 'ऐ.' : (cl || '.......');
           lastL = cl;
-          return `<b>${lp} ${r.ward || '.......'}</b> नं. वडा कार्यालयको च.नं. <b>${r.sc || '.......'}</b> मिति <b>${r.sd || '.......'}</b>`;
+          return `${lp} ${r.ward || '.......'} नं. वडा कार्यालयको च.नं. ${r.sc || '.......'} मिति ${r.sd || '.......'}`;
         });
         recParts.push(NepaliUtils.nepJoin(np) + ' को नामसारी सिफारिस');
       }
     }
     if (s.flags.rec_name_diff && s.name_diff_recs?.length) {
       recParts.push(NepaliUtils.nepJoin(s.name_diff_recs.map(r =>
-        `<b>${r.loc || '.......'} ${r.ward || '.......'}</b> नं. वडा कार्यालयको च.नं. <b>${r.sc || '.......'}</b> मिति <b>${r.sd || '.......'}</b> को नाम फरक परेको सिफारिस (${r.diff_text || ''})`
+        `${r.loc || '.......'} ${r.ward || '.......'} नं. वडा कार्यालयको च.नं. ${r.sc || '.......'} मिति ${r.sd || '.......'} को नाम फरक परेको सिफारिस (${r.diff_text || ''})`
       )));
     }
     const regPhaatNote = s.flags.reg_fant ? 'भनी रजिष्ट्रेशन फाँटबाट भिडी आएको' : '';
@@ -91,13 +124,14 @@
       const hp = s.hr_recs.map(r => {
         const cl = (r.loc || '').trim(), lp = (cl && cl === lastL) ? 'ऐ.' : (cl || '.......');
         lastL = cl;
-        return `<b>${lp} ${r.ward || '.......'}</b> नं. वडा कार्यालयको च.नं. <b>${r.sc || '.......'}</b> मिति <b>${r.sd || '.......'}</b>`;
+        return `${lp} ${r.ward || '.......'} नं. वडा कार्यालयको च.नं. ${r.sc || '.......'} मिति ${r.sd || '.......'}`;
       });
       return NepaliUtils.nepJoin(hp) + ' को घरबाटो सिफारिस';
     })();
     if (s.flags.rec_house && !s.flags.show_table) recParts.push(hrDetail);
     const recText = NepaliUtils.nepJoin(recParts);
 
+    // टिप्पणी तालिका: माथि देखिएकै पङ्क्तिहरूको सटीक योग
     let hrTableHtml = '';
     const isTableMode = !!(s.flags.rec_house && s.flags.show_table && !s.flags.reg_fant);
     if (isTableMode) {
@@ -126,14 +160,14 @@
         });
       });
 
-      let bulkDiffRow = '';
+      let bulkDiff = 0, bulkDiffRow = '';
       if (fin.bulkManual > sumRowsDisplayed) {
-        bulkDiffRow = `<tr><td colspan="5" style="text-align:right; font-weight:bold;">साविक एकमुष्ठ खरिद मूल्य अनुसार थप कायम थैली</td><td style="text-align:right; font-weight:bold;">${NepaliUtils.toNepNum(fin.bulkManual - sumRowsDisplayed)}</td></tr>`;
+        bulkDiff = fin.bulkManual - sumRowsDisplayed;
+        bulkDiffRow = `<tr><td colspan="5" style="text-align:right; font-weight:bold;">साविक एकमुष्ठ खरिद मूल्य अनुसार थप कायम थैली</td><td style="text-align:right; font-weight:bold;">${NepaliUtils.toNepNum(bulkDiff)}</td></tr>`;
       }
 
-      let houseMergeRow = '';
+      let hTotal = 0, houseMergeRow = '';
       if (s.flags.add_house && s.houseEntries?.length) {
-        let hTotal = 0;
         const hParts = s.houseEntries.map(h => {
           const kl = (h.ks || []).join(', ');
           const hv = CaseStore.calcHouseEntryValue ? CaseStore.calcHouseEntryValue(h) : { value: NepaliUtils.n2e(h.price), pct: 100, pctNep: '१००' };
@@ -145,78 +179,131 @@
         houseMergeRow = `<tr><td colspan="5" style="text-align:right; font-weight:bold;">घरको मुल्य रू. (${hParts.join(', ')})</td><td style="text-align:right; font-weight:bold;">${NepaliUtils.toNepNum(hTotal)}</td></tr>`;
       }
 
-      const grandTotalRow = `<tr style="font-weight:bold; background:#fefce8;"><td colspan="5" style="text-align:right;">कुल थैली (अक्षेरेपी ${NepaliUtils.numberToNepaliWords(fin.finalThaili)} रूपैयाँ)</td><td style="text-align:right;">${NepaliUtils.toNepNum(fin.finalThaili)}</td></tr>`;
+      const tableGrandTotal = sumRowsDisplayed + bulkDiff + hTotal;
+      const grandTotalRow = `<tr style="font-weight:bold; background:#fefce8;"><td colspan="5" style="text-align:right;">कुल थैली (अक्षेरेपी ${NepaliUtils.numberToNepaliWords(tableGrandTotal)} रूपैयाँ)</td><td style="text-align:right;">${NepaliUtils.toNepNum(tableGrandTotal)}</td></tr>`;
       hrTableHtml = `<p style="margin:2px 0;">${hrDetail}को आधारमा देहाय बमोजिम थैली अङ्क कायम हुने ${regPhaatNote} ।</p>
         <table class="doc-table">${tableRows}${bulkDiffRow}${houseMergeRow}${grandTotalRow}</table>`;
     } else if (s.flags.reg_fant) {
-      hrTableHtml = `<p style="margin:2px 0;">रजिष्ट्रेशन फाँटबाट प्राप्त विवरण अनुसार कुल थैली अङ्क रू. <b>${NepaliUtils.toNepNum(fin.finalThaili)}</b> कायम हुने ${regPhaatNote} ।</p>`;
+      hrTableHtml = `<p style="margin:2px 0;">रजिष्ट्रेशन फाँटबाट प्राप्त विवरण अनुसार कुल थैली अङ्क रू. ${NepaliUtils.toNepNum(fin.finalThaili)} कायम हुने ${regPhaatNote} ।</p>`;
     }
 
     const province = s.extra.province || 'बागमती प्रदेश';
     let feeText = '';
 
-    // बहु-मृतक (२ वा सोभन्दा बढी मृतक) हुँदा अलग-अलग थैली, सेवा शुल्क र विलम्ब शुल्क
+    // राजस्व (सेवा शुल्क र विलम्ब शुल्क बोल्ड)
     if (fin.perDeceased && fin.perDeceased.length > 1 && (s.flags.rec_house || s.flags.reg_fant || fin.finalThaili > 0)) {
-      const thailiListTxt = NepaliUtils.nepJoin(fin.perDeceased.map(d => `मृतक <b>${d.name}</b>को थैली रू. <b>${NepaliUtils.toNepNum(d.thaili)}</b>`));
-      const sewaListTxt = NepaliUtils.nepJoin(fin.perDeceased.map(d => `रू. <b>${NepaliUtils.toNepNum(d.sewa)}</b>`));
-      const totSewa = fin.totalMultiSewa;
-      const totLate = fin.totalMultiLate;
+      const thailiListTxt = NepaliUtils.nepJoin(fin.perDeceased.map(d => `मृतक ${d.name}को थैली रू. ${NepaliUtils.toNepNum(d.thaili)}`));
+      const sewaListTxt = NepaliUtils.nepJoin(fin.perDeceased.map(d => `रू. ${NepaliUtils.toNepNum(d.sewa)}`));
+      const totSewa = s.extra.fee_s_manual ? NepaliUtils.n2e(s.extra.fee_s || 0) : fin.totalMultiSewa;
+      const totLate = s.extra.fee_l_manual ? NepaliUtils.n2e(s.extra.fee_l || 0) : fin.totalMultiLate;
       const totLabh = fin.totalMultiLabhakar;
 
-      feeText = `${thailiListTxt} को ${province}को आर्थिक ऐन बमोजिमको सेवा शुल्क क्रमशः ${sewaListTxt} गरी कुल रू. <b>${NepaliUtils.toNepNum(totSewa)}</b> (${NepaliUtils.numberToNepaliWords(totSewa)})`;
-      if (totLate > 0) feeText += ` र कुल विलम्ब शुल्क रू. <b>${NepaliUtils.toNepNum(totLate)}</b>`;
-      if (totLabh > 0) feeText += ` तथा पुँजीगत लाभकर रू. <b>${NepaliUtils.toNepNum(totLabh)}</b>`;
+      feeText = `${thailiListTxt} को ${province}को आर्थिक ऐन बमोजिमको सेवा शुल्क क्रमशः ${sewaListTxt} गरी <b>कुल रू. ${NepaliUtils.toNepNum(totSewa)} (${NepaliUtils.numberToNepaliWords(totSewa)})</b>`;
+      if (totLate > 0) feeText += ` र <b>कुल विलम्ब शुल्क रू. ${NepaliUtils.toNepNum(totLate)}</b>`;
+      if (totLabh > 0) feeText += ` तथा <b>पुँजीगत लाभकर रू. ${NepaliUtils.toNepNum(totLabh)}</b>`;
       feeText += ` राजस्व असुली भई`;
     } else {
       const houseText = (!isTableMode && s.flags.add_house && s.houseEntries?.length)
         ? NepaliUtils.nepJoin(s.houseEntries.map(h => {
             const hv = CaseStore.calcHouseEntryValue ? CaseStore.calcHouseEntryValue(h) : { value: NepaliUtils.n2e(h.price), pct: 100, pctNep: '१००' };
             const pctTxt = (hv.pct < 100) ? `को ${hv.pctNep}% हिस्सा ` : '';
-            return `कि.नं. ${NepaliUtils.nepJoin((h.ks || []).map(k => `<b>${k}</b>`))} ${pctTxt}मा भएको ${h.count} घरको मूल्य रू. <b>${NepaliUtils.toNepNum(hv.value)}</b> समेतको आधारमा `;
+            return `कि.नं. ${NepaliUtils.nepJoin(h.ks || [])} ${pctTxt}मा भएको ${h.count} घरको मूल्य रू. ${NepaliUtils.toNepNum(hv.value)} समेतको आधारमा `;
           }))
         : '';
-      const thailiPrefix = s.flags.no_total ? '' : `${houseText}कायम भएको कुल थैली अंक रू. <b>${NepaliUtils.toNepNum(fin.finalThaili)}</b> अक्षेरेपी <b>${NepaliUtils.numberToNepaliWords(fin.finalThaili)}</b> रूपैयाँको `;
-      const feeParts = [`${province}को आर्थिक ऐन बमोजिमको सेवा शुल्क रू. <b>${s.extra.fee_s || '०'}</b>`];
-      if (s.flags.late) feeParts.push(`विलम्ब शुल्क रू. <b>${s.extra.fee_l || '१००'}</b>`);
-      if (fin.labhakarAmount > 0) feeParts.push(`पुँजीगत लाभकर रू. <b>${NepaliUtils.toNepNum(fin.labhakarAmount)}</b>`);
-      feeText = (((s.flags.rec_house || s.flags.reg_fant) && !s.flags.no_total) ? (thailiPrefix + NepaliUtils.nepJoin(feeParts)) : NepaliUtils.nepJoin(feeParts)) + ' असुली भई';
+      const thailiPrefix = s.flags.no_total ? '' : `${houseText}कायम भएको कुल थैली अंक रू. ${NepaliUtils.toNepNum(fin.finalThaili)} अक्षेरेपी ${NepaliUtils.numberToNepaliWords(fin.finalThaili)} रूपैयाँको `;
+      const feeParts = [`<b>सेवा शुल्क रू. ${s.extra.fee_s || '०'}</b>`];
+      if (s.flags.late) feeParts.push(`<b>विलम्ब शुल्क रू. ${s.extra.fee_l || '१००'}</b>`);
+      if (fin.labhakarAmount > 0) feeParts.push(`<b>पुँजीगत लाभकर रू. ${NepaliUtils.toNepNum(fin.labhakarAmount)}</b>`);
+      const feeSentence = `${province}को आर्थिक ऐन बमोजिमको ` + NepaliUtils.nepJoin(feeParts);
+      feeText = (((s.flags.rec_house || s.flags.reg_fant) && !s.flags.no_total) ? (thailiPrefix + feeSentence) : feeSentence) + ' असुली भई';
     }
 
-    const haqParts = (s.haq_groups || []).map(g => `<b>${NepaliUtils.nepJoin(g.names)}ले द.नं. ${g.reg} मिति ${g.dt} को</b>`);
+    const haqParts = (s.haq_groups || []).map(g => `${NepaliUtils.nepJoin(g.names)}ले द.नं. ${g.reg} मिति ${g.dt} को`);
     const haqNote = haqParts.length ? `, हकदारहरू मध्येका ${NepaliUtils.nepJoin(haqParts)} निवेदनबाट दिएको मञ्जुरी` : '';
     const extrainfo = s.extra.sanakhat_extra?.trim() ? ` साथै ${s.extra.sanakhat_extra.trim()}` : '';
 
     const autoMulyankanHtml = `माग दावी अनुसारका जग्गा निवेदकको नाममा नामसारी गरिदिनका लागि अनुरोध गर्दै ${recText}, मृतक र निवेदकहरू बीचको नाता प्रमाणपत्र, मृत्युदर्ता, निवेदकको नागरिकता र सनाखत${haqNote}${extrainfo} लगायतका प्रमाणहरूको आधारमा ${feeText}`;
 
-    // ४. निर्णय पार्ट (Auto HTML)
+    // ४. निर्णय पार्ट (नामसारी हुने कित्ता बोल्ड + १००% पुरै र <१००% हकहिस्सा छुट्याउने)
+    let targetItems = allLandItems;
+    if (s.flags.filter_kitta && s.extra.namsari_kittas?.length) {
+      targetItems = s.extra.namsari_kittas.map(key => {
+        const p = key.split('_');
+        return { vdc: p[0], ward: p[1], k: p.slice(2).join('_') };
+      });
+    }
+
+    let namsariTargetClause = '';
+    if (s.flags.hissa) {
+      const fullItems = [], partialItems = [];
+      targetItems.forEach(it => {
+        const a = (s.areas || {})[`${it.vdc}_${it.ward}_${it.k}`];
+        const pct = s.flags.modal_hissa ? (NepaliUtils.n2e(a?.percent || '१००') || 100) : 100;
+        if (pct < 100) partialItems.push(it); else fullItems.push(it);
+      });
+
+      if (fullItems.length && partialItems.length) {
+        const fStr = formatKittaGroups(fullItems, true, (v, w, k) => formatTippaniKittaInline(v, w, k, true));
+        const pStr = formatKittaGroups(partialItems, true, (v, w, k) => formatTippaniKittaInline(v, w, k, true));
+        namsariTargetClause = `${fStr} पुरै र ${pStr} को मृतक ज.ध.को हकहिस्सा मात्र`;
+      } else {
+        const allStr = formatKittaGroups(targetItems, true, (v, w, k) => formatTippaniKittaInline(v, w, k, true)) || '.......';
+        namsariTargetClause = `${allStr} को मृतक ज.ध.को हकहिस्सा मात्र`;
+      }
+    } else {
+      namsariTargetClause = formatKittaGroups(targetItems, true, (v, w, k) => formatTippaniKittaInline(v, w, k, true)) || '.......';
+    }
+
+    let guthiText = '';
+    if (s.flags.guthi) {
+      if (s.guthis?.length) {
+        const allKittasList = allLandItems.map(x => x.k);
+        const selectedGuthiKittas = new Set(s.guthis.flatMap(g => g.kittas || []));
+        const allCovered = allKittasList.length > 0 && allKittasList.every(k => selectedGuthiKittas.has(k));
+        const distinctNames = Array.from(new Set(s.guthis.map(g => (g.name || '').trim())));
+
+        if (allCovered && distinctNames.length === 1) {
+          const onlyName = distinctNames[0];
+          guthiText = onlyName ? ` ${onlyName} यथावत राखी ` : ' गुठी यथावत कायम राखी ';
+        } else {
+          const gParts = s.guthis.map(g => {
+            const kl = NepaliUtils.nepJoin(g.kittas || []);
+            const gName = (g.name || '').trim();
+            return `कि.नं. ${kl} मा ${gName ? gName : 'गुठी'}`;
+          });
+          guthiText = ' ' + gParts.join(', ') + ' यथावत राखी ';
+        }
+      } else {
+        guthiText = ' गुठी यथावत कायम राखी ';
+      }
+    }
+
     let mohiText = '';
     if (s.flags.mohi && s.mohis?.length) {
       mohiText = ' ' + NepaliUtils.nepJoin(s.mohis.map(m => {
-        const kl = NepaliUtils.nepJoin(m.kittas.map(k => `<b>${NepaliUtils.toNepNum(k)}</b>`));
-        return m.name.trim() === '' ? `कि.नं. ${kl} मा मोही यथावत कायम राखी` : `कि.नं. ${kl} मा मोही <b>${m.name}</b> कायमै राखी`;
+        const kl = NepaliUtils.nepJoin((m.kittas || []).map(k => NepaliUtils.toNepNum(k)));
+        return m.name.trim() === '' ? `कि.नं. ${kl} मा मोही यथावत कायम राखी` : `कि.नं. ${kl} मा मोही ${m.name} कायमै राखी`;
       })) + ' ';
     }
 
     let vargText = '';
     if (s.flags.vargikaran) {
       if (isTableMode) {
-        vargText = ` र ${s.extra.varg_source || ''} श्रेस्ता पुर्जामा माथि तालिकाबमोजिम बर्गीकरण जनाउन`;
+        vargText = ` र ${s.extra.varg_source || 'मोठ फाँटबाट भिडीआए बमोजिम'} श्रेस्ता पुर्जामा माथि तालिकाबमोजिम बर्गीकरण जनाउन`;
       } else if (s.extra.varg_kittas?.length) {
         const cm = {};
         s.extra.varg_kittas.forEach(kn => {
           let cat = '.......';
           for (const k in s.areas) { if (k.endsWith('_' + kn)) { cat = s.areas[k].cat || '.......'; break; } }
           if (!cm[cat]) cm[cat] = [];
-          cm[cat].push(`<b>${NepaliUtils.toNepNum(kn)}</b>`);
+          cm[cat].push(NepaliUtils.toNepNum(kn));
         });
-        vargText = ` र ${s.extra.varg_source || ''} श्रेस्ता पुर्जामा ${NepaliUtils.nepJoin(Object.keys(cm).map(c => `कि.नं. ${NepaliUtils.nepJoin(cm[c])} लाई <b>${c}</b> क्षेत्र`))} जनाउन`;
+        vargText = ` र ${s.extra.varg_source || 'मोठ फाँटबाट भिडीआए बमोजिम'} श्रेस्ता पुर्जामा ${NepaliUtils.nepJoin(Object.keys(cm).map(c => `कि.नं. ${NepaliUtils.nepJoin(cm[c])} लाई ${c} क्षेत्र`))} जनाउन`;
       }
     }
 
-    const hissaText = s.flags.hissa ? ' को हकहिस्सा मात्र' : '';
-    const guthiText = s.flags.guthi ? ' <b>गुठी यथावत कायम राखी</b> ' : '';
     const extraDec = s.extra.extra_decision?.trim() ? ` साथै ${s.extra.extra_decision.trim()}` : '';
-    const autoNirnayaHtml = `मुलुकी देवानी संहिता ऐन, २०७४ को दफा २३९(१) बमोजिमको हकदार ${activeNamesOnly}को नाममा ${namsariLandFinal}${hissaText}${guthiText}${mohiText} मालपोत ऐन, २०३४ को दफा ८(१) बमोजिम नामसारी हुन${vargText}${extraDec} आवश्यक निर्णयार्थ पेश ।`;
+    const autoNirnayaHtml = `मुलुकी देवानी संहिता ऐन, २०७४ को दफा २३९(१) बमोजिमको हकदार ${activeNamesOnly}को नाममा ${namsariTargetClause}${guthiText}${mohiText} मालपोत ऐन, २०३४ को दफा ८(१) बमोजिम नामसारी हुन${vargText}${extraDec} आवश्यक निर्णयार्थ पेश ।`;
 
     return { fin, appTable, mrtkTable, hrTableHtml, autoNivedakHtml, autoMothHtml, autoMulyankanHtml, autoNirnayaHtml };
   }
@@ -226,7 +313,6 @@
     s.docOverrides.tippani = s.docOverrides.tippani || { nivedak: null, moth: null, mulyankan: null, nirnaya: null };
     const ov = s.docOverrides.tippani;
     const parts = buildTippaniparts(s, off);
-    const fin = parts.fin;
 
     const panel = document.getElementById('tabEditorPanel');
     panel.innerHTML = `

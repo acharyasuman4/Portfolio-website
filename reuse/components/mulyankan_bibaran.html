@@ -1,7 +1,7 @@
 <!-- File: reuse/components/mulyankan_bibaran.html -->
 <div class="comp-box">
   <div class="comp-card" style="background:#f8fafc; border-color:#cbd5e1;">
-    <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:center; font-size:14px;">
+    <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:center; font-size:14.5px;">
       <label style="font-weight:bold; color:#c2410c;"><input type="checkbox" id="comp_chk_rec_house"> घरबाटो विवरण आवश्यक छ</label>
       <label><input type="checkbox" id="comp_chk_hissa_val"> हकहिस्सा %</label>
       <div id="comp_global_hissa_wrap" style="display:none;">
@@ -18,7 +18,7 @@
           <label style="color:#0369a1;">कुल न्युनत्तम मुल्याङ्कन / थैली (रू.):</label>
           <input type="text" id="comp_reg_total_min" class="input-box" placeholder="जस्तै: ५०००००" style="margin:0; font-weight:bold;">
         </div>
-        <div style="font-size:13px; color:#0c4a6e; padding-bottom:6px;">
+        <div style="font-size:13.5px; color:#0c4a6e; padding-bottom:6px;">
           (घरबाटो दररेट भर्न नपर्ने, सिधै यही कुल थैलीबाट राजस्व गणना हुन्छ।)
         </div>
       </div>
@@ -27,12 +27,18 @@
 
   <div id="comp_val_main_body" style="display:none; margin-top:10px;">
     <div id="comp_kitta_val_wrap">
+      <!-- ५.क. घरबाटो सिफारिस (+ र इडिट प्याटर्न) -->
       <div class="comp-card" style="background:#f0f9ff; border-color:#bae6fd; margin-bottom:10px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <div class="comp-title" style="margin:0; color:#0369a1;">५.क. घरबाटो सिफारिस पत्र विवरण</div>
-          <button type="button" id="comp_add_hr_btn" class="btn btn-green" style="width:auto; margin:0; padding:4px 10px;">+ थप्नुहोस्</button>
+        <div class="comp-title" style="color:#0369a1;">५.क. घरबाटो सिफारिस पत्र विवरण</div>
+        <div class="flex-row-compact">
+          <div class="w-addr"><label>स्थानीय तह:</label><input type="text" id="comp_hr_loc" class="input-box" placeholder="स्थानीय तह" style="margin:0;"></div>
+          <div style="width:90px;"><label>वडा नं.:</label><input type="text" id="comp_hr_ward" class="input-box" placeholder="वडा" style="margin:0;"></div>
+          <div class="w-num"><label>च.नं.:</label><input type="text" id="comp_hr_sc" class="input-box" placeholder="च.नं." style="margin:0;"></div>
+          <div class="w-dist"><label>मिति (BS):</label><input type="text" id="comp_hr_sd" class="input-box bs-date-input" maxlength="10" placeholder="२०८३।०८।२५" style="margin:0;"></div>
+          <button type="button" id="comp_hr_save_btn" class="btn btn-green" style="width:auto; margin:0; padding:8px 14px;">+ थप्नुहोस्</button>
+          <button type="button" id="comp_hr_cancel_btn" class="btn btn-dark" style="display:none; width:auto; margin:0; padding:8px 12px;">रद्द</button>
         </div>
-        <div id="comp_hr_list"></div>
+        <div id="comp_hr_list" style="margin-top:8px;"></div>
       </div>
 
       <div style="overflow-x:auto;">
@@ -41,14 +47,14 @@
             <tr style="background:#f1f5f9;">
               <th>गा.वि.स.-वडा:कि.नं.</th>
               <th>क्षेत्रफल</th>
-              <th>बाटो</th>
-              <th>वर्गिकरण</th>
+              <th style="min-width:240px;">बाटोको प्रकार</th>
+              <th style="width:115px;">वर्गिकरण</th>
               <th>दररेट</th>
               <th class="hissa-col" style="display:none;">%</th>
               <th>न्युनत्तम मुल्य</th>
               <th>साविक खरिद</th>
               <th>अन्य मूल्य (तिरो)</th>
-              <th style="background:#fefce8;">थैली अङ्क (Max)</th>
+              <th style="background:#fefce8;">थैली अङ्क</th>
             </tr>
           </thead>
           <tbody id="comp_val_tbody"></tbody>
@@ -68,15 +74,15 @@
         <input type="text" id="comp_bulk_purchase" class="input-box" placeholder="कुल खरिद मूल्य" style="margin:0;">
       </div>
       <div class="comp-card" style="background:#fff7ed; border-color:#fed7aa;">
-        <label style="color:#c2410c;"><input type="checkbox" id="comp_chk_add_house"> 🏠 घरको मूल्य थप्ने?</label>
+        <label style="color:#c2410c; font-size:15px;"><input type="checkbox" id="comp_chk_add_house"> 🏠 घरको मूल्य थप्ने?</label>
         <div id="comp_house_box" style="display:none; margin-top:6px;">
-          <div id="comp_house_kittas" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px;"></div>
+          <div id="comp_house_kittas" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px;"></div>
           <div style="display:grid; grid-template-columns:1fr 2fr auto; gap:6px;">
             <select id="comp_h_count" class="input-box" style="margin:0;"><option value="१">१ घर</option><option value="२">२ घर</option><option value="३">३ घर</option><option value="४">४ घर</option></select>
             <input type="text" id="comp_h_price" class="input-box" placeholder="घरको मूल्य (रू.)" style="margin:0;">
-            <button type="button" id="comp_h_add_btn" class="btn btn-amber" style="width:auto; margin:0;">+</button>
+            <button type="button" id="comp_h_add_btn" class="btn btn-amber" style="width:auto; margin:0; padding:6px 14px;">+ थप्नुहोस्</button>
           </div>
-          <div id="comp_house_list" style="margin-top:6px;"></div>
+          <div id="comp_house_list" style="margin-top:8px;"></div>
         </div>
       </div>
     </div>
@@ -87,6 +93,7 @@
 window.ReuseComponents = window.ReuseComponents || {};
 window.ReuseComponents.mulyankan = {
   mount(container, store) {
+    let editHrIdx = -1;
     const $ = id => container.querySelector('#' + id);
 
     const calcRowMax = (l, k) => {
@@ -97,21 +104,50 @@ window.ReuseComponents.mulyankan = {
 
     const renderHR = () => {
       const s = store.get(); s.hr_recs = s.hr_recs || [];
+      if (editHrIdx < 0 && !$('comp_hr_loc').value.trim()) {
+        const draft = s.hr_recs.find(r => (r.loc || r.ward) && !r.sc && !r.sd);
+        if (draft) { $('comp_hr_loc').value = draft.loc || ''; $('comp_hr_ward').value = draft.ward || ''; }
+      }
+
       $('comp_hr_list').innerHTML = s.hr_recs.map((r, i) => `
-        <div style="display:grid; grid-template-columns:2fr 0.7fr 1.1fr 1.2fr auto; gap:6px; margin-bottom:6px;">
-          <input type="text" class="input-box hr-in" data-i="${i}" data-f="loc" value="${r.loc||''}" placeholder="स्थानीय तह" style="margin:0;">
-          <input type="text" class="input-box hr-in" data-i="${i}" data-f="ward" value="${r.ward||''}" placeholder="वडा" style="margin:0;">
-          <input type="text" class="input-box hr-in" data-i="${i}" data-f="sc" value="${r.sc||''}" placeholder="च.नं." style="margin:0;">
-          <input type="text" class="input-box hr-in bs-date-input" maxlength="10" data-i="${i}" data-f="sd" value="${r.sd||''}" placeholder="मिति" style="margin:0;">
-          <button type="button" class="btn btn-red hr-del" data-i="${i}" style="width:auto; margin:0; padding:4px 9px;">×</button>
+        <div class="item-list" style="background:#fff;">
+          <span><b>${r.loc || '.......'}</b> वडा नं. <b>${r.ward || '-'}</b> — च.नं. <b>${r.sc || '-'}</b>, मिति: <b>${r.sd || '-'}</b></span>
+          <span class="item-actions">
+            <span class="edit-btn" data-hredit="${i}">✏️</span>
+            <span class="del-btn" data-hrdel="${i}">×</span>
+          </span>
         </div>`).join('') || '<small style="color:#64748b;">घरबाटो सिफारिस छैन ।</small>';
 
-      $('comp_hr_list').querySelectorAll('.hr-in').forEach(inp => {
-        inp.oninput = () => { s.hr_recs[Number(inp.dataset.i)][inp.dataset.f] = inp.value; store.notifyChange(); };
+      $('comp_hr_list').querySelectorAll('[data-hredit]').forEach(el => {
+        el.onclick = () => {
+          const i = Number(el.dataset.hredit), r = s.hr_recs[i];
+          editHrIdx = i;
+          $('comp_hr_loc').value = r.loc || ''; $('comp_hr_ward').value = r.ward || '';
+          $('comp_hr_sc').value = r.sc || ''; $('comp_hr_sd').value = r.sd || '';
+          $('comp_hr_save_btn').textContent = '💾 अपडेट'; $('comp_hr_cancel_btn').style.display = 'inline-block';
+        };
       });
-      $('comp_hr_list').querySelectorAll('.hr-del').forEach(btn => {
-        btn.onclick = () => { s.hr_recs.splice(Number(btn.dataset.i), 1); renderHR(); store.notifyChange(); };
+      $('comp_hr_list').querySelectorAll('[data-hrdel]').forEach(el => {
+        el.onclick = () => { s.hr_recs.splice(Number(el.dataset.hrdel), 1); renderHR(); store.notifyChange(); };
       });
+    };
+
+    const saveHR = (silent = false) => {
+      const s = store.get();
+      const loc = $('comp_hr_loc').value.trim(), ward = $('comp_hr_ward').value.trim();
+      const sc = $('comp_hr_sc').value.trim(), sd = $('comp_hr_sd').value.trim();
+      if (!loc && !sc && !sd) { if (!silent) alert('स्थानीय तह वा च.नं. भर्नुहोस् ।'); return; }
+      s.hr_recs = s.hr_recs || [];
+      const obj = { loc, ward, sc, sd };
+      if (editHrIdx >= 0) {
+        s.hr_recs[editHrIdx] = obj; editHrIdx = -1;
+        $('comp_hr_save_btn').textContent = '+ थप्नुहोस्'; $('comp_hr_cancel_btn').style.display = 'none';
+      } else {
+        const draftIdx = s.hr_recs.findIndex(r => r.loc === loc && r.ward === ward && !r.sc && !r.sd);
+        if (draftIdx >= 0) s.hr_recs[draftIdx] = obj; else s.hr_recs.push(obj);
+      }
+      $('comp_hr_loc').value = ''; $('comp_hr_ward').value = ''; $('comp_hr_sc').value = ''; $('comp_hr_sd').value = '';
+      renderHR(); store.notifyChange();
     };
 
     const updateTotalsUI = () => {
@@ -145,8 +181,8 @@ window.ReuseComponents.mulyankan = {
         html += `<tr>
           <td style="text-align:left;">${l.vdc} ${l.ward}-${k}</td>
           <td>${ad}</td>
-          <td><input type="text" list="road_list" class="input-box vt-in" data-id="${id}" data-vdc="${l.vdc}" data-ward="${l.ward}" data-f="path" value="${a.path||''}" style="margin:0;"></td>
-          <td><input type="text" list="cat_list" class="input-box vt-in" data-id="${id}" data-vdc="${l.vdc}" data-ward="${l.ward}" data-f="cat" value="${a.cat||''}" style="margin:0;"></td>
+          <td><input type="text" list="road_list" class="input-box vt-in" data-id="${id}" data-vdc="${l.vdc}" data-ward="${l.ward}" data-f="path" value="${a.path||''}" style="margin:0; min-width:230px;"></td>
+          <td><input type="text" list="cat_list" class="input-box vt-in" data-id="${id}" data-vdc="${l.vdc}" data-ward="${l.ward}" data-f="cat" value="${a.cat||''}" style="margin:0; width:110px;"></td>
           <td><input type="text" class="input-box vt-in" data-id="${id}" data-f="rate" value="${a.rate||''}" style="margin:0; width:90px;"></td>
           <td class="hissa-col" style="display:${isH?'':'none'};"><input type="text" class="input-box vt-in" data-id="${id}" data-f="percent" value="${a.percent||'१००'}" style="margin:0; width:60px;"></td>
           <td id="comp_rmin_${id}" style="text-align:right;">${NepaliUtils.toNepNum(rowMin)}</td>
@@ -193,7 +229,7 @@ window.ReuseComponents.mulyankan = {
 
       let kHtml = '';
       (s.lands || []).forEach(l => l.ks.forEach(k => {
-        kHtml += `<label style="font-size:13px; font-weight:normal;"><input type="checkbox" class="comp-hk" value="${k}"> ${k}</label>`;
+        kHtml += `<label style="font-size:14px; font-weight:normal;"><input type="checkbox" class="comp-hk" value="${k}"> ${k}</label>`;
       }));
       $('comp_house_kittas').innerHTML = kHtml;
 
@@ -241,13 +277,13 @@ window.ReuseComponents.mulyankan = {
       renderValTable(); store.notifyChange();
     };
     $('comp_chk_show_table').onchange = () => { store.get().flags.show_table = $('comp_chk_show_table').checked; store.notifyChange(); };
-    $('comp_chk_reg_fant').onchange = () => {
-      store.get().flags.reg_fant = $('comp_chk_reg_fant').checked;
-      syncFlagsUI(); renderHR(); renderValTable(); store.notifyChange();
-    };
+    $('comp_chk_reg_fant').onchange = () => { store.get().flags.reg_fant = $('comp_chk_reg_fant').checked; syncFlagsUI(); renderHR(); renderValTable(); store.notifyChange(); };
     $('comp_chk_no_total').onchange = () => { store.get().flags.no_total = $('comp_chk_no_total').checked; store.notifyChange(); };
     $('comp_reg_total_min').oninput = () => { store.get().manualRegMinVal = $('comp_reg_total_min').value; store.notifyChange(); };
-    $('comp_add_hr_btn').onclick = () => { store.get().hr_recs.push({ loc:'', ward:'', sc:'', sd:'' }); renderHR(); store.notifyChange(); };
+
+    $('comp_hr_save_btn').onclick = () => saveHR(false);
+    $('comp_hr_cancel_btn').onclick = () => { editHrIdx = -1; $('comp_hr_loc').value=''; $('comp_hr_ward').value=''; $('comp_hr_sc').value=''; $('comp_hr_sd').value=''; $('comp_hr_save_btn').textContent='+ थप्नुहोस्'; $('comp_hr_cancel_btn').style.display='none'; };
+
     $('comp_bulk_purchase').oninput = () => { store.get().bulkPurchase = $('comp_bulk_purchase').value; store.notifyChange(); };
     $('comp_chk_add_house').onchange = () => { store.get().flags.add_house = $('comp_chk_add_house').checked; renderHouseBox(); store.notifyChange(); };
     $('comp_h_add_btn').onclick = () => {
@@ -260,6 +296,18 @@ window.ReuseComponents.mulyankan = {
     };
 
     syncFlagsUI(); renderHR(); renderValTable(); renderHouseBox();
+
+    window.ReuseComponents.mulyankan.commitPending = () => {
+      if ($('comp_chk_rec_house')?.checked && ($('comp_hr_sc')?.value.trim() || $('comp_hr_sd')?.value.trim())) saveHR(true);
+      if ($('comp_chk_add_house')?.checked && $('comp_h_price')?.value.trim()) {
+        const cbs = container.querySelectorAll('.comp-hk:checked');
+        if (!cbs.length) {
+          const allHk = container.querySelectorAll('.comp-hk');
+          if (allHk.length === 1) allHk[0].checked = true;
+        }
+        if (container.querySelectorAll('.comp-hk:checked').length) $('comp_h_add_btn').click();
+      }
+    };
   }
 };
 </script>

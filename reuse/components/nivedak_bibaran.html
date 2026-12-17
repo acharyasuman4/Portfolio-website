@@ -123,6 +123,15 @@ window.ReuseComponents.nivedak = {
         $('lbl_app_f').textContent = 'बाबुको नाम:'; $('comp_app_f').placeholder = 'बाबुको नाम';
         $('lbl_app_gf').textContent = 'बाजेको नाम:'; $('comp_app_gf').placeholder = 'बाजेको नाम';
       }
+      window.ReuseComponents.nivedak.commitPending = () => {
+      if ($('comp_app_name')?.value.trim()) $('comp_app_save_btn').click();
+      if ($('comp_chk_haq')?.checked) {
+        const hasChecked = container.querySelectorAll('.comp-haq-chk:checked').length > 0;
+        const hasExtra = !!$('comp_haq_extra')?.value.trim();
+        const hasRegDt = !!($('comp_haq_reg')?.value.trim() && $('comp_haq_dt')?.value.trim());
+        if ((hasChecked || hasExtra) && hasRegDt) $('comp_haq_add_btn').click();
+      }
+    };
     };
     $('comp_app_type').onchange = updatePlaceholders;
 
@@ -161,6 +170,15 @@ window.ReuseComponents.nivedak = {
           renderApps(); renderHaq(); store.notifyChange();
         };
       });
+      window.ReuseComponents.nivedak.commitPending = () => {
+      if ($('comp_app_name')?.value.trim()) $('comp_app_save_btn').click();
+      if ($('comp_chk_haq')?.checked) {
+        const hasChecked = container.querySelectorAll('.comp-haq-chk:checked').length > 0;
+        const hasExtra = !!$('comp_haq_extra')?.value.trim();
+        const hasRegDt = !!($('comp_haq_reg')?.value.trim() && $('comp_haq_dt')?.value.trim());
+        if ((hasChecked || hasExtra) && hasRegDt) $('comp_haq_add_btn').click();
+      }
+    };
     };
 
     const renderHaq = () => {
@@ -190,7 +208,17 @@ window.ReuseComponents.nivedak = {
           renderHaq(); store.notifyChange();
         };
       });
+      window.ReuseComponents.nivedak.commitPending = () => {
+      if ($('comp_app_name')?.value.trim()) $('comp_app_save_btn').click();
+      if ($('comp_chk_haq')?.checked) {
+        const hasChecked = container.querySelectorAll('.comp-haq-chk:checked').length > 0;
+        const hasExtra = !!$('comp_haq_extra')?.value.trim();
+        const hasRegDt = !!($('comp_haq_reg')?.value.trim() && $('comp_haq_dt')?.value.trim());
+        if ((hasChecked || hasExtra) && hasRegDt) $('comp_haq_add_btn').click();
+      }
     };
+    };
+    
 
     $('comp_app_save_btn').onclick = () => {
       const name = $('comp_app_name').value.trim();
@@ -203,7 +231,8 @@ window.ReuseComponents.nivedak = {
         gf: $('comp_app_gf').value.trim(),
         dist: $('comp_app_dist').value.trim() || defDist,
         addr: $('comp_app_addr').value.trim(),
-        renounce: editIdx >= 0 ? !!s.apps[editIdx].renounce : false
+        renounce: editIdx >= 0 ? !!s.apps[editIdx].renounce : false,
+        
       };
       if (editIdx >= 0) {
         s.apps[editIdx] = obj; editIdx = -1;

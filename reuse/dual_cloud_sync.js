@@ -155,10 +155,13 @@
           await DualOfficeAdmin.syncOfficeLetterheadOnLogin();
         }
         startListeners();
-      } else {
+} else {
         currentProfile = null;
-      }
-      if (_onAuthReady) {
+        clearCloudLocalCache();
+        if (typeof CaseStore !== "undefined" && typeof CaseStore.resetActiveToBlank === "function") {
+          CaseStore.resetActiveToBlank();
+        }
+      }      if (_onAuthReady) {
         _onAuthReady({ mode: currentUser ? "online" : "needs_login", user: currentUser, profile: currentProfile });
       }
     });
@@ -198,16 +201,26 @@
       throw err;
     }
   }
-
   async function logout() {
     stopListeners();
     currentUser = null;
     currentProfile = null;
-    localStorage.removeItem("namsari_public_submissions_v1");
+    clearCloudLocalCache();
     if (tAuth) await tAuth.signOut();
     if (jAuth) try { await jAuth.signOut(); } catch {}
+    if (typeof CaseStore !== "undefined" && typeof CaseStore.resetActiveToBlank === "function") {
+      CaseStore.resetActiveToBlank();
+    }
   }
 
+function clearCloudLocalCache() {
+    localStorage.removeItem("namsari_saved_cases_v1");
+    localStorage.removeItem("namsari_misil_counters_v2");
+    localStorage.removeItem("namsari_public_submissions_v1");
+    localStorage.removeItem("namsari_trashed_cases_v1");
+    localStorage.removeItem("global_office_settings");
+    try { sessionStorage.removeItem("bhumi_active_session_case_v1"); } catch {}
+  }
   async function saveNamsariRecord(record) {
     if (!tDb || !currentUser || !currentProfile) return;
     const officeCode = currentProfile.officeCode || (typeof DualOfficeAdmin !== "undefined" ? DualOfficeAdmin.getCurrentOfficeCode() : "DEFAULT");

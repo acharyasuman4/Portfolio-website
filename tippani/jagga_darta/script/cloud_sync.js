@@ -200,14 +200,14 @@ const CloudSync = (function () {
       if (snap.empty) return;
       const changed = [];
       let maxMs = sinceMs;
-      snap.docChanges().forEach(change => {
+snap.docChanges().forEach(change => {
         const d = change.doc.data();
-        d.recordId = doc.id; // (startRealtimeListener मा change.doc.id राख्नुहोस्)
+        d.recordId = change.doc.id;
         if (!isOwner && (d.updatedAtMs || 0) <= sinceMs) return;
         changed.push(d);
         if ((d.updatedAtMs || 0) > maxMs) maxMs = d.updatedAtMs;
       });
-      if (changed.length > 0) {
+            if (changed.length > 0) {
         await idbPutManyInStore(CLOUD_STORE, changed);
         localStorage.setItem(LAST_SYNC_KEY, String(maxMs));
         if (typeof _onRealtimeUpdate === "function") _onRealtimeUpdate(changed);

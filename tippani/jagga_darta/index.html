@@ -1507,11 +1507,16 @@
             <div class="sub-panel">
               <div class="sub-panel-title">कित्ता थप्नुहोस्</div>
               <div class="form-grid">
-                <div class="form-group">
-                  <label for="landSabik">साविक गा.वि.स.</label>
-                  <input type="text" id="landSabik" placeholder="साविक गा.वि.स." />
-                </div>
-                <div class="form-group">
+<div class="form-group" style="position:relative;">
+                <label for="landSabik">साविक गा.वि.स.</label>
+                <input type="text" id="landSabik" placeholder="साविक गा.वि.स." autocomplete="off"
+                  oninput="showSabikAutocomplete(this.value)"
+                  onkeydown="handleSabikKeyDown(event)"
+                  onblur="setTimeout(hideSabikAutocomplete, 180)" />
+                <div id="sabikSuggestBox" class="hidden"
+                  style="position:absolute; top:100%; left:0; right:0; background:#fff; border:1px solid var(--primary); border-radius:6px; max-height:190px; overflow-y:auto; z-index:80; box-shadow:0 6px 16px rgba(0,0,0,0.14);"></div>
+              </div>
+                              <div class="form-group">
                   <label for="landWard">वडा नं.</label>
                   <input type="text" id="landWard" placeholder="वडा नं." />
                 </div>
@@ -2043,7 +2048,14 @@
           <button class="btn btn-danger" onclick="doCloudLogout()">🚪 लगआउट गर्नुहोस्</button>
         </div>
         <hr style="margin:12px 0; border:none; border-top:1px solid #bbf7d0;" />
-        <div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">🔑 मेरो पासवर्ड परिवर्तन गर्नुहोस्</div>
+        <div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">✏️  नाम र पद सच्याउनुहोस्</div>
+        <div class="row-2" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+          <input type="text" id="cpMyName" placeholder="पूरा नाम" />
+          <input type="text" id="cpMyPad" placeholder="पद" />
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="doUpdateOwnProfileUI()">नाम / पद सेभ गर्नुहोस्</button>
+        <hr style="margin:12px 0; border:none; border-top:1px solid #bbf7d0;" />
+        <div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">🔑  पासवर्ड परिवर्तन </div>
         <div class="form-group" style="margin-bottom:6px;">
           <input type="password" id="cpOldPass" placeholder="हालको पासवर्ड" />
         </div>
@@ -2097,6 +2109,7 @@
   <script src="script/nepali_date_tool.js"></script>
   <script src="script/floating_tipot.js"></script>
   <script src="script/sifaris.js"></script>
+  <script src="script/location_helper.js"></script>
 
   <script>
 
@@ -2467,6 +2480,15 @@
       updateSavedCount();
       updateHeaderTodayDate();
 
+      try {
+        if (typeof LocationHelper !== "undefined" && typeof LocationHelper.loadLocationData === "function") {
+          LocationHelper.loadLocationData().catch(err => console.warn("JSON लोड भएन:", err));
+        }
+      } catch (e) {
+        console.warn("LocationHelper error:", e);
+      }
+      
+
       window.addEventListener("message", async function (event) {
         if (!event.data || !event.data.type) return;
         const { type, recordId } = event.data;
@@ -2527,6 +2549,8 @@
         renderDashboard();
         updateActiveFileBanner();
 
+        
+
 
         if (record && record.recordId === target.recordId) {
           record = target;
@@ -2580,14 +2604,17 @@ refreshFromIDB(false).then(() => {
       //    record.sarjaminChithiEmployees = event.data.employees || [];
       //    record.sarjaminChithiCreated = true;
       //  }
-      if (type === "UPDATE_DOC_ACTIVITY") {
-        if (!record.docActivity) record.docActivity = {};
-        const email = CloudSync?.getCurrentUser()?.email || "कर्मचारी";
-        const empName = (typeof SarjaminSchedule !== "undefined") ? SarjaminSchedule.getEmployeeNameByEmail(email) : email;
-        const todayBs = (typeof NepaliDateTool !== "undefined" && NepaliDateTool.getTodayBS()) ? NepaliDateTool.getTodayBS().formatted : new Date().toLocaleDateString();
-        record.docActivity[event.data.docKey] = { by: empName, email, date: todayBs };
-      }
       updateFloatingTipotButton();
+    }
+    async function doUpdateOwnProfileUI() {
+      const name = document.getElementById("cpMyName").value.trim();
+      const pad = document.getElementById("cpMyPad").value.trim();
+      try {
+        await OfficeAdmin.updateOwnProfile(name, pad);
+        showToast("✓ तपाईंको नाम र पद सेभ गरियो!");
+      } catch (e) {
+        alert("अपडेट भएन: " + e.message);
+      }
     }
 
     // ================= CLOUD LOGIN & SYNC UI =================
@@ -2598,6 +2625,7 @@ refreshFromIDB(false).then(() => {
       document.getElementById("cloudLoginFormBox").classList.toggle("hidden", !!user);
       if (user) document.getElementById("loggedUserEmail").textContent = user.email;
       document.getElementById("cloudLoginModal").classList.add("open");
+      if (user) {document.getElementById("cpMyName").value = CloudSync.getUserProfile()?.name || ""; document.getElementById("cpMyPad").value = CloudSync.getUserProfile()?.pad || "";}
     }
 
     function closeCloudLoginModal() {
@@ -3158,6 +3186,75 @@ refreshFromIDB(false).then(() => {
     }
 
     // ================= STEP 5: जग्गाको विवरण =================
+let currentSabikMatches = [];
+
+    function showSabikAutocomplete(query) {
+      const box = document.getElementById("sabikSuggestBox");
+      if (!box || typeof LocationHelper === "undefined") return;
+      const dist = settings.defaultDistrict || "सिन्धुपाल्चोक";
+      currentSabikMatches = LocationHelper.filterSabikVdcs(query, dist);
+      if (!query.trim() || currentSabikMatches.length === 0) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      box.innerHTML = currentSabikMatches.slice(0, 12).map((v, idx) => `
+        <div onmousedown="selectSabikSuggestion('${escapeHtml(v)}')"
+          style="padding:7px 10px; cursor:pointer; font-size:13.5px; border-bottom:1px solid #f1f5f9; ${idx === 0 ? 'background:#dbeafe; font-weight:700;' : ''}">
+          ${escapeHtml(v)}
+        </div>
+      `).join("");
+      box.classList.remove("hidden");
+    }
+
+    function selectSabikSuggestion(val) {
+      document.getElementById("landSabik").value = val;
+      hideSabikAutocomplete();
+    }
+
+    function hideSabikAutocomplete() {
+      document.getElementById("sabikSuggestBox")?.classList.add("hidden");
+    }
+
+    function handleSabikKeyDown(e) {
+      if (e.key === "Tab" || e.key === "Enter") {
+        const box = document.getElementById("sabikSuggestBox");
+        if (box && !box.classList.contains("hidden") && currentSabikMatches.length > 0) {
+          document.getElementById("landSabik").value = currentSabikMatches[0];
+          hideSabikAutocomplete();
+          if (e.key === "Enter") {
+            e.preventDefault();
+            document.getElementById("landWard").focus();
+          }
+        }
+      }
+    }
+
+function updateTotalLandAreaDisplay() {
+      if (typeof LocationHelper === "undefined") return;
+      let el = document.getElementById("landTotalAreaBox");
+      if (!el) {
+        const areaCont = document.getElementById("landAreaContainer");
+        if (areaCont && areaCont.parentNode) {
+          el = document.createElement("div");
+          el.id = "landTotalAreaBox";
+          areaCont.parentNode.appendChild(el);
+        }
+      }
+      if (!el) return;
+
+      if (!record.lands || record.lands.length === 0) {
+        el.innerHTML = "";
+        return;
+      }
+      const tot = LocationHelper.calculateTotalLandArea(record.lands);
+      el.innerHTML = `
+        <div style="margin-top:10px; padding:10px 14px; background:#eff6ff; border:1px solid #93c5fd; border-radius:6px; font-weight:700; color:var(--primary-dark); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <span>कुल जम्मा क्षेत्रफलः</span>
+          <span>${tot.ropaniText} (रो.-आ.-पै.-दा.) &nbsp;|&nbsp; ${tot.sqmText} वर्ग मि.</span>
+        </div>
+      `;
+    }
     function addOrUpdateLand(mode) {
       const sabik = document.getElementById("landSabik").value.trim();
       const ward = document.getElementById("landWard").value.trim();
@@ -3276,10 +3373,12 @@ refreshFromIDB(false).then(() => {
     function setLandAreaUnit(idx, unit) {
       record.lands[idx].areaUnit = unit;
       renderLandAreas();
+      updateTotalLandAreaDisplay();
     }
 
     function updateLandAreaVal(idx, field, val) {
       record.lands[idx][field] = val;
+      updateTotalLandAreaDisplay();
     }
 
     function renderLandAreas() {
@@ -3327,7 +3426,31 @@ refreshFromIDB(false).then(() => {
             `}
           </div>
         </div>
+      `
+    ).join("");
+    `        <div id="landTotalAreaBox"></div>
+`
+    updateTotalLandAreaDisplay();
+    }
+
+    async function showSabikAutocomplete(query) {
+      const box = document.getElementById("sabikSuggestBox");
+      if (!box || typeof LocationHelper === "undefined") return;
+      await LocationHelper.loadLocationData();
+      const dist = settings.defaultDistrict || "सिन्धुपाल्चोक";
+      currentSabikMatches = LocationHelper.filterSabikVdcs(query, dist);
+      if (!query.trim() || currentSabikMatches.length === 0) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      box.innerHTML = currentSabikMatches.slice(0, 12).map((v, idx) => `
+        <div onmousedown="selectSabikSuggestion('${escapeHtml(v)}')"
+          style="padding:7px 10px; cursor:pointer; font-size:13.5px; border-bottom:1px solid #f1f5f9; ${idx === 0 ? 'background:#dbeafe; font-weight:700;' : ''}">
+          ${escapeHtml(v)}
+        </div>
       `).join("");
+      box.classList.remove("hidden");
     }
 
 

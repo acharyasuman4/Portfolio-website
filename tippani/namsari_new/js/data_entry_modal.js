@@ -13,12 +13,19 @@
   let activeSubTab = 'nivedak';
   let isSubscribed = false;
 
+function commitActiveComponentPending() {
+    const comp = global.ReuseComponents && global.ReuseComponents[activeSubTab];
+    if (comp && typeof comp.commitPending === 'function') {
+      try { comp.commitPending(); } catch (e) { console.warn('commitPending:', e); }
+    }
+  }
+
   function autoSaveSilent() {
+    commitActiveComponentPending();
     if (typeof CaseStore !== 'undefined' && CaseStore.getUniqueInfo().uid) {
       CaseStore.saveCurrentCase(true);
     }
   }
-
   function refreshHeaderMeta() {
     const s = CaseStore.get();
     const { uidNep, aaba } = CaseStore.getUniqueInfo();

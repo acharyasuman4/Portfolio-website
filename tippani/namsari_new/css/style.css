@@ -417,3 +417,40 @@ label { font-size: 13px !important; }
   body.printing-dash-report .dash-panel { border: none !important; padding: 0 !important; box-shadow: none !important; }
   body.printing-dash-report .no-print-col { display: none !important; }
 }
+
+/* ठूलो र स्पष्ट लिस्ट अक्षर + आकर्षक टगल कार्ड */
+.item-list {
+  font-size: 15px !important;
+  padding: 7px 10px !important;
+}
+.kitta-chip {
+  font-size: 14px !important;
+  padding: 3px 9px !important;
+}
+.toggle-option-card {
+  background: #fff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.toggle-option-card.open {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+.toggle-option-head {
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+  color: #1e293b;
+}
+.toggle-option-body {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #cbd5e1;
+}

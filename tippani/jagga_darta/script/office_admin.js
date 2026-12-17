@@ -191,6 +191,54 @@ let officeDisplay = officeCode.replace(/_/g, ", ");
     await user.updatePassword(newPass);
   }
 
+  async function updateOwnProfile(newName, newPad) {
+    const db = CloudSync.getFirestore();
+    const p = getProfile();
+    if (!db || !p) throw new Error("पहिले लगइन गर्नुहोस्।");
+    const cleanName = newName.trim();
+    const cleanPad = newPad.trim();
+    if (!cleanName) throw new Error("नाम खाली हुन सक्दैन।");
+
+    await db.collection("app_users").doc(p.email).update({
+      name: cleanName,
+      pad: cleanPad,
+      updatedAtMs: Date.now()
+    });
+    p.name = cleanName;
+    p.pad = cleanPad;
+
+    if (p.officeCode) {
+      await syncUserToOfficeEmployeesDoc(p.officeCode, {
+        id: "E-" + p.email,
+        name: cleanName,
+        pad: cleanPad,
+        email: p.email
+      });
+    }
+  }
+
+  async function updateUserNamePadUI(email, field, val) {
+    const db = CloudSync.getFirestore();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanVal = val.trim();
+    if (!cleanVal && field === "name") return;
+    await db.collection("app_users").doc(cleanEmail).update({
+      [field]: cleanVal,
+      updatedAtMs: Date.now()
+    });
+    const snap = await db.collection("app_users").doc(cleanEmail).get();
+    if (snap.exists && snap.data().officeCode) {
+      const u = snap.data();
+      await syncUserToOfficeEmployeesDoc(u.officeCode, {
+        id: "E-" + cleanEmail,
+        name: u.name,
+        pad: u.pad || "",
+        email: cleanEmail
+      });
+    }
+    if (typeof showToast === "function") showToast("✓ कर्मचारीको विवरण अपडेट गरियो।");
+  }
+
   async function openOfficeAdminModal() {
     if (!isAdmin()) {
       alert("यो सुविधा केवल Office Admin वा Owner को लागि मात्र हो।");
@@ -359,8 +407,11 @@ const isTargetOwner = (u.role === "owner");
                 const canRemove = !isTargetOwner && (ownerMode || u.role === "staff");
                 return `
                   <tr>
-                    <td><strong>${esc(u.name)}</strong> (${esc(u.pad || "-")})</td>
-                    <td>${esc(u.email)}</td>
+<td>
+                      <input type="text" value="${esc(u.name)}" style="width:130px;" onchange='OfficeAdmin.updateUserNamePadUI("${esc(u.email)}", "name", this.value)' />
+                      <input type="text" value="${esc(u.pad || "")}" placeholder="पद" style="width:95px; margin-top:3px;" onchange='OfficeAdmin.updateUserNamePadUI("${esc(u.email)}", "pad", this.value)' />
+                    </td>
+                                        <td>${esc(u.email)}</td>
                     <td>
                       ${ownerMode && !isTargetOwner ? `
                         <select onchange='OfficeAdmin.changeUserRoleOrOffice("${esc(u.email)}", this.value, null)'>

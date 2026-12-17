@@ -49,16 +49,13 @@
     const eng = NepaliUtils.toEngStr(c.darta_date || c.payload?.meta?.darta_date || '');
     const p = eng.split(/[।/.\-]/).filter(Boolean).map(Number);
     if (p.length < 2) return null;
-    const aaba = NepaliUtils.computeAaba(eng);
-    return { year: p[0], month: p[1], day: p[2] || 1, aaba };
+    return { year: p[0], month: p[1], day: p[2] || 1, aaba: NepaliUtils.computeAaba(eng) };
   }
 
   function matchesReportPeriod(c) {
     const dp = getCaseDateParts(c);
     if (!dp) return false;
-    if (reportState.periodType === 'monthly') {
-      return dp.year === Number(reportState.year) && dp.month === Number(reportState.month);
-    }
+    if (reportState.periodType === 'monthly') return dp.year === Number(reportState.year) && dp.month === Number(reportState.month);
     if (reportState.periodType === 'quarterly') {
       if (dp.aaba !== reportState.aaba) return false;
       const q = Number(reportState.quarter);
@@ -72,9 +69,7 @@
 
   function getPeriodLabel() {
     const months = NepaliDateTool.NEP_MONTHS || [];
-    if (reportState.periodType === 'monthly') {
-      return `${NepaliUtils.toNepNum(reportState.year)} ${months[reportState.month - 1] || ''} महिना`;
-    }
+    if (reportState.periodType === 'monthly') return `${NepaliUtils.toNepNum(reportState.year)} ${months[reportState.month - 1] || ''} महिना`;
     if (reportState.periodType === 'quarterly') {
       const qNames = { 1: 'प्रथम त्रैमासिक (साउन–असोज)', 2: 'द्वितीय त्रैमासिक (कार्तिक–पुस)', 3: 'तृतीय त्रैमासिक (माघ–चैत)', 4: 'चौथो त्रैमासिक (वैशाख–असार)' };
       return `आ.व. ${NepaliUtils.toNepNum(reportState.aaba)} — ${qNames[reportState.quarter]}`;
@@ -82,10 +77,24 @@
     return `आ.व. ${NepaliUtils.toNepNum(reportState.aaba)} (वार्षिक)`;
   }
 
+  function getCaseRevenueInfo(c) {
+    if (typeof c.total_revenue === 'number' && typeof c.total_thaili === 'number') {
+      return { thaili: c.total_thaili, revenue: c.total_revenue };
+    }
+    const p = c.payload || {};
+    const sewa = NepaliUtils.n2e(p.extra?.fee_s || 0);
+    const late = p.flags?.late ? NepaliUtils.n2e(p.extra?.fee_l || 0) : 0;
+    const labh = Number(p.extra?.labhakar || 0);
+    return { thaili: Number(c.total_thaili || 0), revenue: sewa + late + labh };
+  }
+
   function exportReportExcel(rows, officeLabel) {
-    const title = `नामसारी प्रतिवेदन — ${getPeriodLabel()} (${officeLabel})`;
+    const title = `नामसारी तथा राजस्व प्रतिवेदन — ${getPeriodLabel()} (${officeLabel})`;
+    let totThaili = 0, totRev = 0;
     const trs = rows.map((c, idx) => {
       const st = STATUS_META[getCaseStatus(c)].label;
+      const rv = getCaseRevenueInfo(c);
+      totThaili += rv.thaili; totRev += rv.revenue;
       return `<tr>
         <td>${NepaliUtils.toNepNum(idx + 1)}</td>
         <td>${NepaliUtils.toNepNum(c.unique_id)}</td>
@@ -94,7 +103,8 @@
         <td>${c.misil_no || '-'}</td>
         <td>${c.applicant_main || '-'}</td>
         <td>${c.landowner_main || '-'}</td>
-        <td>${c.officeCode || '-'}</td>
+        <td style="text-align:right;">${NepaliUtils.toNepNum(rv.thaili)}</td>
+        <td style="text-align:right;">${NepaliUtils.toNepNum(rv.revenue)}</td>
         <td>${st}</td>
       </tr>`;
     }).join('');
@@ -104,15 +114,29 @@
       <body>
         <h3>${title}</h3>
         <table>
-          <thead><tr><th>क्र.सं.</th><th>Unique ID</th><th>द.नं.</th><th>दर्ता मिति</th><th>मि.नं.</th><th>निवेदक</th><th>जग्गाधनी</th><th>कार्यालय</th><th>अवस्था</th></tr></thead>
-          <tbody>${trs}</tbody>
+          <thead><tr><th>क्र.सं.</th><th>Unique ID</th><th>द.नं.</th><th>दर्ता मिति</th><th>मि.नं.</th><th>निवेदक</th><th>जग्गाधनी</th><th>थैली अङ्क</th><th>कुल राजस्व</th><th>अवस्था</th></tr></thead>
+          <tbody>${trs}<tr style="font-weight:bold;"><td colspan="7" style="text-align:right;">जम्मा:</td><td style="text-align:right;">${NepaliUtils.toNepNum(totThaili)}</td><td style="text-align:right;">${NepaliUtils.toNepNum(totRev)}</td><td></td></tr></tbody>
         </table>
       </body></html>`;
     const blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `नामसारी_प्रतिवेदन_${reportState.aaba}.xls`;
-    a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `नामसारी_प्रतिवेदन_${reportState.aaba}.xls`; a.click();
+  }
+
+  function printDashboardReport() {
+    document.body.classList.add('printing-dash-report');
+    setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('printing-dash-report'), 300); }, 60);
+  }
+
+  function openTipotFromDashboard(uid) {
+    if (!CaseStore.loadCaseByUniqueId(uid)) return;
+    setTimeout(() => {
+      const pop = document.getElementById('floatingTipotPopup');
+      if (pop) {
+        NepaliUtils.FloatingTipot.renderPopup();
+        pop.style.display = 'block';
+        if (typeof NepaliUtils.FloatingTipot._positionPopupNearBar === 'function') NepaliUtils.FloatingTipot._positionPopupNearBar();
+      }
+    }, 50);
   }
 
   async function openOwnerTrashModal() {
@@ -142,11 +166,7 @@
     } else {
       list = JSON.parse(localStorage.getItem('namsari_local_trash_v1') || '[]');
     }
-
-    if (!list.length) {
-      body.innerHTML = '<div style="padding:20px; text-align:center; color:#64748b;">Trash खाली छ ।</div>';
-      return;
-    }
+    if (!list.length) { body.innerHTML = '<div style="padding:20px; text-align:center; color:#64748b;">Trash खाली छ ।</div>'; return; }
 
     body.innerHTML = `
       <table class="doc-table" style="font-size:13.5px;">
@@ -171,46 +191,25 @@
       btn.onclick = async () => {
         const rec = list[Number(btn.dataset.i)];
         await CaseStore.recoverCaseFromTrash(rec);
-        alert(`✅ फाइल (${NepaliUtils.toNepNum(rec.unique_id)}) सफलतापूर्वक रिकभर भयो !`);
+        alert(`✅ फाइल (${NepaliUtils.toNepNum(rec.unique_id)}) रिकभर भयो !`);
         openOwnerTrashModal();
       };
     });
     body.querySelectorAll('.tr-purge').forEach(btn => {
       btn.onclick = async () => {
         const rec = list[Number(btn.dataset.i)];
-        if (!confirm(`⚠️ के तपाईं फाइल (${NepaliUtils.toNepNum(rec.unique_id)}) स्थायी रूपमा मेटाउन चाहनुहुन्छ? पछि रिकभर हुँदैन!`)) return;
-        if (typeof DualCloudSync !== 'undefined' && DualCloudSync.getCurrentUser()) {
-          await DualCloudSync.permanentDeleteNamsariRecord(rec.recordId);
-        } else {
-          const lt = JSON.parse(localStorage.getItem('namsari_local_trash_v1') || '[]').filter(x => x.unique_id !== rec.unique_id);
-          localStorage.setItem('namsari_local_trash_v1', JSON.stringify(lt));
-        }
+        if (!confirm(`⚠️ के तपाईं फाइल (${NepaliUtils.toNepNum(rec.unique_id)}) स्थायी रूपमा मेटाउन चाहनुहुन्छ?`)) return;
+        if (typeof DualCloudSync !== 'undefined' && DualCloudSync.getCurrentUser()) await DualCloudSync.permanentDeleteNamsariRecord(rec.recordId);
         openOwnerTrashModal();
       };
     });
   }
 
-  function printDashboardReport() {
-    document.body.classList.add('printing-dash-report');
-    setTimeout(() => {
-      window.print();
-      setTimeout(() => document.body.classList.remove('printing-dash-report'), 300);
-    }, 60);
-  }
-
-  function openTipotFromDashboard(uid) {
-    if (!CaseStore.loadCaseByUniqueId(uid)) return;
-    setTimeout(() => {
-      const pop = document.getElementById('floatingTipotPopup');
-      if (pop) {
-        NepaliUtils.FloatingTipot.renderPopup();
-NepaliUtils.FloatingTipot.togglePopup();      }
-    }, 50);
-  }
-
   global.NamsariTabRenderers.darta = function (s, off) {
     initDefaultReportPeriod();
     const isOwner = typeof DualOfficeAdmin !== 'undefined' && DualOfficeAdmin.isOwner();
+    const isAdminOrOwner = typeof DualOfficeAdmin !== 'undefined' && DualOfficeAdmin.isAdmin();
+    const isLoggedIn = !!(typeof DualCloudSync !== 'undefined' && DualCloudSync.getCurrentUser());
     const myOfficeCode = typeof DualOfficeAdmin !== 'undefined'
       ? DualOfficeAdmin.getCurrentOfficeCode()
       : NepaliUtils.buildOfficeCodeFromAddress(off.addr);
@@ -244,16 +243,20 @@ NepaliUtils.FloatingTipot.togglePopup();      }
     }).join('');
 
     const periodMatchedCases = scopedCases.filter(matchesReportPeriod);
+    let repTotThaili = 0, repTotRev = 0;
+    periodMatchedCases.forEach(c => { const r = getCaseRevenueInfo(c); repTotThaili += r.thaili; repTotRev += r.revenue; });
+
     const officeLabel = isOwner ? (activeOfficeFilter === 'ALL' ? 'सबै कार्यालय' : activeOfficeFilter) : `${off.office} (${myOfficeCode})`;
 
     let pendingSubs = [];
-    try { pendingSubs = JSON.parse(localStorage.getItem('namsari_public_submissions_v1') || '[]'); } catch {}
-    const isLoggedIn = !!(typeof DualCloudSync !== 'undefined' && DualCloudSync.getCurrentUser());
+    if (isLoggedIn) {
+      try { pendingSubs = JSON.parse(localStorage.getItem('namsari_public_submissions_v1') || '[]'); } catch {}
+    }
     const subsHtml = (isLoggedIn && pendingSubs.length) ? `
       <div class="dash-panel dash-no-print" style="background:#fff7ed; border:2px solid #f59e0b;">
         <div class="dash-panel-title" style="color:#9a3412;">📥 बाहिरबाट प्राप्त निवेदनहरू (${NepaliUtils.toNepNum(pendingSubs.length)})</div>
         ${pendingSubs.map((sub, i) => `
-          <div class="item-list" style="background:#fff; border-color:#fdba74; font-size:13.5px;">
+          <div class="item-list" style="background:#fff; border-color:#fdba74;">
             <span>
               <b>${sub.applicant_main || 'निवेदक'}</b> | ID: <b>${NepaliUtils.toNepNum(sub.unique_id || '-')}</b>
               ${sub.senderName ? `| पठाउने: ${sub.senderName} (${sub.senderPhone || '-'})` : ''}
@@ -263,10 +266,10 @@ NepaliUtils.FloatingTipot.togglePopup();      }
               <button type="button" class="btn btn-green dash-sub-accept" data-i="${i}" style="width:auto; margin:0; padding:4px 10px;">📝 लोड गरी सच्याउनुहोस्</button>
               <button type="button" class="btn btn-red dash-sub-reject" data-id="${sub.subId}" style="width:auto; margin:0; padding:4px 8px;">✕</button>
             </span>
-          </div>
-        `).join('')}
+          </div>`).join('')}
       </div>` : '';
 
+    const activeUid = CaseStore.getUniqueInfo().uid;
     const preview = document.getElementById('preview');
     preview.innerHTML = `
       <div class="dash-hero dash-no-print">
@@ -288,10 +291,7 @@ NepaliUtils.FloatingTipot.togglePopup();      }
           <button type="button" id="dashNewBtn" class="btn btn-blue" style="width:auto; margin:0; padding:8px 16px; font-size:14px;">➕ नयाँ दर्ता (Popup)</button>
           <button type="button" id="dashEditBtn" class="btn btn-green" style="width:auto; margin:0; padding:8px 16px; font-size:14px;">✏️ सक्रिय फाइल</button>
           <button type="button" id="dashExportJsonBtn" class="btn btn-dark" style="width:auto; margin:0; padding:8px 12px; font-size:13px;">⬇️ Backup</button>
-          
-          ${isOwner ? `<button type="button" id="dashTrashBtn" class="btn btn-red" style="width:auto; margin:0; padding:8px 12px; font-size:13px;">🗑️ Trash / Recover</button>
-            ` : ''}
-            
+          ${isOwner ? `<button type="button" id="dashTrashBtn" class="btn btn-red" style="width:auto; margin:0; padding:8px 12px; font-size:13px;">🗑️ Trash / Recover</button>` : ''}
         </div>
       </div>
 
@@ -326,7 +326,7 @@ NepaliUtils.FloatingTipot.togglePopup();      }
             📂 फाइलहरूको स्थिति (${activeStatusFilter === 'all' ? 'सबै' : STATUS_META[activeStatusFilter].label})
             ${activeStatusFilter !== 'all' ? `<button type="button" id="dashClearStBtn" class="btn btn-dark" style="width:auto; margin-left:8px; padding:2px 8px; font-size:12px;">सबै देखाउनुहोस् (${NepaliUtils.toNepNum(scopedCases.length)})</button>` : ''}
           </div>
-          <small style="color:#475569;">💡 Unique ID वा निवेदकको नाममा क्लिक गरी टिपोट हेर्नुहोस्/लेख्नुहोस्</small>
+          <small style="color:#475569;">💡 Unique ID वा निवेदकको नाममा क्लिक गरी टिपोट हेर्नुहोस्</small>
         </div>
 
         <input type="search" id="dashSearchInput" name="case_search_q" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" class="input-box no-nepali" placeholder="खोज्नुहोस्: Unique ID, निवेदक, जग्गाधनी, कि.नं. वा मि.नं...." style="margin-bottom:8px;">
@@ -346,12 +346,12 @@ NepaliUtils.FloatingTipot.togglePopup();      }
       <div class="dash-panel">
         <div class="dash-report-only-hdr" style="display:none; text-align:center; margin-bottom:12px;">
           <h2 style="margin:0;">${off.office} — ${off.addr}</h2>
-          <h3 style="margin:4px 0;">नामसारी कार्य प्रतिवेदन (${getPeriodLabel()})</h3>
-          <div style="font-size:12pt;">कार्यालय: ${officeLabel} | जम्मा फाइल: ${NepaliUtils.toNepNum(periodMatchedCases.length)}</div>
+          <h3 style="margin:4px 0;">नामसारी तथा राजस्व प्रतिवेदन (${getPeriodLabel()})</h3>
+          <div style="font-size:12pt;">कार्यालय: ${officeLabel} | कुल फाइल: ${NepaliUtils.toNepNum(periodMatchedCases.length)} | कुल राजस्व: रू. ${NepaliUtils.toNepNum(repTotRev)}</div>
         </div>
 
         <div class="dash-no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
-          <div style="font-size:15px; font-weight:700; color:#1e293b;">📊 कार्य प्रतिवेदन (मासिक / त्रैमासिक / वार्षिक)</div>
+          <div style="font-size:15px; font-weight:700; color:#1e293b;">📊 नामसारी र राजस्व प्रतिवेदन (मासिक / त्रैमासिक / वार्षिक)</div>
           <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
             <select id="repPeriodType" class="input-box" style="width:auto; margin:0; font-size:14px !important;">
               <option value="monthly" ${reportState.periodType === 'monthly' ? 'selected' : ''}>मासिक</option>
@@ -380,29 +380,42 @@ NepaliUtils.FloatingTipot.togglePopup();      }
         </div>
 
         <div style="font-size:13.5px; margin-bottom:8px; color:#334155;">
-          <b>अवधि:</b> ${getPeriodLabel()} &nbsp;|&nbsp; <b>कार्यालय:</b> ${officeLabel} &nbsp;|&nbsp; <b>कुल दर्ता:</b> ${NepaliUtils.toNepNum(periodMatchedCases.length)}
+          <b>अवधि:</b> ${getPeriodLabel()} &nbsp;|&nbsp; <b>कार्यालय:</b> ${officeLabel} &nbsp;|&nbsp;
+          <b>कुल दर्ता:</b> ${NepaliUtils.toNepNum(periodMatchedCases.length)} &nbsp;|&nbsp;
+          <b>कुल राजस्व:</b> रू. ${NepaliUtils.toNepNum(repTotRev)}
         </div>
 
         <div style="overflow-x:auto;">
           <table class="doc-table" style="font-size:13.5px;">
             <thead>
               <tr style="background:#f1f5f9;">
-                <th>क्र.सं.</th><th>Unique ID</th><th>द.नं.</th><th>दर्ता मिति</th><th>मि.नं.</th><th>निवेदक</th><th>जग्गाधनी</th><th>अवस्था</th>
+                <th>क्र.सं.</th><th>Unique ID</th><th>द.नं.</th><th>दर्ता मिति</th><th>मि.नं.</th><th>निवेदक</th><th>जग्गाधनी</th><th>थैली अङ्क</th><th>राजस्व (रू.)</th><th>अवस्था</th>
               </tr>
             </thead>
             <tbody>
-              ${periodMatchedCases.map((c, idx) => `
-                <tr>
-                  <td>${NepaliUtils.toNepNum(idx + 1)}</td>
-                  <td>${NepaliUtils.toNepNum(c.unique_id)}</td>
-                  <td>${c.darta_no || '-'}</td>
-                  <td>${c.darta_date || '-'}</td>
-                  <td>${c.misil_no || '-'}</td>
-                  <td>${c.applicant_main || '-'}</td>
-                  <td>${c.landowner_main || '-'}</td>
-                  <td>${STATUS_META[getCaseStatus(c)].label}</td>
-                </tr>
-              `).join('') || '<tr><td colspan="8">यस अवधिमा कुनै फाइल दर्ता भएको छैन ।</td></tr>'}
+              ${periodMatchedCases.map((c, idx) => {
+                const rv = getCaseRevenueInfo(c);
+                return `
+                  <tr>
+                    <td>${NepaliUtils.toNepNum(idx + 1)}</td>
+                    <td>${NepaliUtils.toNepNum(c.unique_id)}</td>
+                    <td>${c.darta_no || '-'}</td>
+                    <td>${c.darta_date || '-'}</td>
+                    <td>${c.misil_no || '-'}</td>
+                    <td>${c.applicant_main || '-'}</td>
+                    <td>${c.landowner_main || '-'}</td>
+                    <td style="text-align:right;">${NepaliUtils.toNepNum(rv.thaili)}</td>
+                    <td style="text-align:right; font-weight:bold;">${NepaliUtils.toNepNum(rv.revenue)}</td>
+                    <td>${STATUS_META[getCaseStatus(c)].label}</td>
+                  </tr>`;
+              }).join('') || '<tr><td colspan="10">यस अवधिमा कुनै फाइल दर्ता भएको छैन ।</td></tr>'}
+              ${periodMatchedCases.length ? `
+                <tr style="background:#fefce8; font-weight:bold;">
+                  <td colspan="7" style="text-align:right;">जम्मा:</td>
+                  <td style="text-align:right;">${NepaliUtils.toNepNum(repTotThaili)}</td>
+                  <td style="text-align:right;">${NepaliUtils.toNepNum(repTotRev)}</td>
+                  <td></td>
+                </tr>` : ''}
             </tbody>
           </table>
         </div>
@@ -424,40 +437,40 @@ NepaliUtils.FloatingTipot.togglePopup();      }
         const tp = c.payload?.tipot || {};
         const pendDocs = (tp.missingDocs || []).filter(d => !d.done).length;
         const hasTipot = pendDocs > 0 || !!(tp.notes && tp.notes.trim());
-        const isAdminOrOwner = typeof DualOfficeAdmin !== 'undefined' && DualOfficeAdmin.isAdmin();
-      const isOfflineMode = !(typeof DualCloudSync !== 'undefined' && DualCloudSync.getCurrentUser());
+        const isCurrentActive = activeUid && activeUid === c.unique_id;
+
         return `
-          <tr>
-            <td><span class="clickable-link dash-tipot-link" data-uid="${c.unique_id}" title="टिपोट हेर्न क्लिक गर्नुहोस्">${NepaliUtils.toNepNum(c.unique_id)}</span></td>
+          <tr style="${isCurrentActive ? 'background:#eff6ff;' : ''}">
+            <td><span class="clickable-link dash-tipot-link" data-uid="${c.unique_id}">${NepaliUtils.toNepNum(c.unique_id)}</span></td>
             <td>${c.darta_no || '-'} / ${c.darta_date || '-'}</td>
-            <td><span class="clickable-link dash-tipot-link" data-uid="${c.unique_id}" title="टिपोट हेर्न क्लिक गर्नुहोस्">${c.applicant_main || '-'}</span></td>
+            <td><span class="clickable-link dash-tipot-link" data-uid="${c.unique_id}">${c.applicant_main || '-'}</span></td>
             <td>${c.landowner_main || '-'}</td>
             <td><span style="background:${st.bg}; color:${st.color}; border:1px solid ${st.color}; padding:2px 7px; border-radius:12px; font-size:12px; font-weight:700;">${st.label}</span></td>
-            <td>${hasTipot ? `<span class="clickable-link dash-tipot-link" data-uid="${c.unique_id}">📝 हेर्नुहोस् (${NepaliUtils.toNepNum(pendDocs)})</span>` : `<span class="clickable-link dash-tipot-link" data-uid="${c.unique_id}" style="color:#64748b;">+ टिपोट</span>`}</td>
-<td style="white-space:nowrap;">
-              <button type="button" class="btn btn-blue dash-open-btn" data-uid="${c.unique_id}" style="width:auto; margin:0; padding:4px 10px;">खोल्नुहोस् / Edit</button>
-              ${(isOfflineMode || isOwner || (isAdminOrOwner && (!c.officeCode || c.officeCode === myOfficeCode)))
-                ? `<button type="button" class="btn btn-red dash-del-btn" data-uid="${c.unique_id}" data-off="${c.officeCode || ''}" style="width:auto; margin:0 0 0 4px; padding:4px 8px;" title="फाइल मेटाउनुहोस्">🗑️</button>`
+            <td>${hasTipot ? `<span class="clickable-link dash-tipot-link" data-uid="${c.unique_id}">📝 (${NepaliUtils.toNepNum(pendDocs)})</span>` : `<span class="clickable-link dash-tipot-link" data-uid="${c.unique_id}" style="color:#64748b;">+ टिपोट</span>`}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn ${isCurrentActive ? 'btn-green' : 'btn-dark'} dash-select-btn" data-uid="${c.unique_id}" style="width:auto; margin:0; padding:4px 9px;">${isCurrentActive ? '✔ छानिएको' : '✅ छान्नुहोस्'}</button>
+              <button type="button" class="btn btn-blue dash-open-btn" data-uid="${c.unique_id}" style="width:auto; margin:0 0 0 4px; padding:4px 9px;">✏️ Edit</button>
+              ${(!isLoggedIn || isOwner || (isAdminOrOwner && (!c.officeCode || c.officeCode === myOfficeCode)))
+                ? `<button type="button" class="btn btn-red dash-del-btn" data-uid="${c.unique_id}" data-off="${c.officeCode || ''}" style="width:auto; margin:0 0 0 4px; padding:4px 8px;" title="मेटाउनुहोस्">🗑️</button>`
                 : ''}
-            </td>            
+            </td>
           </tr>`;
       }).join('') || '<tr><td colspan="7">कुनै फाइल भेटिएन ।</td></tr>';
 
       preview.querySelectorAll('.dash-tipot-link').forEach(el => {
         el.onclick = () => openTipotFromDashboard(el.dataset.uid);
       });
+      preview.querySelectorAll('.dash-select-btn').forEach(b => {
+        b.onclick = () => CaseStore.loadCaseByUniqueId(b.dataset.uid);
+      });
       preview.querySelectorAll('.dash-open-btn').forEach(b => {
         b.onclick = () => { if (CaseStore.loadCaseByUniqueId(b.dataset.uid)) DataEntryModal.open('nivedak'); };
       });
       preview.querySelectorAll('.dash-del-btn').forEach(b => {
         b.onclick = async () => {
-          const uid = b.dataset.uid, offC = b.dataset.off;
-          if (!confirm(`के तपाईं फाइल (${NepaliUtils.toNepNum(uid)}) मेटाउन चाहनुहुन्छ?\n(पहिले Admin ले मेटाएका फाइल Owner ले पछि रिकभर गर्न सक्नुहुन्छ।)`)) return;
-          try {
-            await CaseStore.deleteCaseByUniqueId(uid, offC || undefined);
-          } catch (e) {
-            alert('त्रुटि: ' + e.message);
-          }
+          if (!confirm(`के तपाईं फाइल (${NepaliUtils.toNepNum(b.dataset.uid)}) मेटाउन चाहनुहुन्छ?`)) return;
+          try { await CaseStore.deleteCaseByUniqueId(b.dataset.uid, b.dataset.off || undefined); }
+          catch (e) { alert('त्रुटि: ' + e.message); }
         };
       });
     };
@@ -465,28 +478,16 @@ NepaliUtils.FloatingTipot.togglePopup();      }
     renderCasesTable();
 
     preview.querySelectorAll('.dash-sub-accept').forEach(b => {
-      b.onclick = () => {
-        const sub = pendingSubs[Number(b.dataset.i)];
-        if (sub && CaseStore.loadPublicSubmission(sub)) DataEntryModal.open('nivedak');
-      };
+      b.onclick = () => { const sub = pendingSubs[Number(b.dataset.i)]; if (sub && CaseStore.loadPublicSubmission(sub)) DataEntryModal.open('nivedak'); };
     });
     preview.querySelectorAll('.dash-sub-reject').forEach(b => {
-      b.onclick = async () => {
-        if (confirm('यो प्राप्त निवेदन हटाउने?') && typeof DualCloudSync !== 'undefined') {
-          await DualCloudSync.updatePublicSubmissionStatus(b.dataset.id, 'rejected');
-        }
-      };
+      b.onclick = async () => { if (confirm('यो प्राप्त निवेदन हटाउने?') && typeof DualCloudSync !== 'undefined') await DualCloudSync.updatePublicSubmissionStatus(b.dataset.id, 'rejected'); };
     });
-
     preview.querySelectorAll('.dash-status-card').forEach(card => {
-      card.onclick = () => {
-        activeStatusFilter = (activeStatusFilter === card.dataset.st) ? 'all' : card.dataset.st;
-        CaseStore.refreshAll();
-      };
+      card.onclick = () => { activeStatusFilter = (activeStatusFilter === card.dataset.st) ? 'all' : card.dataset.st; CaseStore.refreshAll(); };
     });
     const clrBtn = document.getElementById('dashClearStBtn');
     if (clrBtn) clrBtn.onclick = () => { activeStatusFilter = 'all'; CaseStore.refreshAll(); };
-
     const offSel = document.getElementById('dashOfficeFilter');
     if (offSel) offSel.onchange = e => { activeOfficeFilter = e.target.value; CaseStore.refreshAll(); };
 
@@ -497,9 +498,8 @@ NepaliUtils.FloatingTipot.togglePopup();      }
       const blob = new Blob([JSON.stringify(scopedCases, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `namsari_backup_${todayStr || 'all'}.json`; a.click();
     };
-        const trashBtn = document.getElementById('dashTrashBtn');
+    const trashBtn = document.getElementById('dashTrashBtn');
     if (trashBtn) trashBtn.onclick = openOwnerTrashModal;
-
 
     document.getElementById('repPeriodType').onchange = e => { reportState.periodType = e.target.value; CaseStore.refreshAll(); };
     const rY = document.getElementById('repYear'), rM = document.getElementById('repMonth');

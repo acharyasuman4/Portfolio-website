@@ -132,6 +132,10 @@ window.ReuseComponents.jagga = {
         };
       });
       updateTotalAreaSummary();
+      window.ReuseComponents.jagga.commitPending = () => {
+      if (editIdx >= 0 && $('comp_el_save_btn')) $('comp_el_save_btn').click();
+      if ($('comp_l_vdc')?.value.trim() && $('comp_l_kitta')?.value.trim()) addLand('same');
+    };
     };
 
     const renderEditKittas = () => {
@@ -188,6 +192,10 @@ window.ReuseComponents.jagga = {
           renderLands(); renderAreas(); store.notifyChange();
         };
       });
+      window.ReuseComponents.jagga.commitPending = () => {
+      if (editIdx >= 0 && $('comp_el_save_btn')) $('comp_el_save_btn').click();
+      if ($('comp_l_vdc')?.value.trim() && $('comp_l_kitta')?.value.trim()) addLand('same');
+    };
     };
 
     const addLand = (mode) => {

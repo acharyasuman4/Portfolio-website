@@ -95,6 +95,10 @@ window.ReuseComponents.mritak = {
           renderMrtks(); renderLandowners(); store.notifyChange();
         };
       });
+      window.ReuseComponents.mritak.commitPending = () => {
+      if ($('comp_m_name')?.value.trim()) $('comp_m_save_btn').click();
+      if ($('comp_lo_name')?.value.trim()) $('comp_lo_save_btn').click();
+    };
     };
 
     const renderLandowners = () => {
@@ -158,6 +162,10 @@ window.ReuseComponents.mritak = {
           renderLandowners(); store.notifyChange();
         };
       });
+      window.ReuseComponents.mritak.commitPending = () => {
+      if ($('comp_m_name')?.value.trim()) $('comp_m_save_btn').click();
+      if ($('comp_lo_name')?.value.trim()) $('comp_lo_save_btn').click();
+    };
     };
 
     $('comp_m_save_btn').onclick = () => {

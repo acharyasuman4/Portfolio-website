@@ -1,35 +1,54 @@
 <!-- File: reuse/components/sifaris_bibaran.html -->
 <div class="comp-box">
+  <!-- ४.क. नामसारी सिफारिस (+ र इडिट प्याटर्न) -->
   <div class="comp-card" style="background:#eff6ff; border-color:#bfdbfe;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-      <label style="font-size:14px; color:#1e40af; font-weight:bold; margin:0;">
-        <input type="checkbox" id="comp_chk_rec_namsari"> ४.क. नामसारी सिफारिस (एकभन्दा बढी थप्न मिल्ने)
-      </label>
-      <button type="button" id="comp_add_nam_rec" class="btn btn-blue" style="width:auto; padding:4px 10px; margin:0;">+ थप्नुहोस्</button>
+    <label style="font-size:15px; color:#1e40af; font-weight:bold; margin-bottom:8px;">
+      <input type="checkbox" id="comp_chk_rec_namsari"> ४.क. नामसारी सिफारिस
+    </label>
+    <div id="comp_nam_body">
+      <div class="flex-row-compact">
+        <div class="w-addr"><label>स्थानीय तह:</label><input type="text" id="comp_nr_loc" class="input-box" placeholder="स्थानीय तहको नाम" style="margin:0;"></div>
+        <div style="width:90px;"><label>वडा नं.:</label><input type="text" id="comp_nr_ward" class="input-box" placeholder="वडा" style="margin:0;"></div>
+        <div class="w-num"><label>सि.च.नं.:</label><input type="text" id="comp_nr_sc" class="input-box" placeholder="च.नं." style="margin:0;"></div>
+        <div class="w-dist"><label>सि.मिति (BS):</label><input type="text" id="comp_nr_sd" class="input-box bs-date-input" maxlength="10" placeholder="२०८३।०८।२५" style="margin:0;"></div>
+        <button type="button" id="comp_nr_save_btn" class="btn btn-blue" style="width:auto; padding:8px 14px; margin:0;">+ थप्नुहोस्</button>
+        <button type="button" id="comp_nr_cancel_btn" class="btn btn-dark" style="display:none; width:auto; padding:8px 12px; margin:0;">रद्द</button>
+      </div>
+      <div id="comp_nam_rec_list" style="margin-top:8px;"></div>
     </div>
-    <div id="comp_nam_rec_list"></div>
   </div>
 
+  <!-- ४.ख. नाम फरक परेकोमा सिफारिस (+ र इडिट प्याटर्न) -->
   <div class="comp-card" style="background:#faf5ff; border-color:#d8b4fe; margin-top:10px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-      <label style="font-size:14px; color:#6b21a8; font-weight:bold; margin:0;">
-        <input type="checkbox" id="comp_chk_rec_namediff"> ४.ख. नाम फरक परेकोमा सिफारिस (एकभन्दा बढी थप्न मिल्ने)
-      </label>
-      <button type="button" id="comp_add_diff_rec" class="btn btn-dark" style="width:auto; padding:4px 10px; margin:0; background:#7c3aed;">+ थप्नुहोस्</button>
+    <label style="font-size:15px; color:#6b21a8; font-weight:bold; margin-bottom:8px;">
+      <input type="checkbox" id="comp_chk_rec_namediff"> ४.ख. नाम फरक परेकोमा सिफारिस
+    </label>
+    <div id="comp_diff_body" style="display:none;">
+      <div class="flex-row-compact">
+        <div class="w-addr"><label>स्थानीय तह:</label><input type="text" id="comp_dr_loc" class="input-box" placeholder="स्थानीय तहको नाम" style="margin:0;"></div>
+        <div style="width:90px;"><label>वडा नं.:</label><input type="text" id="comp_dr_ward" class="input-box" placeholder="वडा" style="margin:0;"></div>
+        <div class="w-num"><label>च.नं.:</label><input type="text" id="comp_dr_sc" class="input-box" placeholder="च.नं." style="margin:0;"></div>
+        <div class="w-dist"><label>मिति (BS):</label><input type="text" id="comp_dr_sd" class="input-box bs-date-input" maxlength="10" placeholder="२०८३।०८।२५" style="margin:0;"></div>
+      </div>
+      <div class="flex-row-compact">
+        <div style="flex:1; min-width:260px;">
+          <label>फरक परेको व्यहोरा:</label>
+          <input type="text" id="comp_dr_diff" class="input-box" placeholder="उदा: स्रेस्तामा राम बहादुर र नागरिकतामा रामबहादुर लेखिएको" style="margin:0;">
+        </div>
+        <button type="button" id="comp_dr_save_btn" class="btn btn-dark" style="width:auto; padding:8px 14px; margin:0; background:#7c3aed;">+ थप्नुहोस्</button>
+        <button type="button" id="comp_dr_cancel_btn" class="btn btn-dark" style="display:none; width:auto; padding:8px 12px; margin:0;">रद्द</button>
+      </div>
+      <div id="comp_diff_rec_list" style="margin-top:8px;"></div>
     </div>
-    <div id="comp_diff_rec_list"></div>
   </div>
 
-  <!-- ४.ग. बहु-जग्गाधनी र कित्ता लिङ्क (१ भन्दा बढी जग्गाधनी भए मात्र देखिने) -->
+  <!-- ४.ग. बहु-जग्गाधनी र कित्ता लिङ्क -->
   <div class="comp-card" id="comp_owner_kitta_card" style="display:none; background:#fffbeb; border-color:#f59e0b; margin-top:10px;">
     <div class="comp-title" style="color:#92400e;">४.ग. जग्गाधनी र कित्ता मिलाउने (स्वचालित हकहिस्सा % सहित)</div>
-    <div style="font-size:12.5px; color:#78350f; margin-bottom:6px;">
-      कुन कित्ता कुन जग्गाधनी(हरू) को नाममा छ टिक लगाएर थप्नुहोस् — नामसारी हुने मृतकको अनुपात अनुसार हकहिस्सा % आफैँ गणना हुनेछ।
-    </div>
     <div class="row-2">
       <div style="background:#fff; padding:8px; border:1px solid #fcd34d; border-radius:6px;">
         <label>जग्गाधनी(हरू) छान्नुहोस्:</label>
-        <div id="comp_ok_owners" style="display:flex; flex-direction:column; gap:4px;"></div>
+        <div id="comp_ok_owners" style="display:flex; flex-direction:column; gap:5px;"></div>
       </div>
       <div style="background:#fff; padding:8px; border:1px solid #fcd34d; border-radius:6px;">
         <label>कित्ता(हरू) छान्नुहोस्:</label>
@@ -45,89 +64,131 @@
 window.ReuseComponents = window.ReuseComponents || {};
 window.ReuseComponents.sifaris = {
   mount(container, store) {
+    let editNrIdx = -1, editDrIdx = -1;
     const $ = id => container.querySelector('#' + id);
 
     const getDefaultOfficeFromNamsari = (s) => {
       const first = (s.namsari_recs || []).find(r => (r.loc || '').trim() || (r.ward || '').trim());
-      return first ? { loc: first.loc || '', ward: first.ward || '' } : { loc: '', ward: '' };
+      if (first) return { loc: first.loc || '', ward: first.ward || '' };
+      return { loc: $('comp_nr_loc')?.value.trim() || '', ward: $('comp_nr_ward')?.value.trim() || '' };
     };
 
-    const syncEmptyDiffOffices = () => {
-      const s = store.get(), def = getDefaultOfficeFromNamsari(s);
-      if (!def.loc && !def.ward) return;
-      (s.name_diff_recs || []).forEach(r => {
-        if (!r.locManuallyEdited && !r.loc) r.loc = def.loc;
-        if (!r.wardManuallyEdited && !r.ward) r.ward = def.ward;
-      });
+    const prefillNamsariInputsIfAuto = () => {
+      const s = store.get();
+      if (editNrIdx >= 0) return;
+      // स्थायी ठेगानाबाट अटो आएको र च.नं./मिति खाली भएको ड्राफ्ट छ भने इनपुटमा देखाउने
+      const draft = (s.namsari_recs || []).find(r => (r.loc || r.ward) && !r.sc && !r.sd);
+      if (draft && !$('comp_nr_loc').value.trim()) {
+        $('comp_nr_loc').value = draft.loc || '';
+        $('comp_nr_ward').value = draft.ward || '';
+      }
     };
 
     const renderNamsariRecs = () => {
       const s = store.get(); s.flags = s.flags || {};
       if (s.flags.rec_namsari === undefined) s.flags.rec_namsari = true;
       $('comp_chk_rec_namsari').checked = !!s.flags.rec_namsari;
-      s.namsari_recs = s.namsari_recs?.length ? s.namsari_recs : [{ loc: '', ward: '', sc: '', sd: '' }];
+      $('comp_nam_body').style.display = s.flags.rec_namsari ? 'block' : 'none';
 
-      $('comp_nam_rec_list').innerHTML = s.namsari_recs.map((r, i) => `
-        <div class="sub-row-card" style="background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:8px; margin-bottom:6px;">
-          <div style="display:grid; grid-template-columns:2fr 0.7fr 1.1fr 1.2fr auto; gap:6px; align-items:center;">
-            <input type="text" class="input-box nr-in" data-i="${i}" data-f="loc" value="${r.loc||''}" placeholder="स्थानीय तहको नाम" style="margin:0;">
-            <input type="text" class="input-box nr-in" data-i="${i}" data-f="ward" value="${r.ward||''}" placeholder="वडा नं." style="margin:0;">
-            <input type="text" class="input-box nr-in" data-i="${i}" data-f="sc" value="${r.sc||''}" placeholder="सि.च.नं." style="margin:0;">
-            <input type="text" class="input-box nr-in bs-date-input" maxlength="10" data-i="${i}" data-f="sd" value="${r.sd||''}" placeholder="सि.मिति" style="margin:0;">
-            <button type="button" class="btn btn-red nr-del" data-i="${i}" style="width:auto; margin:0; padding:5px 9px;">×</button>
-          </div>
-        </div>`).join('');
+      const displayList = (s.namsari_recs || []).filter(r => r.loc || r.ward || r.sc || r.sd);
+      $('comp_nam_rec_list').innerHTML = displayList.map((r, i) => `
+        <div class="item-list">
+          <span><b>${r.loc || '.......'}</b> वडा नं. <b>${r.ward || '-'}</b> — च.नं. <b>${r.sc || '-'}</b>, मिति: <b>${r.sd || '-'}</b></span>
+          <span class="item-actions">
+            <span class="edit-btn" data-nredit="${i}">✏️</span>
+            <span class="del-btn" data-nrdel="${i}">×</span>
+          </span>
+        </div>`).join('') || '<small style="color:#64748b;">सिफारिस विवरण थपिएको छैन ।</small>';
 
-      $('comp_nam_rec_list').querySelectorAll('.nr-in').forEach(inp => {
-        inp.oninput = () => {
-          s.namsari_recs[Number(inp.dataset.i)][inp.dataset.f] = inp.value;
-          if (inp.dataset.f === 'loc' || inp.dataset.f === 'ward') {
-            s.namsari_recs_manual = true;
-            syncEmptyDiffOffices();
-            renderDiffRecs();
-          }
-          store.notifyChange();
+      $('comp_nam_rec_list').querySelectorAll('[data-nredit]').forEach(el => {
+        el.onclick = () => {
+          const i = Number(el.dataset.nredit), r = s.namsari_recs[i];
+          editNrIdx = i;
+          $('comp_nr_loc').value = r.loc || ''; $('comp_nr_ward').value = r.ward || '';
+          $('comp_nr_sc').value = r.sc || ''; $('comp_nr_sd').value = r.sd || '';
+          $('comp_nr_save_btn').textContent = '💾 अपडेट';
+          $('comp_nr_cancel_btn').style.display = 'inline-block';
         };
       });
-      $('comp_nam_rec_list').querySelectorAll('.nr-del').forEach(btn => {
-        btn.onclick = () => { s.namsari_recs.splice(Number(btn.dataset.i), 1); renderNamsariRecs(); store.notifyChange(); };
+      $('comp_nam_rec_list').querySelectorAll('[data-nrdel]').forEach(el => {
+        el.onclick = () => { s.namsari_recs.splice(Number(el.dataset.nrdel), 1); renderNamsariRecs(); store.notifyChange(); };
       });
+    };
+
+    const saveNamsariRec = (silent = false) => {
+      const s = store.get();
+      const loc = $('comp_nr_loc').value.trim(), ward = $('comp_nr_ward').value.trim();
+      const sc = $('comp_nr_sc').value.trim(), sd = $('comp_nr_sd').value.trim();
+      if (!loc && !sc && !sd) { if (!silent) alert('स्थानीय तह वा च.नं. भर्नुहोस् ।'); return; }
+      s.namsari_recs = s.namsari_recs || [];
+      const obj = { loc, ward, sc, sd };
+      if (editNrIdx >= 0) {
+        s.namsari_recs[editNrIdx] = obj; editNrIdx = -1;
+        $('comp_nr_save_btn').textContent = '+ थप्नुहोस्'; $('comp_nr_cancel_btn').style.display = 'none';
+      } else {
+        // यदि पहिले केवल अटो-ड्राफ्ट (sc र sd खाली) मात्र थियो भने त्यसैमा अपडेट गर्ने
+        const draftIdx = s.namsari_recs.findIndex(r => r.loc === loc && r.ward === ward && !r.sc && !r.sd);
+        if (draftIdx >= 0) s.namsari_recs[draftIdx] = obj;
+        else s.namsari_recs.push(obj);
+      }
+      s.namsari_recs_manual = true;
+      $('comp_nr_loc').value = ''; $('comp_nr_ward').value = ''; $('comp_nr_sc').value = ''; $('comp_nr_sd').value = '';
+      if ($('comp_chk_rec_namediff').checked && !$('comp_dr_loc').value.trim()) {
+        $('comp_dr_loc').value = loc; $('comp_dr_ward').value = ward;
+      }
+      renderNamsariRecs(); store.notifyChange();
     };
 
     const renderDiffRecs = () => {
       const s = store.get(); s.flags = s.flags || {};
       $('comp_chk_rec_namediff').checked = !!s.flags.rec_name_diff;
-      s.name_diff_recs = s.name_diff_recs || [];
-      if (!s.flags.rec_name_diff) { $('comp_diff_rec_list').innerHTML = ''; return; }
-      if (!s.name_diff_recs.length) {
+      $('comp_diff_body').style.display = s.flags.rec_name_diff ? 'block' : 'none';
+      if (!s.flags.rec_name_diff) return;
+
+      if (editDrIdx < 0 && !$('comp_dr_loc').value.trim()) {
         const def = getDefaultOfficeFromNamsari(s);
-        s.name_diff_recs.push({ loc: def.loc, ward: def.ward, sc: '', sd: '', diff_text: '' });
+        $('comp_dr_loc').value = def.loc; $('comp_dr_ward').value = def.ward;
       }
 
-      $('comp_diff_rec_list').innerHTML = s.name_diff_recs.map((r, i) => `
-        <div class="sub-row-card" style="background:#fff; border:1px solid #d8b4fe; border-radius:6px; padding:8px; margin-bottom:8px;">
-          <div style="display:grid; grid-template-columns:2fr 0.7fr 1.1fr 1.2fr auto; gap:6px; align-items:center; margin-bottom:6px;">
-            <input type="text" class="input-box dr-in" data-i="${i}" data-f="loc" value="${r.loc||''}" placeholder="स्थानीय तहको नाम" style="margin:0;">
-            <input type="text" class="input-box dr-in" data-i="${i}" data-f="ward" value="${r.ward||''}" placeholder="वडा नं." style="margin:0;">
-            <input type="text" class="input-box dr-in" data-i="${i}" data-f="sc" value="${r.sc||''}" placeholder="च.नं." style="margin:0;">
-            <input type="text" class="input-box dr-in bs-date-input" maxlength="10" data-i="${i}" data-f="sd" value="${r.sd||''}" placeholder="मिति" style="margin:0;">
-            <button type="button" class="btn btn-red dr-del" data-i="${i}" style="width:auto; margin:0; padding:5px 9px;">×</button>
-          </div>
-          <input type="text" class="input-box dr-in" data-i="${i}" data-f="diff_text" value="${r.diff_text||''}" placeholder="फरक परेको व्यहोरा" style="margin:0;">
-        </div>`).join('');
+      $('comp_diff_rec_list').innerHTML = (s.name_diff_recs || []).map((r, i) => `
+        <div class="item-list" style="background:#f3e8ff; border-color:#d8b4fe;">
+          <span><b>${r.loc || '-'} ${r.ward || '-'}</b> (च.नं. ${r.sc || '-'}, मिति: ${r.sd || '-'}) — <i>${r.diff_text || ''}</i></span>
+          <span class="item-actions">
+            <span class="edit-btn" data-dredit="${i}">✏️</span>
+            <span class="del-btn" data-drdel="${i}">×</span>
+          </span>
+        </div>`).join('') || '<small style="color:#64748b;">नाम फरक परेको सिफारिस थपिएको छैन ।</small>';
 
-      $('comp_diff_rec_list').querySelectorAll('.dr-in').forEach(inp => {
-        inp.oninput = () => {
-          const item = s.name_diff_recs[Number(inp.dataset.i)];
-          item[inp.dataset.f] = inp.value;
-          if (inp.dataset.f === 'loc') item.locManuallyEdited = true;
-          if (inp.dataset.f === 'ward') item.wardManuallyEdited = true;
-          store.notifyChange();
+      $('comp_diff_rec_list').querySelectorAll('[data-dredit]').forEach(el => {
+        el.onclick = () => {
+          const i = Number(el.dataset.dredit), r = s.name_diff_recs[i];
+          editDrIdx = i;
+          $('comp_dr_loc').value = r.loc || ''; $('comp_dr_ward').value = r.ward || '';
+          $('comp_dr_sc').value = r.sc || ''; $('comp_dr_sd').value = r.sd || '';
+          $('comp_dr_diff').value = r.diff_text || '';
+          $('comp_dr_save_btn').textContent = '💾 अपडेट';
+          $('comp_dr_cancel_btn').style.display = 'inline-block';
         };
       });
-      $('comp_diff_rec_list').querySelectorAll('.dr-del').forEach(btn => {
-        btn.onclick = () => { s.name_diff_recs.splice(Number(btn.dataset.i), 1); renderDiffRecs(); store.notifyChange(); };
+      $('comp_diff_rec_list').querySelectorAll('[data-drdel]').forEach(el => {
+        el.onclick = () => { s.name_diff_recs.splice(Number(el.dataset.drdel), 1); renderDiffRecs(); store.notifyChange(); };
       });
+    };
+
+    const saveDiffRec = (silent = false) => {
+      const s = store.get();
+      const loc = $('comp_dr_loc').value.trim(), ward = $('comp_dr_ward').value.trim();
+      const sc = $('comp_dr_sc').value.trim(), sd = $('comp_dr_sd').value.trim();
+      const diff_text = $('comp_dr_diff').value.trim();
+      if (!sc && !sd && !diff_text) { if (!silent) alert('च.नं., मिति वा फरक परेको व्यहोरा भर्नुहोस् ।'); return; }
+      s.name_diff_recs = s.name_diff_recs || [];
+      const obj = { loc, ward, sc, sd, diff_text };
+      if (editDrIdx >= 0) {
+        s.name_diff_recs[editDrIdx] = obj; editDrIdx = -1;
+        $('comp_dr_save_btn').textContent = '+ थप्नुहोस्'; $('comp_dr_cancel_btn').style.display = 'none';
+      } else s.name_diff_recs.push(obj);
+      $('comp_dr_sc').value = ''; $('comp_dr_sd').value = ''; $('comp_dr_diff').value = '';
+      renderDiffRecs(); store.notifyChange();
     };
 
     const isOwnerDeceased = (lo, s) => {
@@ -138,17 +199,15 @@ window.ReuseComponents.sifaris = {
     };
 
     const renderOwnerKittaSection = () => {
-      const s = store.get();
-      const card = $('comp_owner_kitta_card');
+      const s = store.get(), card = $('comp_owner_kitta_card');
       if ((s.landowners || []).length <= 1) { card.style.display = 'none'; return; }
       card.style.display = 'block';
       s.ownerKittaLinks = s.ownerKittaLinks || [];
-
       const assignedSet = new Set(s.ownerKittaLinks.flatMap(g => g.kittaKeys || []));
 
       $('comp_ok_owners').innerHTML = s.landowners.map((lo, idx) => {
         const isD = isOwnerDeceased(lo, s);
-        return `<label style="font-weight:normal; font-size:13px; cursor:pointer;">
+        return `<label style="font-weight:normal; font-size:14px; cursor:pointer;">
           <input type="checkbox" class="ok-own-chk" value="${idx}"> ${lo.name}
           <small style="color:${isD ? '#be123c' : '#15803d'};">(${isD ? 'मृतक' : 'जीवित/अन्य'})</small>
         </label>`;
@@ -156,9 +215,8 @@ window.ReuseComponents.sifaris = {
 
       let kHtml = '';
       (s.lands || []).forEach(l => l.ks.forEach(k => {
-        const key = `${l.vdc}_${l.ward}_${k}`;
-        const used = assignedSet.has(key);
-        kHtml += `<label style="font-weight:normal; font-size:13px; padding:2px 6px; border-radius:4px; border:1px solid #ddd; background:${used ? '#e2e8f0' : '#fff'}; color:${used ? '#64748b' : '#000'};">
+        const key = `${l.vdc}_${l.ward}_${k}`, used = assignedSet.has(key);
+        kHtml += `<label style="font-weight:normal; font-size:14px; padding:3px 7px; border-radius:4px; border:1px solid #ddd; background:${used ? '#e2e8f0' : '#fff'}; color:${used ? '#64748b' : '#000'};">
           <input type="checkbox" class="ok-kit-chk" value="${key}" ${used ? 'disabled' : ''}> ${l.vdc}-${l.ward}: <b>${k}</b> ${used ? '(तोकिसकेको)' : ''}
         </label>`;
       }));
@@ -167,7 +225,7 @@ window.ReuseComponents.sifaris = {
       $('comp_ok_list').innerHTML = s.ownerKittaLinks.map((g, gi) => {
         const oNames = g.ownerIndices.map(oi => s.landowners[oi]?.name || '-').join(', ');
         const kLabels = g.kittaKeys.map(kk => kk.split('_')[2]).join(', ');
-        return `<div class="item-list" style="background:#fef3c7; border-color:#f59e0b; font-size:13px;">
+        return `<div class="item-list" style="background:#fef3c7; border-color:#f59e0b;">
           <span><b>जग्गाधनी:</b> ${oNames} → <b>कि.नं.:</b> ${kLabels} (हकहिस्सा: <b>${g.percentNep}%</b>)</span>
           <span class="del-btn" data-okdel="${gi}">×</span>
         </div>`;
@@ -175,8 +233,7 @@ window.ReuseComponents.sifaris = {
 
       $('comp_ok_list').querySelectorAll('[data-okdel]').forEach(el => {
         el.onclick = () => {
-          const gi = Number(el.dataset.okdel);
-          const removed = s.ownerKittaLinks.splice(gi, 1)[0];
+          const gi = Number(el.dataset.okdel), removed = s.ownerKittaLinks.splice(gi, 1)[0];
           (removed.kittaKeys || []).forEach(kk => { if (s.areas[kk]) s.areas[kk].percent = '१००'; });
           renderOwnerKittaSection(); store.notifyChange();
         };
@@ -188,38 +245,25 @@ window.ReuseComponents.sifaris = {
       const ownerIndices = Array.from(container.querySelectorAll('.ok-own-chk:checked')).map(c => Number(c.value));
       const kittaKeys = Array.from(container.querySelectorAll('.ok-kit-chk:checked')).map(c => c.value);
       if (!ownerIndices.length || !kittaKeys.length) return alert('कम्तिमा एक जग्गाधनी र एक कित्ता छान्नुहोस् ।');
-
-      const totalOwners = ownerIndices.length;
-      const deceasedCnt = ownerIndices.filter(oi => isOwnerDeceased(s.landowners[oi], s)).length;
-      const rawPc = (totalOwners > 0 && deceasedCnt > 0)
-        ? Math.ceil((100 * deceasedCnt / totalOwners) * 100) / 100
-        : 100;
-      const percentNep = NepaliUtils.toNepNum(rawPc);
-
-      kittaKeys.forEach(kk => {
-        s.areas[kk] = s.areas[kk] || { r:'', a:'', p:'', d:'', sqm:'', rate:'', path:'', cat:'', percent:'१००' };
-        s.areas[kk].percent = percentNep;
-      });
-      if (rawPc < 100) {
-        s.flags.modal_hissa = true;
-        s.flags.hissa = true;
-      }
-
-      s.ownerKittaLinks.push({ ownerIndices, kittaKeys, percent: rawPc, percentNep });
+      s.ownerKittaLinks.push({ ownerIndices, kittaKeys });
       renderOwnerKittaSection(); store.notifyChange();
     };
 
-    $('comp_chk_rec_namsari').onchange = () => { s.flags.rec_namsari = $('comp_chk_rec_namsari').checked; store.notifyChange(); };
-    $('comp_add_nam_rec').onclick = () => { store.get().namsari_recs.push({ loc: '', ward: '', sc: '', sd: '' }); renderNamsariRecs(); store.notifyChange(); };
-    $('comp_chk_rec_namediff').onchange = () => { store.get().flags.rec_name_diff = $('comp_chk_rec_namediff').checked; renderDiffRecs(); store.notifyChange(); };
-    $('comp_add_diff_rec').onclick = () => {
-      const s = store.get(), def = getDefaultOfficeFromNamsari(s);
-      s.flags.rec_name_diff = true;
-      s.name_diff_recs.push({ loc: def.loc, ward: def.ward, sc: '', sd: '', diff_text: '' });
-      renderDiffRecs(); store.notifyChange();
-    };
+    $('comp_chk_rec_namsari').onchange = () => { store.get().flags.rec_namsari = $('comp_chk_rec_namsari').checked; renderNamsariRecs(); store.notifyChange(); };
+    $('comp_nr_save_btn').onclick = () => saveNamsariRec(false);
+    $('comp_nr_cancel_btn').onclick = () => { editNrIdx = -1; $('comp_nr_loc').value=''; $('comp_nr_ward').value=''; $('comp_nr_sc').value=''; $('comp_nr_sd').value=''; $('comp_nr_save_btn').textContent='+ थप्नुहोस्'; $('comp_nr_cancel_btn').style.display='none'; };
 
+    $('comp_chk_rec_namediff').onchange = () => { store.get().flags.rec_name_diff = $('comp_chk_rec_namediff').checked; renderDiffRecs(); store.notifyChange(); };
+    $('comp_dr_save_btn').onclick = () => saveDiffRec(false);
+    $('comp_dr_cancel_btn').onclick = () => { editDrIdx = -1; $('comp_dr_sc').value=''; $('comp_dr_sd').value=''; $('comp_dr_diff').value=''; $('comp_dr_save_btn').textContent='+ थप्नुहोस्'; $('comp_dr_cancel_btn').style.display='none'; };
+
+    prefillNamsariInputsIfAuto();
     renderNamsariRecs(); renderDiffRecs(); renderOwnerKittaSection();
+
+    window.ReuseComponents.sifaris.commitPending = () => {
+      if ($('comp_chk_rec_namsari')?.checked && ($('comp_nr_sc')?.value.trim() || $('comp_nr_sd')?.value.trim())) saveNamsariRec(true);
+      if ($('comp_chk_rec_namediff')?.checked && ($('comp_dr_sc')?.value.trim() || $('comp_dr_sd')?.value.trim() || $('comp_dr_diff')?.value.trim())) saveDiffRec(true);
+    };
   }
 };
 </script>
