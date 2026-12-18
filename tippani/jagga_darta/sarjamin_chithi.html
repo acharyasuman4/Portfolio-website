@@ -417,6 +417,7 @@
   <script src="reuse/letterhead.js"></script>
   <script src="script/common_helpers.js"></script>
   <script src="script/nepali_date_tool.js"></script>
+  <script src="script/location_helper.js"></script>
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
     const ACTIVE_RECORD_KEY = "bhumi_active_record_id";
@@ -1040,8 +1041,24 @@ employees = loadEmployees();
       }
       renderEmployeesList();
 
-      document.getElementById("localInput").value = toNepaliDigits(rec.sifaris?.hak?.local || "");
-      document.getElementById("wardInput").value = toNepaliDigits(rec.sifaris?.hak?.ward || "");
+      let resolvedLocal = toNepaliDigits(rec.sifaris?.hak?.local || "");
+      let resolvedWard = toNepaliDigits(rec.sifaris?.hak?.ward || "");
+      if (typeof LocationHelper !== "undefined" && Array.isArray(rec.lands) && rec.lands.length > 0) {
+        const gs = getGlobalSettings();
+        for (const l of rec.lands) {
+          const m = LocationHelper.findBySabik(l.sabik, l.ward, gs.def_dist || "सिन्धुपाल्चोक");
+          if (m && m.length > 0) {
+            resolvedLocal = m[0].local;
+            resolvedWard = m[0].ward;
+            break;
+          }
+        }
+      }
+      document.getElementById("localInput").value = resolvedLocal;
+      document.getElementById("wardInput").value = resolvedWard;
+
+      // document.getElementById("localInput").value = toNepaliDigits(rec.sifaris?.hak?.local || "");
+      // document.getElementById("wardInput").value = toNepaliDigits(rec.sifaris?.hak?.ward || "");
       document.getElementById("bodyInput").value = buildFullSarjaminChithiBody(rec);
 
       const sharedDate = toNepaliDigits(rec.sarjaminDate || "");
@@ -1248,6 +1265,7 @@ const nsText = getNsLineForDate(dt);
         document.getElementById("btnBackMain").style.display = "none";
         document.getElementById("syncBox").style.display = "none";
       }
+      if (typeof LocationHelper !== "undefined") LocationHelper.loadLocationData().then(() => { if (currentRecord) loadRecordData(currentRecord); });
 
       document.addEventListener("input", function (e) {
         const el = e.target;

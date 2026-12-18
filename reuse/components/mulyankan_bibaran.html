@@ -8,39 +8,43 @@
         <input type="text" id="comp_global_hissa_pc" class="input-box" placeholder="%" style="width:70px; margin:0; display:inline-block;"> %
       </div>
       <label><input type="checkbox" id="comp_chk_show_table"> टिप्पणीमा टेबल राख्ने</label>
-      <label style="color:#0369a1; font-weight:bold;"><input type="checkbox" id="comp_chk_reg_fant"> रजिष्ट्रेशन फाँटबाट प्राप्त (एकमुष्ठ थैली)</label>
+      <label style="color:#0369a1; font-weight:bold;"><input type="checkbox" id="comp_chk_reg_fant"> रजिष्ट्रेशन फाँटबाट प्राप्त</label>
       <label><input type="checkbox" id="comp_chk_no_total"> कुल मुल्य नराख्ने</label>
     </div>
 
+    <!-- रजिष्ट्रेशन फाँटबाट प्राप्त हुँदा: अगाडि व्यहोरा बक्स + रकम बक्स -->
     <div id="comp_reg_fant_box" style="display:none; margin-top:10px; background:#f0f9ff; border:1px solid #0ea5e9; padding:10px; border-radius:6px;">
       <div class="flex-row-compact">
+        <div style="flex:1; min-width:260px;">
+          <label style="color:#0369a1;">प्राप्त विवरण व्यहोरा (टिप्पणीमा जोडिने):</label>
+          <input type="text" id="comp_reg_source_txt" class="input-box" value="रजिष्ट्रेशन फाँटबाट प्राप्त विवरण अनुसार" style="margin:0;">
+        </div>
         <div class="w-addr">
-          <label style="color:#0369a1;">कुल न्युनत्तम मुल्याङ्कन / थैली (रू.):</label>
+          <label style="color:#0369a1;">रजिष्ट्रेशनबाट भिडी आएको थैली (रू.):</label>
           <input type="text" id="comp_reg_total_min" class="input-box" placeholder="जस्तै: ५०००००" style="margin:0; font-weight:bold;">
         </div>
-        <div style="font-size:13.5px; color:#0c4a6e; padding-bottom:6px;">
-          (घरबाटो दररेट भर्न नपर्ने, सिधै यही कुल थैलीबाट राजस्व गणना हुन्छ।)
-        </div>
+      </div>
+      <div style="font-size:12.5px; color:#0c4a6e; margin-top:4px;">
+        (यदि तल घरको मूल्य भरिएको छ भने यो रकम र घरको मूल्य जोडी कुल थैली कायम हुनेछ।)
       </div>
     </div>
   </div>
 
-  <div id="comp_val_main_body" style="display:none; margin-top:10px;">
-    <div id="comp_kitta_val_wrap">
-      <!-- ५.क. घरबाटो सिफारिस (+ र इडिट प्याटर्न) -->
-      <div class="comp-card" style="background:#f0f9ff; border-color:#bae6fd; margin-bottom:10px;">
-        <div class="comp-title" style="color:#0369a1;">५.क. घरबाटो सिफारिस पत्र विवरण</div>
-        <div class="flex-row-compact">
-          <div class="w-addr"><label>स्थानीय तह:</label><input type="text" id="comp_hr_loc" class="input-box" placeholder="स्थानीय तह" style="margin:0;"></div>
-          <div style="width:90px;"><label>वडा नं.:</label><input type="text" id="comp_hr_ward" class="input-box" placeholder="वडा" style="margin:0;"></div>
-          <div class="w-num"><label>च.नं.:</label><input type="text" id="comp_hr_sc" class="input-box" placeholder="च.नं." style="margin:0;"></div>
-          <div class="w-dist"><label>मिति (BS):</label><input type="text" id="comp_hr_sd" class="input-box bs-date-input" maxlength="10" placeholder="२०८३।०८।२५" style="margin:0;"></div>
-          <button type="button" id="comp_hr_save_btn" class="btn btn-green" style="width:auto; margin:0; padding:8px 14px;">+ थप्नुहोस्</button>
-          <button type="button" id="comp_hr_cancel_btn" class="btn btn-dark" style="display:none; width:auto; margin:0; padding:8px 12px;">रद्द</button>
-        </div>
-        <div id="comp_hr_list" style="margin-top:8px;"></div>
+<div id="comp_val_main_body" style="display:none; margin-top:10px;">
+    <!-- ५.क. घरबाटो सिफारिस (रजिष्ट्रेशन टिक हुँदा पनि सधैँ देखिने) -->
+    <div class="comp-card" style="background:#f0f9ff; border-color:#bae6fd; margin-bottom:10px;">
+      <div class="comp-title" style="color:#0369a1;">५.क. घरबाटो सिफारिस पत्र विवरण</div>
+      <div class="flex-row-compact">
+        <div class="w-addr"><label>स्थानीय तह:</label><input type="text" id="comp_hr_loc" class="input-box" placeholder="स्थानीय तह" style="margin:0;"></div>
+        <div style="width:90px;"><label>वडा नं.:</label><input type="text" id="comp_hr_ward" class="input-box" placeholder="वडा" style="margin:0;"></div>
+        <div class="w-num"><label>च.नं.:</label><input type="text" id="comp_hr_sc" class="input-box" placeholder="च.नं." style="margin:0;"></div>
+        <div class="w-dist"><label>मिति (BS):</label><input type="text" id="comp_hr_sd" class="input-box bs-date-input" maxlength="10" placeholder="२०८३।०८।२५" style="margin:0;"></div>
+        <button type="button" id="comp_hr_save_btn" class="btn btn-green" style="width:auto; margin:0; padding:8px 14px;">+ थप्नुहोस्</button>
+        <button type="button" id="comp_hr_cancel_btn" class="btn btn-dark" style="display:none; width:auto; margin:0; padding:8px 12px;">रद्द</button>
       </div>
-
+      <div id="comp_hr_list" style="margin-top:8px;"></div>
+    </div>
+    <div id="comp_kitta_val_wrap">
       <div style="overflow-x:auto;">
         <table class="doc-table">
           <thead>
@@ -246,14 +250,25 @@ window.ReuseComponents.mulyankan = {
 
     const syncFlagsUI = () => {
       const s = store.get(); s.flags = s.flags || {};
+      // घरबाटो टिक हुँदा टेबल अटो-टिक (रजिष्ट्रेशन टिक नभएको र युजरले हातैले नहटाएसम्म)
+      if (s.flags.rec_house && !s.flags.reg_fant && !s.flags.show_table_manual_off) {
+        s.flags.show_table = true;
+      }
+      if (s.flags.reg_fant) {
+        s.flags.show_table = false;
+      }
+
       $('comp_chk_rec_house').checked = !!s.flags.rec_house;
       $('comp_chk_hissa_val').checked = !!s.flags.modal_hissa;
       $('comp_global_hissa_wrap').style.display = s.flags.modal_hissa ? 'block' : 'none';
-      $('comp_chk_show_table').checked = s.flags.show_table !== undefined ? !!s.flags.show_table : true;
+      $('comp_chk_show_table').checked = !!s.flags.show_table;
       $('comp_chk_reg_fant').checked = !!s.flags.reg_fant;
       $('comp_chk_no_total').checked = !!s.flags.no_total;
       $('comp_bulk_purchase').value = s.bulkPurchase || '';
       $('comp_reg_total_min').value = s.manualRegMinVal || '';
+      $('comp_reg_source_txt').value = (s.regFantSourceText !== undefined && s.regFantSourceText !== null)
+        ? s.regFantSourceText
+        : 'रजिष्ट्रेशन फाँटबाट प्राप्त विवरण अनुसार';
 
       $('comp_reg_fant_box').style.display = s.flags.reg_fant ? 'block' : 'none';
       $('comp_val_main_body').style.display = (s.flags.rec_house || s.flags.reg_fant) ? 'block' : 'none';
@@ -264,7 +279,10 @@ window.ReuseComponents.mulyankan = {
       const s = store.get();
       s.flags.rec_house = $('comp_chk_rec_house').checked;
       localStorage.setItem('namsari_pref_rec_house', s.flags.rec_house ? 'true' : 'false');
-      if (s.flags.rec_house && typeof store.syncRecsFromLands === 'function') store.syncRecsFromLands();
+      if (s.flags.rec_house) {
+        if (!s.flags.reg_fant && !s.flags.show_table_manual_off) s.flags.show_table = true;
+        if (typeof store.syncRecsFromLands === 'function') store.syncRecsFromLands();
+      }
       syncFlagsUI(); renderHR(); renderValTable(); store.notifyChange();
     };
     $('comp_chk_hissa_val').onchange = () => {
@@ -276,10 +294,22 @@ window.ReuseComponents.mulyankan = {
       for (const k in (s.areas || {})) s.areas[k].percent = val;
       renderValTable(); store.notifyChange();
     };
-    $('comp_chk_show_table').onchange = () => { store.get().flags.show_table = $('comp_chk_show_table').checked; store.notifyChange(); };
-    $('comp_chk_reg_fant').onchange = () => { store.get().flags.reg_fant = $('comp_chk_reg_fant').checked; syncFlagsUI(); renderHR(); renderValTable(); store.notifyChange(); };
+    $('comp_chk_show_table').onchange = () => {
+      const s = store.get();
+      s.flags.show_table = $('comp_chk_show_table').checked;
+      s.flags.show_table_manual_off = !s.flags.show_table;
+      store.notifyChange();
+    };
+    $('comp_chk_reg_fant').onchange = () => {
+      const s = store.get();
+      s.flags.reg_fant = $('comp_chk_reg_fant').checked;
+      if (s.flags.reg_fant) s.flags.show_table = false;
+      else if (s.flags.rec_house && !s.flags.show_table_manual_off) s.flags.show_table = true;
+      syncFlagsUI(); renderHR(); renderValTable(); store.notifyChange();
+    };
     $('comp_chk_no_total').onchange = () => { store.get().flags.no_total = $('comp_chk_no_total').checked; store.notifyChange(); };
     $('comp_reg_total_min').oninput = () => { store.get().manualRegMinVal = $('comp_reg_total_min').value; store.notifyChange(); };
+    $('comp_reg_source_txt').oninput = () => { store.get().regFantSourceText = $('comp_reg_source_txt').value; store.notifyChange(); };
 
     $('comp_hr_save_btn').onclick = () => saveHR(false);
     $('comp_hr_cancel_btn').onclick = () => { editHrIdx = -1; $('comp_hr_loc').value=''; $('comp_hr_ward').value=''; $('comp_hr_sc').value=''; $('comp_hr_sd').value=''; $('comp_hr_save_btn').textContent='+ थप्नुहोस्'; $('comp_hr_cancel_btn').style.display='none'; };

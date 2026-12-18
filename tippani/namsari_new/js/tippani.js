@@ -45,7 +45,7 @@
       if (!a) return kDisp;
       if ((a.sqm || '').trim()) return `${kDisp} (${NepaliUtils.toNepNum(a.sqm)} व.मि.)`;
       if ((a.r || '').trim() || (a.a || '').trim() || (a.p || '').trim() || (a.d || '').trim()) {
-        return `${kDisp} (${NepaliUtils.toNepNum(a.r||'०')}-${NepaliUtils.toNepNum(a.a||'०')}-${NepaliUtils.toNepNum(a.p||'०')}-${NepaliUtils.toNepNum(a.d||'०')} रोपनी आना)`;
+        return `${kDisp} (${NepaliUtils.toNepNum(a.r||'०')}-${NepaliUtils.toNepNum(a.a||'०')}-${NepaliUtils.toNepNum(a.p||'०')}-${NepaliUtils.toNepNum(a.d||'०')})`;
       }
       return kDisp;
     };
@@ -183,11 +183,14 @@
       const grandTotalRow = `<tr style="font-weight:bold; background:#fefce8;"><td colspan="5" style="text-align:right;">कुल थैली (अक्षेरेपी ${NepaliUtils.numberToNepaliWords(tableGrandTotal)} रूपैयाँ)</td><td style="text-align:right;">${NepaliUtils.toNepNum(tableGrandTotal)}</td></tr>`;
       hrTableHtml = `<p style="margin:2px 0;">${hrDetail}को आधारमा देहाय बमोजिम थैली अङ्क कायम हुने ${regPhaatNote} ।</p>
         <table class="doc-table">${tableRows}${bulkDiffRow}${houseMergeRow}${grandTotalRow}</table>`;
-    } else if (s.flags.reg_fant) {
-      hrTableHtml = `<p style="margin:2px 0;">रजिष्ट्रेशन फाँटबाट प्राप्त विवरण अनुसार कुल थैली अङ्क रू. ${NepaliUtils.toNepNum(fin.finalThaili)} कायम हुने ${regPhaatNote} ।</p>`;
-    }
+    } 
 
-    const province = s.extra.province || 'बागमती प्रदेश';
+const province = s.extra.province || 'बागमती प्रदेश';
+    const regPrefix = s.flags.reg_fant
+      ? (((s.regFantSourceText !== undefined && s.regFantSourceText !== null)
+          ? s.regFantSourceText
+          : 'रजिष्ट्रेशन फाँटबाट प्राप्त विवरण अनुसार').trim() + ' ')
+      : '';
     let feeText = '';
 
     // राजस्व (सेवा शुल्क र विलम्ब शुल्क बोल्ड)
@@ -198,7 +201,7 @@
       const totLate = s.extra.fee_l_manual ? NepaliUtils.n2e(s.extra.fee_l || 0) : fin.totalMultiLate;
       const totLabh = fin.totalMultiLabhakar;
 
-      feeText = `${thailiListTxt} को ${province}को आर्थिक ऐन बमोजिमको सेवा शुल्क क्रमशः ${sewaListTxt} गरी <b>कुल रू. ${NepaliUtils.toNepNum(totSewa)} (${NepaliUtils.numberToNepaliWords(totSewa)})</b>`;
+      feeText = `${regPrefix}${thailiListTxt} को ${province}को आर्थिक ऐन बमोजिमको सेवा शुल्क क्रमशः ${sewaListTxt} गरी <b>कुल रू. ${NepaliUtils.toNepNum(totSewa)} (${NepaliUtils.numberToNepaliWords(totSewa)})</b>`;
       if (totLate > 0) feeText += ` र <b>कुल विलम्ब शुल्क रू. ${NepaliUtils.toNepNum(totLate)}</b>`;
       if (totLabh > 0) feeText += ` तथा <b>पुँजीगत लाभकर रू. ${NepaliUtils.toNepNum(totLabh)}</b>`;
       feeText += ` राजस्व असुली भई`;
@@ -207,16 +210,18 @@
         ? NepaliUtils.nepJoin(s.houseEntries.map(h => {
             const hv = CaseStore.calcHouseEntryValue ? CaseStore.calcHouseEntryValue(h) : { value: NepaliUtils.n2e(h.price), pct: 100, pctNep: '१००' };
             const pctTxt = (hv.pct < 100) ? `को ${hv.pctNep}% हिस्सा ` : '';
-            return `कि.नं. ${NepaliUtils.nepJoin(h.ks || [])} ${pctTxt}मा भएको ${h.count} घरको मूल्य रू. ${NepaliUtils.toNepNum(hv.value)} समेतको आधारमा `;
+            const suffix = s.flags.reg_fant ? ' सहित ' : ' समेतको आधारमा ';
+            return `कि.नं. ${NepaliUtils.nepJoin(h.ks || [])} ${pctTxt}मा भएको ${h.count} घरको मूल्य रू. ${NepaliUtils.toNepNum(hv.value)}${suffix}`;
           }))
         : '';
-      const thailiPrefix = s.flags.no_total ? '' : `${houseText}कायम भएको कुल थैली अंक रू. ${NepaliUtils.toNepNum(fin.finalThaili)} अक्षेरेपी ${NepaliUtils.numberToNepaliWords(fin.finalThaili)} रूपैयाँको `;
+      const thailiPrefix = s.flags.no_total ? '' : `${regPrefix}${houseText}कायम भएको कुल थैली अंक रू. ${NepaliUtils.toNepNum(fin.finalThaili)} अक्षेरेपी ${NepaliUtils.numberToNepaliWords(fin.finalThaili)} रूपैयाँको `;
       const feeParts = [`<b>सेवा शुल्क रू. ${s.extra.fee_s || '०'}</b>`];
       if (s.flags.late) feeParts.push(`<b>विलम्ब शुल्क रू. ${s.extra.fee_l || '१००'}</b>`);
       if (fin.labhakarAmount > 0) feeParts.push(`<b>पुँजीगत लाभकर रू. ${NepaliUtils.toNepNum(fin.labhakarAmount)}</b>`);
       const feeSentence = `${province}को आर्थिक ऐन बमोजिमको ` + NepaliUtils.nepJoin(feeParts);
       feeText = (((s.flags.rec_house || s.flags.reg_fant) && !s.flags.no_total) ? (thailiPrefix + feeSentence) : feeSentence) + ' असुली भई';
     }
+
 
     const haqParts = (s.haq_groups || []).map(g => `${NepaliUtils.nepJoin(g.names)}ले द.नं. ${g.reg} मिति ${g.dt} को`);
     const haqNote = haqParts.length ? `, हकदारहरू मध्येका ${NepaliUtils.nepJoin(haqParts)} निवेदनबाट दिएको मञ्जुरी` : '';
@@ -289,7 +294,7 @@
     let vargText = '';
     if (s.flags.vargikaran) {
       if (isTableMode) {
-        vargText = ` र ${s.extra.varg_source || 'मोठ फाँटबाट भिडीआए बमोजिम'} श्रेस्ता पुर्जामा माथि तालिकाबमोजिम बर्गीकरण जनाउन`;
+        vargText = ` र ${s.extra.varg_source || ''} श्रेस्ता पुर्जामा माथि तालिकाबमोजिम बर्गीकरण जनाउन`;
       } else if (s.extra.varg_kittas?.length) {
         const cm = {};
         s.extra.varg_kittas.forEach(kn => {
@@ -298,7 +303,7 @@
           if (!cm[cat]) cm[cat] = [];
           cm[cat].push(NepaliUtils.toNepNum(kn));
         });
-        vargText = ` र ${s.extra.varg_source || 'मोठ फाँटबाट भिडीआए बमोजिम'} श्रेस्ता पुर्जामा ${NepaliUtils.nepJoin(Object.keys(cm).map(c => `कि.नं. ${NepaliUtils.nepJoin(cm[c])} लाई ${c} क्षेत्र`))} जनाउन`;
+        vargText = ` र ${s.extra.varg_source || ''} श्रेस्ता पुर्जामा ${NepaliUtils.nepJoin(Object.keys(cm).map(c => `कि.नं. ${NepaliUtils.nepJoin(cm[c])} लाई ${c} क्षेत्र`))} जनाउन`;
       }
     }
 

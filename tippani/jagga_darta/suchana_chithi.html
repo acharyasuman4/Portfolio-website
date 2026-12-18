@@ -343,6 +343,7 @@
 
   <script src="reuse/letterhead.js"></script>
     <script src="script/nepali_date_tool.js"></script>
+    <script src="script/location_helper.js"></script>
 
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
@@ -693,6 +694,32 @@ function buildChithiApplicantsPhrase(apps, defaultDist) {
                 const sep = o.desc ? ": " : "";
         return `${finalName} ${o.addr}${sep}${o.desc}`.trim();
       });
+      // जग्गा रहेको स्थान हकभोग सिफारिसको वडा कार्यालयभन्दा फरक परेमा बोधार्थमा स्वतः थप्ने
+      if (typeof LocationHelper !== "undefined" && currentRecord && Array.isArray(currentRecord.lands)) {
+        const gs = getGlobalSettings();
+        const defDist = gs.def_dist || "सिन्धुपाल्चोक";
+        const hakNormLocal = LocationHelper.normalizeNepali(localName);
+        const hakWardEng = toEnglishDigits(wardNo).replace(/[^0-9]/g, "");
+
+        const extraWardKeys = new Set();
+        currentRecord.lands.forEach(l => {
+          const matches = LocationHelper.findBySabik(l.sabik, l.ward, defDist);
+          matches.forEach(m => {
+            const mLocNorm = LocationHelper.normalizeNepali(m.local);
+            const mWardEng = toEnglishDigits(m.ward).replace(/[^0-9]/g, "");
+            if (mLocNorm === hakNormLocal && mWardEng === hakWardEng) return;
+
+            const uniqKey = `${mLocNorm}__${mWardEng}`;
+            if (extraWardKeys.has(uniqKey)) return;
+            extraWardKeys.add(uniqKey);
+
+            const line = `श्री ${m.local} ${m.ward} नं. वडा कार्यालय, ${defDist}: सूचना टाँस गरी जानकारी पठाइदिनुहुन ।`;
+            if (!processedCC.includes(line)) {
+              processedCC.push(line);
+            }
+          });
+        });
+      }
 
       return { main, processedCC };
     }
@@ -945,6 +972,7 @@ const nsText = getNsLineForDate(dt);
         document.getElementById("btnBackMain").style.display = "none";
         document.getElementById("syncBox").style.display = "none";
       }
+      LocationHelper.loadLocationData().then(() => renderPreview());
 
       document.addEventListener("input", function (e) {
         const el = e.target;

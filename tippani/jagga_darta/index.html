@@ -1430,6 +1430,11 @@
             <div class="section-title">
               <span>४. सिफारिस विवरण</span>
             </div>
+            <div class="sub-panel-title">
+              <span>हकदार हकभोगको सिफारिसः (एकभन्दा बढी भएमा + थप्नुहोस्)</span>
+              <button type="button" class="btn btn-outline btn-sm" onclick="autoFillHakFromApplicant(true)">🔄 निवेदक ठेगानाबाट तान्नुहोस्</button>
+            </div>
+            <div id="hakLocationSuggestBar" class="hidden" style="margin-bottom:10px;"></div>
 
             <div class="sub-panel">
               <div class="sub-panel-title">हकदार हकभोगको सिफारिसः</div>
@@ -2769,7 +2774,9 @@ refreshFromIDB(false).then(() => {
       }
 
       if (step < 1 || step > STEP_NAMES.length) return;
+      handlePendingInputsBeforeStepChange();
       collectCurrentStepData();
+      
       autoSaveSilently();
 
       document.getElementById(`step-${currentStep}`).classList.add("hidden");
@@ -2811,6 +2818,8 @@ refreshFromIDB(false).then(() => {
         if (record.lagat.ownerType === "आफैँ" && !document.getElementById("lagatOwnerName").value.trim()) {
           fillLagatOwnerFromApplicants();
         }
+        } else if (step === 4) {
+        autoFillHakFromApplicant(false);
       } else if (step === 6) {
         renderFieldbookSection();
       } else if (step === 7) {
@@ -2891,6 +2900,202 @@ refreshFromIDB(false).then(() => {
         </div>
       `;
     }
+
+
+    async function autoFillHakFromApplicant(forceOverwrite = false) {
+      if (typeof LocationHelper === "undefined") return;
+      await LocationHelper.loadLocationData();
+
+      const firstApp = (record.applicants && record.applicants.length > 0)
+        ? record.applicants[0]
+        : {
+            address: document.getElementById("appAddress")?.value.trim() || "",
+            permDistrict: document.getElementById("appPermDistrict")?.value.trim() || settings.defaultDistrict
+          };
+
+      if (!firstApp.address) return;
+
+      const matches = LocationHelper.resolveAddressToLocalWard(firstApp.address, firstApp.permDistrict || settings.defaultDistrict);
+      const suggestBar = document.getElementById("hakLocationSuggestBar");
+
+      if (matches.length === 0) {
+        if (suggestBar) { suggestBar.classList.add("hidden"); suggestBar.innerHTML = ""; }
+        return;
+      }
+
+      const curLocal = document.getElementById("sifHakLocal").value.trim();
+      const curWard = document.getElementById("sifHakWard").value.trim();
+
+      if (forceOverwrite || (!curLocal && !curWard && (!record.sifaris.hakList || record.sifaris.hakList.length === 0))) {
+        document.getElementById("sifHakLocal").value = matches[0].local;
+        document.getElementById("sifHakWard").value = matches[0].ward;
+        syncHakToFarakPreview();
+      }
+
+      if (suggestBar) {
+        if (matches.length > 1) {
+          suggestBar.innerHTML = `
+            <div style="background:#fffbeb; border:1px solid #fcd34d; padding:8px 10px; border-radius:6px; font-size:12.5px;">
+              <strong>📍 ठेगाना ("${escapeHtml(firstApp.address)}") बाट एकभन्दा बढी वडा मिल्यो — उपयुक्त वडा छान्नुहोस्ः</strong>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+                ${matches.map(m => `
+                  <button type="button" class="btn btn-outline btn-sm"
+                    onclick="applyHakSuggestion('${escapeHtml(m.local)}', '${escapeHtml(m.ward)}')">
+                    ${escapeHtml(m.local)} — वडा नं. ${escapeHtml(m.ward)}
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          `;
+          suggestBar.classList.remove("hidden");
+        } else {
+          suggestBar.classList.add("hidden");
+          suggestBar.innerHTML = "";
+        }
+      }
+    }
+
+    function applyHakSuggestion(localName, wardNo) {
+      document.getElementById("sifHakLocal").value = localName;
+      document.getElementById("sifHakWard").value = wardNo;
+      syncHakToFarakPreview();
+      showToast(`छानियो: ${localName} वडा नं. ${wardNo}`);
+    }
+
+    // ट्याब बदल्दा वा सेभ गर्दा अधुरा इनपुट स्वतः एड गर्ने तथा इडिट/हक छोड्नेमा पपअप सोध्ने
+    let isHandlingPendingInputs = false;
+
+    function handlePendingInputsBeforeStepChange() {
+      if (isHandlingPendingInputs) return true;
+      isHandlingPendingInputs = true;
+
+      try {
+        // Step 1: थप दर्ता नं.
+        if (currentStep === 1) {
+          const exNo = document.getElementById("extraDartaNo")?.value.trim();
+          if (exNo) addExtraDarta();
+        }
+
+        // Step 2: निवेदक र हक छोड्ने
+        if (currentStep === 2) {
+          const typedAppName = document.getElementById("appName")?.value.trim();
+          if (editingApplicantIdx >= 0) {
+            if (confirm("तपाईंले निवेदकको विवरण सच्याउँदै हुनुहुन्छ। अपडेट नगरी अगाडी बढ्न लाग्नुभयो — सच्याएको विवरण अपडेट गर्ने हो?\n\n(OK = अपडेट गर्ने, Cancel = पुरानै राख्ने)")) {
+              addOrUpdateApplicant(true);
+            } else {
+              cancelApplicantEdit();
+            }
+          } else if (typedAppName) {
+            addOrUpdateApplicant(true);
+          }
+
+          const checkedHc = Array.from(document.querySelectorAll(".hc-app-chk:checked")).map(c => c.value);
+          const otherHc = document.getElementById("hcOtherNamesInput")?.value.trim();
+          if (editingHakChhodneIdx >= 0) {
+            if (confirm("तपाईंले हक छोड्ने विवरण सच्याउँदै हुनुहुन्छ — अपडेट गर्ने हो?\n\n(OK = अपडेट गर्ने, Cancel = पुरानै राख्ने)")) {
+              addOrUpdateHakChhodne();
+            } else {
+              cancelHakChhodneEdit();
+            }
+          } else if (checkedHc.length > 0 || otherHc) {
+            const hcNamesPreview = [...checkedHc, otherHc].filter(Boolean).join(", ");
+            if (confirm(`${hcNamesPreview} ले हक छोड्ने हो?\n\n(OK = हो, थप्नुहोस् | Cancel = होइन, नथप्नुहोस्)`)) {
+              addOrUpdateHakChhodne();
+            } else {
+              document.querySelectorAll(".hc-app-chk").forEach(c => c.checked = false);
+              document.getElementById("hcOtherNamesInput").value = "";
+              document.getElementById("hcDartaNoInput").value = "";
+              document.getElementById("hcDateInput").value = "";
+            }
+          }
+        }
+
+        // Step 4: हकभोग र फरक परेको सिफारिस
+        if (currentStep === 4) {
+          const hCh = document.getElementById("sifHakChNo")?.value.trim();
+          const hDt = document.getElementById("sifHakDate")?.value.trim();
+          if (editingHakIdx >= 0) {
+            if (confirm("हकभोगको सिफारिस सच्याउँदै हुनुहुन्छ — अपडेट गर्ने हो?\n\n(OK = अपडेट गर्ने, Cancel = पुरानै राख्ने)")) {
+              addOrUpdateHakSifaris(true);
+            } else {
+              cancelHakEdit();
+            }
+          } else if (hCh || hDt) {
+            addOrUpdateHakSifaris(true);
+          }
+
+          const fCh = document.getElementById("sifFarakChNo")?.value.trim();
+          const fDt = document.getElementById("sifFarakDate")?.value.trim();
+          const fDet = document.getElementById("sifFarakDetails")?.value.trim();
+          if (editingFarakIdx >= 0) {
+            if (confirm("फरक परेको सिफारिस सच्याउँदै हुनुहुन्छ — अपडेट गर्ने हो?\n\n(OK = अपडेट गर्ने, Cancel = पुरानै राख्ने)")) {
+              addOrUpdateFarakSifaris(true);
+            } else {
+              cancelFarakEdit();
+            }
+          } else if (fCh || fDt || fDet) {
+            addOrUpdateFarakSifaris(true);
+          }
+        }
+
+        // Step 5: जग्गाको विवरण
+        if (currentStep === 5) {
+          const lSabik = document.getElementById("landSabik")?.value.trim();
+          const lKitta = document.getElementById("landKitta")?.value.trim();
+          if (editingLandIdx >= 0) {
+            if (confirm("जग्गाको कित्ता विवरण सच्याउँदै हुनुहुन्छ — अपडेट गर्ने हो?\n\n(OK = अपडेट गर्ने, Cancel = पुरानै राख्ने)")) {
+              addOrUpdateLand("new");
+            } else {
+              cancelLandEdit();
+            }
+          } else if (lSabik && lKitta) {
+            addOrUpdateLand("same");
+          }
+        }
+
+        // Step 7: अन्य संलग्न कागजात
+        if (currentStep === 7) {
+          if (document.getElementById("newDocInput")?.value.trim()) {
+            addCustomDoc();
+          }
+        }
+
+        // Step 8: हकदार तालिका
+        if (currentStep === 8) {
+          const hRel = document.getElementById("sfHeirRel")?.value.trim();
+          const hName = document.getElementById("sfHeirName")?.value.trim();
+          if (hRel || hName) {
+            addSfHeir();
+          }
+        }
+
+        // Step 9: अन्य (थप प्रश्न, थप्नुपर्ने कागजात र टिपोट)
+        if (currentStep === 9) {
+          const exQ = document.getElementById("extraQuestionInput")?.value.trim();
+          if (editingExtraQIdx >= 0) {
+            if (confirm("थप प्रश्न सच्याउँदै हुनुहुन्छ — अपडेट गर्ने हो?\n\n(OK = अपडेट गर्ने, Cancel = पुरानै राख्ने)")) {
+              addExtraQuestion();
+            } else {
+              cancelExtraQEdit();
+            }
+          } else if (exQ) {
+            addExtraQuestion();
+          }
+
+          if (document.getElementById("missingDocNameInput")?.value.trim()) {
+            addMissingDocInWizard();
+          }
+          if (document.getElementById("otherNoteWizardInput")?.value.trim()) {
+            addOtherNoteInWizard();
+          }
+        }
+
+        return true;
+      } finally {
+        isHandlingPendingInputs = false;
+      }
+    }
+
 
     // ================= STEP 2: निवेदकको विवरण =================
     function updateApplicantRelationLabels() {
@@ -3156,6 +3361,19 @@ refreshFromIDB(false).then(() => {
           </table>
         </div>
       `;
+    }
+
+    function syncHakToFarakPreview() {
+      const hLocal = document.getElementById("sifHakLocal").value.trim();
+      const hWard = document.getElementById("sifHakWard").value.trim();
+      const fCh = document.getElementById("sifFarakChNo").value.trim();
+      const fDt = document.getElementById("sifFarakDate").value.trim();
+      const fDet = document.getElementById("sifFarakDetails").value.trim();
+      const hasFarakList = (record.sifaris?.farakList && record.sifaris.farakList.length > 0);
+      if (!fCh && !fDt && !fDet && !hasFarakList) {
+        document.getElementById("sifFarakLocal").value = hLocal;
+        document.getElementById("sifFarakWard").value = hWard;
+      }
     }
 
     // ================= STEP 3: लगतको विवरण =================
@@ -3639,10 +3857,6 @@ function updateTotalLandAreaDisplay() {
       record.darta.subjectDetail = document.getElementById("subjectDetail").value.trim();
       updateUniqueIdDisplay();
 
-      // Step 2: If user typed an applicant in form on Step 2 and didn't press +, auto-add if list empty
-      if (currentStep === 2 && document.getElementById("appName").value.trim() && editingApplicantIdx === -1 && record.applicants.length === 0) {
-        addOrUpdateApplicant(true);
-      }
 
       // Step 3
       record.lagat.panchayat = document.getElementById("lagatPanchayat").value.trim();
@@ -3670,16 +3884,6 @@ function updateTotalLandAreaDisplay() {
         chNo: document.getElementById("sifHakChNo").value.trim(),
         date: document.getElementById("sifHakDate").value.trim()
       };
-      if (currentStep === 4 && editingHakIdx === -1 && record.sifaris.hakList.length === 0) {
-        if (curHak.local || curHak.chNo || curHak.date) {
-          addOrUpdateHakSifaris(true);
-        }
-      }
-      if (record.sifaris.hakList.length > 0) {
-        record.sifaris.hak = { ...record.sifaris.hakList[0] };
-      } else {
-        record.sifaris.hak = curHak;
-      }
 
       const curFarak = {
         local: document.getElementById("sifFarakLocal").value.trim(),
@@ -5154,6 +5358,7 @@ document.getElementById("tipotAuditInfo").textContent =
     }
 
     function closeWizardModal() {
+      handlePendingInputsBeforeStepChange();
       collectCurrentStepData();
       autoSaveSilently();
       document.getElementById("wizardModal").classList.remove("open");

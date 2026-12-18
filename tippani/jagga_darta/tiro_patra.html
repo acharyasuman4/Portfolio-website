@@ -371,6 +371,7 @@
   <script src="reuse/letterhead.js"></script>
     <script src="script/nepali_date_tool.js"></script>
     <script src="script/common_helpers.js"></script>
+    <script src="script/location_helper.js"></script>
 
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
@@ -738,15 +739,52 @@
       const lands = rec.lands || [];
       allUniqueSabikVdcs = Array.from(new Set(lands.map(l => (l.sabik || "").trim()).filter(Boolean)));
 
-      mainOffices = [{
-        id: "MO-1",
-        local: toNepaliDigits(rec.sifaris?.hak?.local || ""),
-        ward: toNepaliDigits(rec.sifaris?.hak?.ward || ""),
-        addr: gs.def_dist || "सिन्धुपाल्चोक",
-        cnOverride: "",
-        assignedVdcs: [...allUniqueSabikVdcs]
-      }];
+const defDist = gs.def_dist || "सिन्धुपाल्चोक";
+      if (typeof LocationHelper !== "undefined" && lands.length > 0) {
+        const officeGroupMap = {};
+        const builtOffices = [];
 
+        lands.forEach(l => {
+          const sabik = (l.sabik || "").trim();
+          const m = LocationHelper.findBySabik(sabik, l.ward, defDist);
+          const locName = (m && m.length > 0) ? m[0].local : toNepaliDigits(rec.sifaris?.hak?.local || "");
+          const wardNo = (m && m.length > 0) ? m[0].ward : toNepaliDigits(rec.sifaris?.hak?.ward || "");
+          const key = `${locName}__${wardNo}`;
+
+          if (!officeGroupMap[key]) {
+            officeGroupMap[key] = {
+              id: "MO-" + (builtOffices.length + 1),
+              local: locName,
+              ward: wardNo,
+              addr: defDist,
+              cnOverride: "",
+              assignedVdcs: []
+            };
+            builtOffices.push(officeGroupMap[key]);
+          }
+          if (sabik && !officeGroupMap[key].assignedVdcs.includes(sabik)) {
+            officeGroupMap[key].assignedVdcs.push(sabik);
+          }
+        });
+
+        mainOffices = builtOffices.length > 0 ? builtOffices : [{
+          id: "MO-1",
+          local: toNepaliDigits(rec.sifaris?.hak?.local || ""),
+          ward: toNepaliDigits(rec.sifaris?.hak?.ward || ""),
+          addr: defDist,
+          cnOverride: "",
+          assignedVdcs: [...allUniqueSabikVdcs]
+        }];
+      } else {
+        mainOffices = [{
+          id: "MO-1",
+          local: toNepaliDigits(rec.sifaris?.hak?.local || ""),
+          ward: toNepaliDigits(rec.sifaris?.hak?.ward || ""),
+          addr: defDist,
+          cnOverride: "",
+          assignedVdcs: [...allUniqueSabikVdcs]
+        }];
+      }
       bodharthaList = [];
       renderMainOfficesUI();
       renderVdcAssignmentPanel();
@@ -1052,7 +1090,7 @@ const nsText = getNsLineForDate(dt);
         document.getElementById("btnBackMain").style.display = "none";
         document.getElementById("syncBox").style.display = "none";
       }
-
+if (typeof LocationHelper !== "undefined") LocationHelper.loadLocationData().then(() => { if (currentRecord) loadRecordData(currentRecord); }); 
       document.addEventListener("input", function (e) {
         const el = e.target;
         if (!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;

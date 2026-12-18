@@ -129,6 +129,7 @@ const MISIL_COUNTERS_V2_KEY = 'namsari_misil_counters_v2';
         misil_date: '',
         misil_generated: false
       },
+      show_table_manual_off: false,
       rec_house: localStorage.getItem('namsari_pref_rec_house') === 'true',
       issue_suchana: false,
 issue_sarjamin: false,
@@ -141,6 +142,7 @@ issue_sarjamin: false,
       areas: {},
       show_table: true,
       manualRegMinVal: '',
+      regFantSourceText: 'रजिष्ट्रेशन फाँटबाट प्राप्त विवरण अनुसार',
       namsari_recs: [{ loc: '', ward: '', sc: '', sd: '' }],
       name_diff_recs: [],
       hr_recs: [],
@@ -375,7 +377,14 @@ let houseValTotal = 0;
         houseValTotal += calcHouseEntryValue(h).value;
       });
     }
-    const landFinalThaili = Math.max(sumIndividualThaili, bulkManual);
+let landFinalThaili = 0;
+    if (currentCase.flags.reg_fant) {
+      const regMin = Math.ceil(NepaliUtils.n2e(currentCase.manualRegMinVal || 0));
+      minValTotal = regMin;
+      landFinalThaili = Math.max(regMin, bulkManual);
+    } else {
+      landFinalThaili = Math.max(sumIndividualThaili, bulkManual);
+    }
     const finalThaili = landFinalThaili + houseValTotal;
 
     let computedSewa = null, labhakarAmount = 0;
