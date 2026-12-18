@@ -155,6 +155,7 @@
           await DualOfficeAdmin.syncOfficeLetterheadOnLogin();
         }
         startListeners();
+        if (typeof RajaswoBridge !== 'undefined') RajaswoBridge.startSync();
 } else {
         currentProfile = null;
         clearCloudLocalCache();
@@ -220,6 +221,7 @@ function clearCloudLocalCache() {
     localStorage.removeItem("namsari_trashed_cases_v1");
     localStorage.removeItem("global_office_settings");
     try { sessionStorage.removeItem("bhumi_active_session_case_v1"); } catch {}
+    if (typeof RajaswoBridge !== 'undefined') RajaswoBridge.clearCacheOnLogout();
   }
   async function saveNamsariRecord(record) {
     if (!tDb || !currentUser || !currentProfile) return;

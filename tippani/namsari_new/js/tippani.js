@@ -74,13 +74,21 @@
         parts.push(`${kStr} ${oClause}`);
       });
 
-      const unassigned = allLandItems.filter(it => !assignedKeys.has(`${it.vdc}_${it.ward}_${it.k}`));
+const unassigned = allLandItems.filter(it => !assignedKeys.has(`${it.vdc}_${it.ward}_${it.k}`));
       if (unassigned.length) {
         const uStr = formatKittaGroups(unassigned, false, (v, w, k) => formatTippaniKittaInline(v, w, k, false));
-        const loStr = NepaliUtils.nepJoin(s.landowners.map(l => l.name)) || '.......';
-        parts.push(`${uStr} जग्गाधनी ${loStr}को नाममा`);
+        const deceasedOnlyNames = (s.landowners || []).filter(lo =>
+          (typeof lo.fromMrtkIndex === 'number' && s.mrtks[lo.fromMrtkIndex]) ||
+          (typeof lo.linkedMrtkIndex === 'number' && s.mrtks[lo.linkedMrtkIndex]) ||
+          (s.mrtks || []).some(m => (m.name || '').trim() === (lo.name || '').trim())
+        ).map(lo => lo.name).filter(Boolean);
+        const targetNames = deceasedOnlyNames.length ? deceasedOnlyNames : (s.mrtks || []).map(m => m.name).filter(Boolean);
+        const loClause = targetNames.length > 1
+          ? `जग्गाधनी (${NepaliUtils.nepJoin(targetNames)})को संयुक्त नाममा`
+          : `जग्गाधनी ${targetNames[0] || '.......'}को नाममा`;
+        parts.push(`${uStr} ${loClause}`);
       }
-      landOwnerClause = NepaliUtils.nepJoin(parts) + ' दर्ता रही आएकोमा';
+            landOwnerClause = NepaliUtils.nepJoin(parts) + ' दर्ता रही आएकोमा';
     } else {
       const landPlain = formatKittaGroups(allLandItems, false, (v, w, k) => formatTippaniKittaInline(v, w, k, false)) || '.......';
       const landownerNames = NepaliUtils.nepJoin(s.landowners.map(l => l.name)) || '.......';
@@ -98,25 +106,47 @@
     // २. मोठ / रोक्का पार्ट
     const autoMothHtml = s.extra.moth_status || '';
 
-    // ३. मूल्याङ्कन तालिका + राजस्व पार्ट
+// ३. मूल्याङ्कन तालिका + राजस्व पार्ट
     const recParts = [];
+    let lastRecLoc = '', lastRecWard = '';
+
     if (s.flags.rec_namsari) {
       const validN = (s.namsari_recs || []).filter(r => r.loc || r.sc || r.sd);
       if (validN.length) {
-        let lastL = '';
+        let prevL = '';
         const np = validN.map(r => {
-          const cl = (r.loc || '').trim(), lp = (cl && cl === lastL) ? 'ऐ.' : (cl || '.......');
-          lastL = cl;
-          return `${lp} ${r.ward || '.......'} नं. वडा कार्यालयको च.नं. ${r.sc || '.......'} मिति ${r.sd || '.......'}`;
+          const cl = (r.loc || '').trim(), cw = (r.ward || '').trim();
+          const lp = (cl && cl === prevL) ? 'ऐ.' : (cl || '.......');
+          prevL = cl;
+          lastRecLoc = cl;
+          lastRecWard = cw;
+          return `${lp} ${cw || '.......'} नं. वडा कार्यालयको च.नं. ${r.sc || '.......'} मिति ${r.sd || '.......'}`;
         });
         recParts.push(NepaliUtils.nepJoin(np) + ' को नामसारी सिफारिस');
       }
     }
+
     if (s.flags.rec_name_diff && s.name_diff_recs?.length) {
-      recParts.push(NepaliUtils.nepJoin(s.name_diff_recs.map(r =>
-        `${r.loc || '.......'} ${r.ward || '.......'} नं. वडा कार्यालयको च.नं. ${r.sc || '.......'} मिति ${r.sd || '.......'} को नाम फरक परेको सिफारिस (${r.diff_text || ''})`
-      )));
+      s.name_diff_recs.forEach(r => {
+        const rl = (r.loc || '').trim(), rw = (r.ward || '').trim();
+        let officePhrase = '';
+        if (rl && rl === lastRecLoc && rw && rw === lastRecWard) {
+          officePhrase = 'ऐ.ऐ.को';
+        } else if (rl && rl === lastRecLoc) {
+          officePhrase = `ऐ. को ${rw || '.......'} नं. वडा कार्यालयको`;
+        } else {
+          officePhrase = `${rl || '.......'}को ${rw || '.......'} नं. वडा कार्यालयको`;
+        }
+        if (rl) { lastRecLoc = rl; lastRecWard = rw; }
+
+        const diffTxt = (r.diff_text || '').trim();
+        const diffPrefix = diffTxt
+          ? (diffTxt.endsWith('व्यहोराको') ? diffTxt + ' ' : diffTxt + ' व्यहोराको ')
+          : '';
+        recParts.push(`${diffPrefix}${officePhrase} च.नं. ${r.sc || '.......'} मिति ${r.sd || '.......'} को सिफारिस`);
+      });
     }
+
     const regPhaatNote = s.flags.reg_fant ? 'भनी रजिष्ट्रेशन फाँटबाट भिडी आएको' : '';
     const hrDetail = (() => {
       if (!s.hr_recs?.length) return '....... ....... नं. वडा कार्यालयको च.नं. ....... मिति ....... को घरबाटो सिफारिस';
@@ -128,8 +158,11 @@
       });
       return NepaliUtils.nepJoin(hp) + ' को घरबाटो सिफारिस';
     })();
-    if (s.flags.rec_house && !s.flags.show_table) recParts.push(hrDetail);
-    const recText = NepaliUtils.nepJoin(recParts);
+
+    if (!s.flags.show_table && (s.flags.rec_house || (s.flags.reg_fant && s.hr_recs?.some(r => r.sc || r.sd)))) {
+      recParts.push(hrDetail);
+    }
+    const recText = recParts.join(', ');
 
     // टिप्पणी तालिका: माथि देखिएकै पङ्क्तिहरूको सटीक योग
     let hrTableHtml = '';
@@ -183,17 +216,19 @@
       const grandTotalRow = `<tr style="font-weight:bold; background:#fefce8;"><td colspan="5" style="text-align:right;">कुल थैली (अक्षेरेपी ${NepaliUtils.numberToNepaliWords(tableGrandTotal)} रूपैयाँ)</td><td style="text-align:right;">${NepaliUtils.toNepNum(tableGrandTotal)}</td></tr>`;
       hrTableHtml = `<p style="margin:2px 0;">${hrDetail}को आधारमा देहाय बमोजिम थैली अङ्क कायम हुने ${regPhaatNote} ।</p>
         <table class="doc-table">${tableRows}${bulkDiffRow}${houseMergeRow}${grandTotalRow}</table>`;
-    } 
+    }
 
-const province = s.extra.province || 'बागमती प्रदेश';
+    const province = s.extra.province || 'बागमती प्रदेश';
+    const hasHouse = (!isTableMode && s.flags.add_house && s.houseEntries?.length);
+    const defaultRegTxt = 'रजिष्ट्रेशन फाँटबाट प्राप्त विवरण अनुसार';
+    const rawRegTxt = (s.regFantSourceText !== undefined && s.regFantSourceText !== null) ? s.regFantSourceText.trim() : defaultRegTxt;
     const regPrefix = s.flags.reg_fant
-      ? (((s.regFantSourceText !== undefined && s.regFantSourceText !== null)
-          ? s.regFantSourceText
-          : 'रजिष्ट्रेशन फाँटबाट प्राप्त विवरण अनुसार').trim() + ' ')
+      ? ((hasHouse && rawRegTxt === defaultRegTxt)
+          ? 'रजिष्ट्रेशन फाँटबाट भिडी आएको न्युनत्तम मुल्याङ्कन र '
+          : (rawRegTxt ? rawRegTxt + (hasHouse ? ' र ' : ' ') : ''))
       : '';
-    let feeText = '';
 
-    // राजस्व (सेवा शुल्क र विलम्ब शुल्क बोल्ड)
+    let feeText = '';
     if (fin.perDeceased && fin.perDeceased.length > 1 && (s.flags.rec_house || s.flags.reg_fant || fin.finalThaili > 0)) {
       const thailiListTxt = NepaliUtils.nepJoin(fin.perDeceased.map(d => `मृतक ${d.name}को थैली रू. ${NepaliUtils.toNepNum(d.thaili)}`));
       const sewaListTxt = NepaliUtils.nepJoin(fin.perDeceased.map(d => `रू. ${NepaliUtils.toNepNum(d.sewa)}`));
@@ -206,7 +241,7 @@ const province = s.extra.province || 'बागमती प्रदेश';
       if (totLabh > 0) feeText += ` तथा <b>पुँजीगत लाभकर रू. ${NepaliUtils.toNepNum(totLabh)}</b>`;
       feeText += ` राजस्व असुली भई`;
     } else {
-      const houseText = (!isTableMode && s.flags.add_house && s.houseEntries?.length)
+      const houseText = hasHouse
         ? NepaliUtils.nepJoin(s.houseEntries.map(h => {
             const hv = CaseStore.calcHouseEntryValue ? CaseStore.calcHouseEntryValue(h) : { value: NepaliUtils.n2e(h.price), pct: 100, pctNep: '१००' };
             const pctTxt = (hv.pct < 100) ? `को ${hv.pctNep}% हिस्सा ` : '';
@@ -214,7 +249,8 @@ const province = s.extra.province || 'बागमती प्रदेश';
             return `कि.नं. ${NepaliUtils.nepJoin(h.ks || [])} ${pctTxt}मा भएको ${h.count} घरको मूल्य रू. ${NepaliUtils.toNepNum(hv.value)}${suffix}`;
           }))
         : '';
-      const thailiPrefix = s.flags.no_total ? '' : `${regPrefix}${houseText}कायम भएको कुल थैली अंक रू. ${NepaliUtils.toNepNum(fin.finalThaili)} अक्षेरेपी ${NepaliUtils.numberToNepaliWords(fin.finalThaili)} रूपैयाँको `;
+      const thailiLabel = s.flags.reg_fant ? 'कायम भएको कुल थैली रू.' : 'कायम भएको कुल थैली अंक रू.';
+      const thailiPrefix = s.flags.no_total ? '' : `${regPrefix}${houseText}${thailiLabel} ${NepaliUtils.toNepNum(fin.finalThaili)} अक्षेरेपी ${NepaliUtils.numberToNepaliWords(fin.finalThaili)} रूपैयाँको `;
       const feeParts = [`<b>सेवा शुल्क रू. ${s.extra.fee_s || '०'}</b>`];
       if (s.flags.late) feeParts.push(`<b>विलम्ब शुल्क रू. ${s.extra.fee_l || '१००'}</b>`);
       if (fin.labhakarAmount > 0) feeParts.push(`<b>पुँजीगत लाभकर रू. ${NepaliUtils.toNepNum(fin.labhakarAmount)}</b>`);
@@ -222,12 +258,12 @@ const province = s.extra.province || 'बागमती प्रदेश';
       feeText = (((s.flags.rec_house || s.flags.reg_fant) && !s.flags.no_total) ? (thailiPrefix + feeSentence) : feeSentence) + ' असुली भई';
     }
 
-
     const haqParts = (s.haq_groups || []).map(g => `${NepaliUtils.nepJoin(g.names)}ले द.नं. ${g.reg} मिति ${g.dt} को`);
     const haqNote = haqParts.length ? `, हकदारहरू मध्येका ${NepaliUtils.nepJoin(haqParts)} निवेदनबाट दिएको मञ्जुरी` : '';
     const extrainfo = s.extra.sanakhat_extra?.trim() ? ` साथै ${s.extra.sanakhat_extra.trim()}` : '';
 
-    const autoMulyankanHtml = `माग दावी अनुसारका जग्गा निवेदकको नाममा नामसारी गरिदिनका लागि अनुरोध गर्दै ${recText}, मृतक र निवेदकहरू बीचको नाता प्रमाणपत्र, मृत्युदर्ता, निवेदकको नागरिकता र सनाखत${haqNote}${extrainfo} लगायतका प्रमाणहरूको आधारमा ${feeText}`;
+    const autoMulyankanHtml = `माग दावी अनुसारका जग्गा निवेदकको नाममा नामसारी गरिदिनका लागि अनुरोध गर्दै ${recText ? recText + ', ' : ''}मृतक र निवेदकहरू बीचको नाता प्रमाणपत्र, मृत्युदर्ता, निवेदकको नागरिकता र सनाखत${haqNote}${extrainfo} लगायतका प्रमाणहरू र ${feeText}`;
+
 
     // ४. निर्णय पार्ट (नामसारी हुने कित्ता बोल्ड + १००% पुरै र <१००% हकहिस्सा छुट्याउने)
     let targetItems = allLandItems;
@@ -291,10 +327,12 @@ const province = s.extra.province || 'बागमती प्रदेश';
       })) + ' ';
     }
 
-    let vargText = '';
+let vargText = '';
     if (s.flags.vargikaran) {
+      const vSrc = (s.extra.varg_source || '').trim();
+      const vSrcPrefix = vSrc ? `${vSrc} ` : '';
       if (isTableMode) {
-        vargText = ` र ${s.extra.varg_source || ''} श्रेस्ता पुर्जामा माथि तालिकाबमोजिम बर्गीकरण जनाउन`;
+        vargText = ` र ${vSrcPrefix}श्रेस्ता पुर्जामा माथि तालिकाबमोजिम बर्गीकरण जनाउन`;
       } else if (s.extra.varg_kittas?.length) {
         const cm = {};
         s.extra.varg_kittas.forEach(kn => {
@@ -303,10 +341,9 @@ const province = s.extra.province || 'बागमती प्रदेश';
           if (!cm[cat]) cm[cat] = [];
           cm[cat].push(NepaliUtils.toNepNum(kn));
         });
-        vargText = ` र ${s.extra.varg_source || ''} श्रेस्ता पुर्जामा ${NepaliUtils.nepJoin(Object.keys(cm).map(c => `कि.नं. ${NepaliUtils.nepJoin(cm[c])} लाई ${c} क्षेत्र`))} जनाउन`;
+        vargText = ` र ${vSrcPrefix}श्रेस्ता पुर्जामा ${NepaliUtils.nepJoin(Object.keys(cm).map(c => `कि.नं. ${NepaliUtils.nepJoin(cm[c])} लाई ${c} क्षेत्र`))} जनाउन`;
       }
     }
-
     const extraDec = s.extra.extra_decision?.trim() ? ` साथै ${s.extra.extra_decision.trim()}` : '';
     const autoNirnayaHtml = `मुलुकी देवानी संहिता ऐन, २०७४ को दफा २३९(१) बमोजिमको हकदार ${activeNamesOnly}को नाममा ${namsariTargetClause}${guthiText}${mohiText} मालपोत ऐन, २०३४ को दफा ८(१) बमोजिम नामसारी हुन${vargText}${extraDec} आवश्यक निर्णयार्थ पेश ।`;
 
@@ -414,10 +451,11 @@ const province = s.extra.province || 'बागमती प्रदेश';
           <td style="width:35%; vertical-align:top;">${parts.mrtkTable}</td>
         </tr>
       </table>
-      <p style="text-indent:10px; margin:2px;">श्रीमान्,</p>
+<p style="text-indent:10px; margin:2px;">श्रीमान्,</p>
       <p style="text-indent:50px; margin:2px;">${nivBody}</p>
-      <p style="text-indent:50px; margin:2px;">${mothBody} ${parts.hrTableHtml} ${mulBody} ${nirBody}</p>`;
-  }
+      ${mothBody ? `<p style="text-indent:50px; margin:2px;">${mothBody}</p>` : ''}
+      ${parts.hrTableHtml}
+      <p style="text-indent:50px; margin:2px;">${mulBody} ${nirBody}</p>`;  }
 
   global.NamsariTabRenderers.tippani = { renderPanel, renderPreview };
 })(window);

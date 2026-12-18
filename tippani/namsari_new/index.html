@@ -175,6 +175,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="../../reuse/dual_cloud_sync.js?v=5.1"></script>
   <script src="../../reuse/dual_office_admin.js?v=5.1"></script>
+  <script src="../../reuse/rajaswo_bridge.js?v=1.1"></script>
 
   <!-- Core & Templates -->
   <script src="../jagga_darta/script/nepali_date_tool.js?v=5.1"></script>
@@ -186,6 +187,7 @@
   <script src="./js/darta_dashboard.js?v=5.1"></script>
   <script src="./js/suchana.js?v=5.1"></script>
   <script src="./js/tippani.js?v=5.1"></script>
+  
 
   <script>
     let activeMainTab = 'darta';
@@ -554,6 +556,7 @@ let pendingSuchanaCallback = null;
       if (typeof NepaliDateTool.attachGlobalNepaliInputHandler === 'function') {
         NepaliDateTool.attachGlobalNepaliInputHandler();
       }
+      RajaswoBridge.subscribe(() => { if (activeMainTab === 'darta') CaseStore.refreshAll(); });
 
       const chkLH = document.getElementById('chk_keep_letterhead');
       if (chkLH) {
@@ -576,13 +579,17 @@ if (typeof DualCloudSync !== 'undefined') {
         DualCloudSync.init(
           (authInfo) => {
             updateAuthHeaderUI(authInfo);
+                if (authInfo?.mode === 'online' && typeof RajaswoBridge !== 'undefined') RajaswoBridge.startSync();
+
             CaseStore.refreshAll();
           },
           (kind) => {
             if (kind === 'records' || kind === 'counters' || kind === 'submissions') CaseStore.refreshAll();
           }
+          
         );
-      }    });
+      }
+    });
   </script>
 </body>
 </html>

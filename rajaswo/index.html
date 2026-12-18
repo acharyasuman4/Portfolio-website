@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>राजस्व पोर्टल - मालपोत / भूमि प्रशासन</title>
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css?v=1.0">
+</head>
+<body>
+
+  <div class="top-bar no-print">
+    <div class="top-group">
+      <a href="/" class="top-btn" style="background:#334155;">🏠 होम</a>
+      <a href="/tippani/" class="top-btn" style="background:#1e40af;">📂 टिप्पणी मेनु</a>
+      <span style="font-weight:700; font-size:15px;">💰 राजस्व पोर्टल — <span id="r_hdr_office">भूमि प्रशासन कार्यालय</span></span>
+      <span class="badge" id="r_hdr_fant" style="background:#065f46; display:none;">फाँट: -</span>
+    </div>
+    <div class="top-group">
+      <span class="badge" id="r_hdr_auth">👤 Offline</span>
+      <button type="button" id="r_btn_login" onclick="openRajaswoLogin()" class="top-btn" style="background:#0ea5e9;">🔐 Login</button>
+      <button type="button" id="r_btn_logout" onclick="doRajaswoLogout()" class="top-btn" style="background:#64748b; display:none;">🚪 Logout</button>
+    </div>
+  </div>
+
+  <div class="tabs-bar no-print">
+    <div class="tabs-list" id="r_tabs_list">
+      <button class="tab-btn active" data-rtab="dashboard" onclick="RajaswoApp.switchTab('dashboard', this)">📊 ड्यासबोर्ड</button>
+      <button class="tab-btn" data-rtab="reports" onclick="RajaswoApp.switchTab('reports', this)">📑 विवरण र रिपोर्ट</button>
+      <button class="tab-btn" id="r_tab_settings" data-rtab="settings" onclick="RajaswoApp.switchTab('settings', this)" style="display:none;">⚙️ सेटिङ (फाँट/शीर्षक)</button>
+    </div>
+    <div id="r_today_banner" class="today-date-banner">आजको मिति लोड हुँदैछ...</div>
+  </div>
+
+  <div class="container" id="r_main_container">लोड हुँदैछ...</div>
+
+  <!-- भौचर / रसिद तथा एकमुष्ठ इन्ट्री Modal -->
+  <div id="rEntryOverlay" class="modal-overlay" onclick="RajaswoApp.closeEntryModal()"></div>
+  <div id="rEntryModal" class="modal-card no-print">
+    <div class="modal-head">
+      <span id="rEntryTitle">💰 राजस्व ईन्ट्री</span>
+      <button type="button" onclick="RajaswoApp.closeEntryModal()" style="background:#ef4444; color:#fff; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-weight:bold;">✕</button>
+    </div>
+    <div class="modal-body" id="rEntryBody"></div>
+  </div>
+
+  <!-- बैङ्क दाखिला Modal -->
+  <div id="rDepOverlay" class="modal-overlay" onclick="RajaswoApp.closeDepositModal()"></div>
+  <div id="rDepModal" class="modal-card no-print" style="max-width:740px;">
+    <div class="modal-head" style="background:#064e3b;">
+      <span>🏦 नगद बैङ्क दाखिला प्रविष्टि</span>
+      <button type="button" onclick="RajaswoApp.closeDepositModal()" style="background:#ef4444; color:#fff; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-weight:bold;">✕</button>
+    </div>
+    <div class="modal-body" id="rDepBody"></div>
+  </div>
+
+  <!-- Login Modal -->
+  <div id="rLoginOverlay" class="modal-overlay" onclick="closeRajaswoLogin()"></div>
+  <div id="rLoginModal" class="modal-card no-print" style="max-width:390px;">
+    <div class="modal-head">
+      <span>🔐 राजस्व पोर्टल लगइन</span>
+      <button type="button" onclick="closeRajaswoLogin()" style="background:#ef4444; color:#fff; border:none; border-radius:4px; padding:2px 8px; cursor:pointer;">✕</button>
+    </div>
+    <div class="modal-body">
+      <label>Email:</label>
+      <input type="email" id="rl_email" data-no-nepali="true" class="input-box" placeholder="user@office.com">
+      <label style="margin-top:6px;">Password:</label>
+      <input type="password" id="rl_pass" data-no-nepali="true" class="input-box" placeholder="पासवर्ड" onkeydown="if(event.key==='Enter') doRajaswoLogin();">
+      <div id="rl_err" style="color:#dc2626; font-size:12.5px; min-height:18px; margin:6px 0;"></div>
+      <button type="button" id="rl_btn" onclick="doRajaswoLogin()" class="btn btn-blue" style="width:100%;">लगइन गर्नुहोस्</button>
+    </div>
+  </div>
+
+  <!-- Hidden Excel File Input -->
+  <input type="file" id="rExcelFileInput" accept=".xlsx,.xls,.csv" style="display:none;">
+
+  <!-- Libraries: Firebase, Chart.js, SheetJS -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Shared Utilities -->
+  <script src="../tippani/jagga_darta/script/nepali_date_tool.js?v=1.0"></script>
+  <script src="../reuse/letterhead.js?v=1.0"></script>
+  <script src="../reuse/nepali_utils.js?v=1.0"></script>
+  <script src="../reuse/component_loader.js?v=1.0"></script>
+  <script src="../reuse/dual_cloud_sync.js?v=1.0"></script>
+  <script src="../reuse/dual_office_admin.js?v=1.0"></script>
+  <script src="../reuse/rajaswo_bridge.js?v=1.0"></script>
+  <script src="./js/rajaswo_app.js?v=1.0"></script>
+
+  <script>
+    function openRajaswoLogin() {
+      document.getElementById('rl_err').textContent = '';
+      document.getElementById('rLoginOverlay').style.display = 'block';
+      document.getElementById('rLoginModal').style.display = 'flex';
+      document.getElementById('rl_email').focus();
+    }
+    function closeRajaswoLogin() {
+      document.getElementById('rLoginOverlay').style.display = 'none';
+      document.getElementById('rLoginModal').style.display = 'none';
+    }
+    async function doRajaswoLogin() {
+      const email = document.getElementById('rl_email').value.trim();
+      const pass = document.getElementById('rl_pass').value;
+      const err = document.getElementById('rl_err'), btn = document.getElementById('rl_btn');
+      if (!email || !pass) { err.textContent = 'Email र Password भर्नुहोस् ।'; return; }
+      btn.disabled = true; btn.textContent = 'लगइन हुँदैछ...'; err.textContent = '';
+      try {
+        await DualCloudSync.login(email, pass);
+        closeRajaswoLogin();
+      } catch (e) {
+        err.textContent = 'लगइन असफल: ' + (e.message || e);
+      } finally {
+        btn.disabled = false; btn.textContent = 'लगइन गर्नुहोस्';
+      }
+    }
+    async function doRajaswoLogout() {
+      if (!confirm('के तपाईं Logout गर्न चाहनुहुन्छ?')) return;
+      await DualCloudSync.logout();
+    }
+
+    function refreshAuthUI(info) {
+      const badge = document.getElementById('r_hdr_auth');
+      const fantBadge = document.getElementById('r_hdr_fant');
+      const btnIn = document.getElementById('r_btn_login');
+      const btnOut = document.getElementById('r_btn_logout');
+      const tabSet = document.getElementById('r_tab_settings');
+      const gs = JSON.parse(localStorage.getItem('global_office_settings') || 'null') || { office: 'भूमि प्रशासन कार्यालय', addr: 'चौतारा, सिन्धुपाल्चोक' };
+      document.getElementById('r_hdr_office').textContent = `${gs.office} (${gs.addr})`;
+
+      if (info && info.mode === 'online' && info.profile) {
+        const icon = info.profile.role === 'owner' ? '👑' : (info.profile.role === 'admin' ? '🛡️' : '👤');
+        badge.textContent = `${icon} ${info.profile.name} (${info.profile.officeCode || 'सबै'})`;
+        badge.style.background = '#065f46';
+        btnIn.style.display = 'none'; btnOut.style.display = 'inline-block';
+        const myFant = RajaswoBridge.getMyFant();
+        if (myFant) { fantBadge.style.display = 'inline-block'; fantBadge.textContent = `फाँट: ${myFant}`; }
+        else fantBadge.style.display = 'none';
+        tabSet.style.display = RajaswoBridge.isRajaswoAdmin() ? 'inline-block' : 'none';
+      } else {
+        badge.textContent = '👤 Offline'; badge.style.background = '#334155';
+        btnIn.style.display = 'inline-block'; btnOut.style.display = 'none';
+        fantBadge.style.display = 'none';
+        tabSet.style.display = 'inline-block'; // अफलाइन डेमोमा पनि सेटिङ परीक्षण खुला
+      }
+      RajaswoApp.render();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof NepaliDateTool.attachGlobalNepaliInputHandler === 'function') NepaliDateTool.attachGlobalNepaliInputHandler();
+      ComponentLoader.renderTodayDateBanner('r_today_banner');
+      RajaswoApp.init();
+      RajaswoBridge.subscribe(() => {
+        const tabSet = document.getElementById('r_tab_settings');
+        if (tabSet) tabSet.style.display = RajaswoBridge.isRajaswoAdmin() ? 'inline-block' : 'none';
+        RajaswoApp.render();
+      });
+      DualCloudSync.init(
+        (authInfo) => {
+          if (authInfo?.mode === 'online') RajaswoBridge.startSync();
+          refreshAuthUI(authInfo);
+        },
+        () => {}
+      );
+    });
+  </script>
+</body>
+</html>

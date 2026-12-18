@@ -205,6 +205,303 @@
     });
   }
 
+  function openNamsariRajaswoModal(caseObj) {
+    if (typeof RajaswoBridge === 'undefined') return alert('RajaswoBridge लोड भएको छैन ।');
+    const p = caseObj.payload || {};
+    const cfg = RajaswoBridge.getOfficeConfig(caseObj.officeCode);
+    const valDb = CaseStore.getValuationDb ? CaseStore.getValuationDb() : null;
+    const areaCalc = RajaswoBridge.computeMaxAreaLocalLevel(p.lands || [], p.areas || {}, valDb);
+
+    const localsSet = new Set();
+    if (valDb?.districts) valDb.districts.forEach(d => (d.locals || []).forEach(l => { if (l.name) localsSet.add(l.name); }));
+    if (areaCalc.bestLocal) localsSet.add(areaCalc.bestLocal);
+    const locals = Array.from(localsSet).sort();
+
+    const expSewa = NepaliUtils.n2e(p.extra?.fee_s || 0);
+    const expLate = p.flags?.late ? NepaliUtils.n2e(p.extra?.fee_l || 0) : 0;
+    const expLabh = Number(p.extra?.labhakar || 0);
+    const expTotal = expSewa + expLate + expLabh;
+
+    const payerDefault = (p.apps || []).map(a => a.name).filter(Boolean).join(', ') || caseObj.applicant_main || '';
+    const defaultDt = p.meta?.misil_date || NepaliDateTool.getTodayBS()?.formatted || '';
+
+    const existing = RajaswoBridge.findRecordBySource('namsari', caseObj.unique_id, caseObj.officeCode);
+    const rec = existing ? JSON.parse(JSON.stringify(existing)) : {
+      entryType: 'voucher',
+      sourceType: 'namsari',
+      sourceUid: caseObj.unique_id,
+      officeCode: caseObj.officeCode || RajaswoBridge.getOfficeCode(),
+      dateBS: defaultDt,
+      fantName: RajaswoBridge.getMyFant() || 'नामसारी / मुद्दा फाँट',
+      topic: 'नामसारी',
+      localLevel: areaCalc.bestLocal || locals[0] || '',
+      docCount: 1,
+      lines: [{
+        payMode: 'voucher',
+        refNo: '',
+        dateBS: defaultDt,
+        payerName: payerDefault,
+        amountsByHead: { sewa: expSewa, late: expLate, labh: expLabh }
+      }]
+    };
+
+    let modal = document.getElementById('namsariRajaswoModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'namsariRajaswoModal';
+      modal.className = 'modal-overlay';
+      modal.style.zIndex = '1880';
+      modal.innerHTML = `
+        <div style="background:#fff; width:95vw; max-width:920px; max-height:90vh; margin:4vh auto; border-radius:10px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 15px 50px rgba(0,0,0,0.45);">
+          <div style="background:#064e3b; color:#fff; padding:10px 16px; display:flex; justify-content:space-between; align-items:center;">
+            <b>💰 नामसारी राजस्व भौचर / नगद रसिद विवरण (ID: <span id="nr_uid_lbl"></span>)</b>
+            <button type="button" onclick="document.getElementById('namsariRajaswoModal').style.display='none'" style="background:#ef4444; color:#fff; border:none; border-radius:4px; padding:4px 10px; cursor:pointer;">✕</button>
+          </div>
+          <div id="nr_body" style="padding:14px 16px; overflow-y:auto;"></div>
+        </div>`;
+      document.body.appendChild(modal);
+    }
+
+    modal.querySelector('#nr_uid_lbl').textContent = NepaliUtils.toNepNum(caseObj.unique_id);
+    const body = modal.querySelector('#nr_body');
+
+    const renderBody = () => {
+      let enteredSum = 0;
+      rec.lines.forEach(ln => Object.values(ln.amountsByHead || {}).forEach(v => { enteredSum += Number(v || 0); }));
+      const diff = expTotal - enteredSum;
+
+      body.innerHTML = `
+        <div style="background:#eff6ff; border:1px solid #93c5fd; padding:8px 12px; border-radius:6px; margin-bottom:10px; font-size:13.5px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <span>निवेदक (बुझाउने): <b>${payerDefault}</b> | अपेक्षित: सेवा <b>${NepaliUtils.toNepNum(expSewa)}</b>, विलम्ब <b>${NepaliUtils.toNepNum(expLate)}</b>, लाभकर <b>${NepaliUtils.toNepNum(expLabh)}</b> (जम्मा: <b>रू. ${NepaliUtils.toNepNum(expTotal)}</b>)</span>
+          <span id="nr_diff_lbl" style="font-weight:bold; color:${diff === 0 ? '#166534' : '#b45309'};">
+            ${diff === 0 ? '✅ भरिएको रकम मिल्यो' : `भरिएको: रू. ${NepaliUtils.toNepNum(enteredSum)} (फरक: रू. ${NepaliUtils.toNepNum(diff)})`}
+          </span>
+        </div>
+
+        <div class="row-3" style="margin-bottom:8px;">
+          <div>
+            <label>स्थानीय तह (बढी जग्गा अनुसार अटो):</label>
+            <select id="nr_local" class="input-box">${locals.map(l => `<option value="${l}" ${rec.localLevel === l ? 'selected' : ''}>${l}</option>`).join('')}<option value="अन्य" ${rec.localLevel === 'अन्य' ? 'selected' : ''}>अन्य</option></select>
+          </div>
+          <div>
+            <label>फाँट:</label>
+            <select id="nr_fant" class="input-box">${cfg.fants.map(f => `<option value="${f}" ${rec.fantName === f ? 'selected' : ''}>${f}</option>`).join('')}</select>
+          </div>
+          <div>
+            <label>मुख्य मिति (BS):</label>
+            <input type="text" id="nr_date" class="input-box bs-date-input" maxlength="10" value="${rec.dateBS}">
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <b>भौचर / नगद रसिद लाइनहरू (अलग–अलग रसिद वा भौचर भए थप्नुहोस्):</b>
+          <button type="button" id="nr_add_line" class="btn btn-blue" style="width:auto; margin:0; padding:4px 12px;">+ अर्को रसिद/भौचर थप्नुहोस्</button>
+        </div>
+
+        ${rec.lines.map((ln, li) => `
+          <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px; margin-bottom:8px;">
+            <div style="display:grid; grid-template-columns:1.1fr 1fr 1fr 1.5fr auto; gap:6px; align-items:end; margin-bottom:8px;">
+              <div><label>माध्यम:</label><select class="input-box nr-mode" data-i="${li}" style="margin:0;"><option value="voucher" ${ln.payMode !== 'cash' ? 'selected' : ''}>🏦 बैङ्क भौचर</option><option value="cash" ${ln.payMode === 'cash' ? 'selected' : ''}>💵 नगद रसिद</option></select></div>
+              <div><label>${ln.payMode === 'cash' ? 'रसिद नं.' : 'भौचर नं.'}:</label><input type="text" class="input-box nr-in nr-ref-inp" data-i="${li}" data-f="refNo" value="${ln.refNo || ''}" style="margin:0;"></div>
+              <div><label>मिति:</label><input type="text" class="input-box bs-date-input nr-in" maxlength="10" data-i="${li}" data-f="dateBS" value="${ln.dateBS || rec.dateBS}" style="margin:0;"></div>
+              <div><label>बुझाउनेको नाम:</label><input type="text" class="input-box nr-in" data-i="${li}" data-f="payerName" value="${ln.payerName || ''}" style="margin:0;"></div>
+              ${rec.lines.length > 1 ? `<button type="button" class="btn btn-red nr-del" data-i="${li}" style="width:auto; margin:0; padding:6px 10px;">×</button>` : '<span></span>'}
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:6px;">
+              ${cfg.heads.map(h => `<div><label>${h.name}:</label><input type="text" class="input-box nr-amt" data-i="${li}" data-h="${h.id}" value="${ln.amountsByHead?.[h.id] ? NepaliUtils.toNepNum(ln.amountsByHead[h.id]) : ''}" placeholder="०" style="margin:0;"></div>`).join('')}
+            </div>
+          </div>`).join('')}
+
+        <div style="text-align:right; margin-top:10px;">
+          <button type="button" id="nr_save_btn" class="btn btn-green" style="width:auto; padding:9px 24px;">💾 राजस्व पोर्टलमा सेभ गर्नुहोस्</button>
+        </div>
+      `;
+
+      body.querySelector('#nr_local').onchange = e => { rec.localLevel = e.target.value; };
+      body.querySelector('#nr_fant').onchange = e => { rec.fantName = e.target.value; };
+      body.querySelector('#nr_date').oninput = e => { rec.dateBS = e.target.value; };
+      body.querySelector('#nr_add_line').onclick = () => {
+        rec.lines.push({ payMode: 'voucher', refNo: '', dateBS: rec.dateBS, payerName: payerDefault, amountsByHead: {} });
+        renderBody();
+      };
+      body.querySelectorAll('.nr-mode').forEach(sel => { sel.onchange = e => { rec.lines[Number(sel.dataset.i)].payMode = e.target.value; renderBody(); }; });
+      body.querySelectorAll('.nr-del').forEach(b => { b.onclick = () => { rec.lines.splice(Number(b.dataset.i), 1); renderBody(); }; });
+      body.querySelectorAll('.nr-in').forEach(inp => {
+        inp.oninput = e => { rec.lines[Number(inp.dataset.i)][inp.dataset.f] = e.target.value; };
+        inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); body.querySelector('#nr_save_btn').click(); } };
+      });
+      body.querySelectorAll('.nr-amt').forEach(inp => {
+        inp.oninput = e => {
+          const i = Number(inp.dataset.i), h = inp.dataset.h;
+          rec.lines[i].amountsByHead = rec.lines[i].amountsByHead || {};
+          rec.lines[i].amountsByHead[h] = NepaliUtils.n2e(e.target.value);
+          let sum = 0; rec.lines.forEach(ln => Object.values(ln.amountsByHead || {}).forEach(v => { sum += Number(v || 0); }));
+          const d2 = expTotal - sum;
+          const lbl = body.querySelector('#nr_diff_lbl');
+          if (lbl) {
+            lbl.style.color = d2 === 0 ? '#166534' : '#b45309';
+            lbl.textContent = d2 === 0 ? '✅ भरिएको रकम मिल्यो' : `भरिएको: रू. ${NepaliUtils.toNepNum(sum)} (फरक: रू. ${NepaliUtils.toNepNum(d2)})`;
+          }
+        };
+      });
+      body.querySelector('#nr_save_btn').onclick = async () => {
+        await RajaswoBridge.saveRecord(rec);
+        modal.style.display = 'none';
+        alert('✅ नामसारीको राजस्व विवरण राजस्व पोर्टलमा सफलतापूर्वक सेभ भयो !');
+        CaseStore.refreshAll();
+      };
+      body.querySelector('.nr-ref-inp')?.focus();
+    };
+
+    renderBody();
+    modal.style.display = 'block';
+  }
+
+  function openPendingRajaswoQueueModal(pendingList) {
+    if (typeof RajaswoBridge === 'undefined') return alert('RajaswoBridge लोड भएको छैन । कृपया index.html मा rajaswo_bridge.js जोड्नुहोस् ।');
+    let modal = document.getElementById('pendingRajaswoQueueModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'pendingRajaswoQueueModal';
+      modal.className = 'modal-overlay';
+      modal.style.zIndex = '1875';
+      modal.innerHTML = `
+        <div style="background:#fff; width:96vw; max-width:1180px; max-height:88vh; margin:4vh auto; border-radius:10px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 15px 50px rgba(0,0,0,0.45);">
+          <div style="background:#92400e; color:#fff; padding:10px 16px; display:flex; justify-content:space-between; align-items:center;">
+            <b>💰 राजस्व विवरण ईन्ट्री बाँकी फाइलहरू (भौचर नं. हानी Enter थिच्नासाथ सिधै सेभ हुने)</b>
+            <button type="button" onclick="document.getElementById('pendingRajaswoQueueModal').style.display='none'" style="background:#0f172a; color:#fff; border:none; border-radius:4px; padding:4px 10px; cursor:pointer;">✕</button>
+          </div>
+          <div id="prq_body" style="padding:14px; overflow-y:auto;"></div>
+        </div>`;
+      document.body.appendChild(modal);
+    }
+
+    const valDb = CaseStore.getValuationDb ? CaseStore.getValuationDb() : null;
+    const localsSet = new Set();
+    if (valDb?.districts) valDb.districts.forEach(d => (d.locals || []).forEach(l => { if (l.name) localsSet.add(l.name); }));
+    const allLocals = Array.from(localsSet).sort();
+
+    let items = [...(pendingList || [])];
+
+    const renderQueue = () => {
+      const body = modal.querySelector('#prq_body');
+      if (!items.length) {
+        body.innerHTML = '<div style="padding:24px; text-align:center; font-size:16px; color:#166534; font-weight:bold;">🎉 सबै नामसारी भएका फाइलहरूको राजस्व विवरण इन्ट्री भइसकेको छ !</div>';
+        return;
+      }
+
+      body.innerHTML = `
+        <table class="doc-table" style="font-size:13.5px;">
+          <thead>
+            <tr style="background:#f1f5f9;">
+              <th>ID / मि.नं.</th>
+              <th>निवेदक (बुझाउने)</th>
+              <th>स्थानीय तह</th>
+              <th>सेवा शुल्क</th>
+              <th>विलम्ब</th>
+              <th>लाभकर</th>
+              <th>माध्यम</th>
+              <th>भौचर / रसिद नं. (Enter)</th>
+              <th>कार्य</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.map((c, idx) => {
+              const p = c.payload || {};
+              const bestLoc = RajaswoBridge.computeMaxAreaLocalLevel(p.lands || [], p.areas || {}, valDb).bestLocal || allLocals[0] || '';
+              const locOpts = Array.from(new Set([bestLoc, ...allLocals].filter(Boolean)));
+              const sewa = NepaliUtils.n2e(p.extra?.fee_s || 0);
+              const late = p.flags?.late ? NepaliUtils.n2e(p.extra?.fee_l || 0) : 0;
+              const labh = Number(p.extra?.labhakar || 0);
+              const payer = (p.apps || []).map(a => a.name).filter(Boolean).join(', ') || c.applicant_main || '';
+
+              return `
+                <tr data-row="${idx}">
+                  <td><b>${NepaliUtils.toNepNum(c.unique_id)}</b><br><small>मि.नं. ${c.misil_no || '-'}</small></td>
+                  <td style="text-align:left;"><input type="text" class="input-box prq-payer" value="${payer}" style="margin:0; min-width:130px;"></td>
+                  <td>
+                    <select class="input-box prq-local" style="margin:0; min-width:140px;">
+                      ${locOpts.map(l => `<option value="${l}" ${l === bestLoc ? 'selected' : ''}>${l}</option>`).join('')}
+                      <option value="अन्य">अन्य</option>
+                    </select>
+                  </td>
+                  <td><input type="text" class="input-box prq-sewa" value="${NepaliUtils.toNepNum(sewa)}" style="margin:0; width:80px; text-align:right;"></td>
+                  <td><input type="text" class="input-box prq-late" value="${NepaliUtils.toNepNum(late)}" style="margin:0; width:65px; text-align:right;"></td>
+                  <td><input type="text" class="input-box prq-labh" value="${NepaliUtils.toNepNum(labh)}" style="margin:0; width:80px; text-align:right;"></td>
+                  <td>
+                    <select class="input-box prq-mode" style="margin:0; width:95px;">
+                      <option value="voucher">🏦 भौचर</option>
+                      <option value="cash">💵 नगद</option>
+                    </select>
+                  </td>
+                  <td><input type="text" class="input-box prq-ref" data-idx="${idx}" placeholder="भौचर नं." style="margin:0; width:115px; font-weight:bold; border:2px solid #2563eb;"></td>
+                  <td style="white-space:nowrap;">
+                    <button type="button" class="btn btn-green prq-save" data-idx="${idx}" style="width:auto; margin:0; padding:5px 10px;">💾</button>
+                    <button type="button" class="btn btn-blue prq-split" data-idx="${idx}" style="width:auto; margin:0 0 0 3px; padding:5px 8px;" title="धेरै भौचर/रसिद भए">✂️</button>
+                  </td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>`;
+
+      const saveRow = async (idx) => {
+        const tr = body.querySelector(`tr[data-row="${idx}"]`);
+        const c = items[idx];
+        if (!tr || !c) return;
+        const refNo = tr.querySelector('.prq-ref').value.trim();
+        if (!refNo) { alert('कृपया भौचर / रसिद नं. भर्नुहोस् ।'); tr.querySelector('.prq-ref').focus(); return; }
+
+        const p = c.payload || {};
+        const dt = p.meta?.misil_date || NepaliDateTool.getTodayBS()?.formatted || '';
+        const sewa = NepaliUtils.n2e(tr.querySelector('.prq-sewa').value);
+        const late = NepaliUtils.n2e(tr.querySelector('.prq-late').value);
+        const labh = NepaliUtils.n2e(tr.querySelector('.prq-labh').value);
+        const payMode = tr.querySelector('.prq-mode').value;
+        const payerName = tr.querySelector('.prq-payer').value.trim();
+        const localLevel = tr.querySelector('.prq-local').value;
+
+        await RajaswoBridge.saveRecord({
+          entryType: 'voucher',
+          sourceType: 'namsari',
+          sourceUid: c.unique_id,
+          officeCode: c.officeCode || RajaswoBridge.getOfficeCode(),
+          dateBS: dt,
+          fantName: RajaswoBridge.getMyFant() || 'नामसारी / मुद्दा फाँट',
+          topic: 'नामसारी',
+          localLevel,
+          docCount: 1,
+          lines: [{ payMode, refNo, dateBS: dt, payerName, amountsByHead: { sewa, late, labh } }]
+        });
+
+        items.splice(idx, 1);
+        renderQueue();
+        CaseStore.refreshAll();
+        setTimeout(() => { body.querySelector('.prq-ref')?.focus(); }, 40);
+      };
+
+      body.querySelectorAll('.prq-ref, .prq-sewa, .prq-late, .prq-labh').forEach(inp => {
+        inp.onkeydown = e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            saveRow(Number(inp.closest('tr').dataset.row));
+          }
+        };
+      });
+      body.querySelectorAll('.prq-save').forEach(b => { b.onclick = () => saveRow(Number(b.dataset.idx)); });
+      body.querySelectorAll('.prq-split').forEach(b => {
+        b.onclick = () => {
+          const c = items[Number(b.dataset.idx)];
+          modal.style.display = 'none';
+          if (c) openNamsariRajaswoModal(c);
+        };
+      });
+      body.querySelector('.prq-ref')?.focus();
+    };
+
+    renderQueue();
+    modal.style.display = 'block';
+  }
+
   global.NamsariTabRenderers.darta = function (s, off) {
     initDefaultReportPeriod();
     const isOwner = typeof DualOfficeAdmin !== 'undefined' && DualOfficeAdmin.isOwner();
@@ -225,6 +522,12 @@
 
     const counts = { initial: 0, suchana: 0, sarjamin: 0, completed: 0 };
     scopedCases.forEach(c => { counts[getCaseStatus(c)]++; });
+
+    const pendingRajaswoCases = scopedCases.filter(c => {
+      if (getCaseStatus(c) !== 'completed') return false;
+      if (typeof RajaswoBridge === 'undefined') return true;
+      return !RajaswoBridge.findRecordBySource('namsari', c.unique_id, c.officeCode);
+    });
 
     const todayBS = NepaliDateTool.getTodayBS();
     const todayStr = todayBS ? todayBS.formatted : '';
@@ -290,6 +593,7 @@
           ` : ''}
           <button type="button" id="dashNewBtn" class="btn btn-blue" style="width:auto; margin:0; padding:8px 16px; font-size:14px;">➕ नयाँ दर्ता (Popup)</button>
           <button type="button" id="dashEditBtn" class="btn btn-green" style="width:auto; margin:0; padding:8px 16px; font-size:14px;">✏️ सक्रिय फाइल</button>
+          <button type="button" id="dashPendingRajaswoBtn" class="btn btn-amber" style="width:auto; margin:0; padding:8px 14px; font-size:14px;">💰 राजस्व ईन्ट्री बाँकी (${NepaliUtils.toNepNum(pendingRajaswoCases.length)})</button>
           <button type="button" id="dashExportJsonBtn" class="btn btn-dark" style="width:auto; margin:0; padding:8px 12px; font-size:13px;">⬇️ Backup</button>
           ${isOwner ? `<button type="button" id="dashTrashBtn" class="btn btn-red" style="width:auto; margin:0; padding:8px 12px; font-size:13px;">🗑️ Trash / Recover</button>` : ''}
         </div>
@@ -439,6 +743,13 @@
         const hasTipot = pendDocs > 0 || !!(tp.notes && tp.notes.trim());
         const isCurrentActive = activeUid && activeUid === c.unique_id;
 
+        const rajaswoRec = (typeof RajaswoBridge !== 'undefined')
+          ? RajaswoBridge.findRecordBySource('namsari', c.unique_id, c.officeCode)
+          : null;
+        const rajaswoBtn = (stKey === 'completed')
+          ? `<button type="button" class="btn ${rajaswoRec ? 'btn-green' : 'btn-amber'} dash-rajaswo-btn" data-uid="${c.unique_id}" style="width:auto; margin:0 0 0 4px; padding:4px 8px;" title="राजस्व भौचर/रसिद">${rajaswoRec ? '💰✔' : '💰'}</button>`
+          : '';
+
         return `
           <tr style="${isCurrentActive ? 'background:#eff6ff;' : ''}">
             <td><span class="clickable-link dash-tipot-link" data-uid="${c.unique_id}">${NepaliUtils.toNepNum(c.unique_id)}</span></td>
@@ -450,6 +761,7 @@
             <td style="white-space:nowrap;">
               <button type="button" class="btn ${isCurrentActive ? 'btn-green' : 'btn-dark'} dash-select-btn" data-uid="${c.unique_id}" style="width:auto; margin:0; padding:4px 9px;">${isCurrentActive ? '✔ छानिएको' : '✅ छान्नुहोस्'}</button>
               <button type="button" class="btn btn-blue dash-open-btn" data-uid="${c.unique_id}" style="width:auto; margin:0 0 0 4px; padding:4px 9px;">✏️ Edit</button>
+              ${rajaswoBtn}
               ${(!isLoggedIn || isOwner || (isAdminOrOwner && (!c.officeCode || c.officeCode === myOfficeCode)))
                 ? `<button type="button" class="btn btn-red dash-del-btn" data-uid="${c.unique_id}" data-off="${c.officeCode || ''}" style="width:auto; margin:0 0 0 4px; padding:4px 8px;" title="मेटाउनुहोस्">🗑️</button>`
                 : ''}
@@ -465,6 +777,12 @@
       });
       preview.querySelectorAll('.dash-open-btn').forEach(b => {
         b.onclick = () => { if (CaseStore.loadCaseByUniqueId(b.dataset.uid)) DataEntryModal.open('nivedak'); };
+      });
+      preview.querySelectorAll('.dash-rajaswo-btn').forEach(b => {
+        b.onclick = () => {
+          const recObj = scopedCases.find(x => x.unique_id === b.dataset.uid);
+          if (recObj) openNamsariRajaswoModal(recObj);
+        };
       });
       preview.querySelectorAll('.dash-del-btn').forEach(b => {
         b.onclick = async () => {
@@ -494,6 +812,15 @@
     document.getElementById('dashSearchInput').oninput = e => renderCasesTable(e.target.value);
     document.getElementById('dashNewBtn').onclick = () => { CaseStore.startNewCase(); DataEntryModal.open('nivedak'); };
     document.getElementById('dashEditBtn').onclick = () => DataEntryModal.open('nivedak');
+
+    const pendRajBtn = document.getElementById('dashPendingRajaswoBtn');
+    if (pendRajBtn) {
+      pendRajBtn.onclick = () => {
+        try { openPendingRajaswoQueueModal(pendingRajaswoCases); }
+        catch (err) { alert('त्रुटि: ' + err.message); }
+      };
+    }
+
     document.getElementById('dashExportJsonBtn').onclick = () => {
       const blob = new Blob([JSON.stringify(scopedCases, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `namsari_backup_${todayStr || 'all'}.json`; a.click();

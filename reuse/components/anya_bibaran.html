@@ -91,7 +91,7 @@
       <label class="toggle-option-head"><input type="checkbox" id="comp_chk_varg"> वर्गीकरण निर्णय थप?</label>
       <div class="toggle-option-body" id="comp_varg_wrap" style="display:none;">
         <label>वर्गीकरण स्रोत:</label>
-        <input type="text" id="comp_varg_src" class="input-box" placeholder="मोठ फाँटबाट भिडीआए बमोजिम">
+<input type="text" id="comp_varg_src" class="input-box" placeholder="मोठ फाँट बाट भिडी आए बमोजिम वा भुउयोग परिषदबाट निर्णय भए बमोजिम">
         <label>कित्ताहरू छान्नुहोस्:</label>
         <div id="comp_varg_kittas" style="display:flex; flex-wrap:wrap; gap:10px; background:#fff; padding:6px; border:1px solid #e2e8f0; border-radius:4px;"></div>
       </div>
@@ -184,7 +184,7 @@ const updateMultiFeeInfo = () => {
       $('card_varg').classList.toggle('open', on);
       $('comp_varg_wrap').style.display = on ? 'block' : 'none';
       if (!on) return;
-      $('comp_varg_src').value = s.extra.varg_source || 'मोठ फाँटबाट भिडीआए बमोजिम';
+$('comp_varg_src').value = s.extra.varg_source || '';
       s.extra.varg_kittas = s.extra.varg_kittas || (s.lands || []).flatMap(l => l.ks);
       $('comp_varg_kittas').innerHTML = (s.lands || []).flatMap(l => l.ks).map(k =>
         `<label style="font-weight:normal; font-size:14px; margin:0;"><input type="checkbox" class="cv-k" value="${k}" ${s.extra.varg_kittas.includes(k)?'checked':''}> कि.नं. ${k}</label>`

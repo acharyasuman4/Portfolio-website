@@ -240,15 +240,16 @@ window.ReuseComponents.sifaris = {
       });
     };
 
-    $('comp_ok_add_btn').onclick = () => {
+$('comp_ok_add_btn').onclick = () => {
       const s = store.get();
       const ownerIndices = Array.from(container.querySelectorAll('.ok-own-chk:checked')).map(c => Number(c.value));
       const kittaKeys = Array.from(container.querySelectorAll('.ok-kit-chk:checked')).map(c => c.value);
       if (!ownerIndices.length || !kittaKeys.length) return alert('कम्तिमा एक जग्गाधनी र एक कित्ता छान्नुहोस् ।');
       s.ownerKittaLinks.push({ ownerIndices, kittaKeys });
-      renderOwnerKittaSection(); store.notifyChange();
+      store.notifyChange();        // पहिले % गणना हुने
+      renderOwnerKittaSection();   // अनि मात्र स्क्रिनमा देखाउने
     };
-
+    
     $('comp_chk_rec_namsari').onchange = () => { store.get().flags.rec_namsari = $('comp_chk_rec_namsari').checked; renderNamsariRecs(); store.notifyChange(); };
     $('comp_nr_save_btn').onclick = () => saveNamsariRec(false);
     $('comp_nr_cancel_btn').onclick = () => { editNrIdx = -1; $('comp_nr_loc').value=''; $('comp_nr_ward').value=''; $('comp_nr_sc').value=''; $('comp_nr_sd').value=''; $('comp_nr_save_btn').textContent='+ थप्नुहोस्'; $('comp_nr_cancel_btn').style.display='none'; };
