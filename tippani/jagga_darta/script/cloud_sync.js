@@ -330,8 +330,37 @@ async function clearCloudSessionCache() {
     await clearCloudSessionCache();
   }
 
-async function saveRecord(rec) {
+async function archiveConflictCopy(oldRec, reasonText = "कन्फ्लिक्ट पुरानो भर्सन") {
+    if (!oldRec) return;
+    const copy = JSON.parse(JSON.stringify(oldRec));
+    const trashId = "TRASH-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+    copy.originalRecordId = copy.recordId;
+    copy.recordId = trashId;
+    copy._deleted = true;
+    copy.deletedReason = reasonText;
+    copy.deletedBy = currentUser ? currentUser.email : "offline";
+    copy.deletedAt = new Date().toLocaleString();
+    copy.updatedAtMs = Date.now();
+
+    // Local Trash मा राख्ने
+    try {
+      const trash = JSON.parse(localStorage.getItem("bhumi_land_trash_v1") || "[]");
+      trash.unshift(copy);
+      localStorage.setItem("bhumi_land_trash_v1", JSON.stringify(trash.slice(0, 100)));
+    } catch {}
+
+    // Cloud Trash मा पनि पठाउने (ताकि सबै एडमिन/ओनरले रिकभर गर्न सकून्)
+    if (db && currentUser) {
+      await db.collection("records").doc(trashId).set(copy);
+    }
+  }
+
+  async function saveRecord(rec, options = {}) {
+    const forceOverwrite = !!options.forceOverwrite;
+    const loadedMs = rec._loadedServerMs || 0;
+
     const clean = JSON.parse(JSON.stringify(rec));
+    delete clean._loadedServerMs;
     clean.updatedAtMs = Date.now();
     clean.updatedAt = new Date().toLocaleString();
     clean.updatedBy = currentUser ? currentUser.email : "offline";
@@ -344,29 +373,39 @@ async function saveRecord(rec) {
     }
 
     if (db && currentUser) {
-      const prevLoadedMs = rec.updatedAtMs || 0;
-      if (prevLoadedMs > 0) {
-        try {
-          const srv = await db.collection("records").doc(clean.recordId).get();
-          if (srv.exists) {
-            const sData = srv.data();
-            if ((sData.updatedAtMs || 0) > prevLoadedMs && sData.updatedBy && sData.updatedBy !== currentUser.email) {
-              const ok = confirm(`⚠️ सावधान! यो फाइल भर्खरै अर्को कर्मचारी (${sData.updatedBy}) द्वारा अपडेट भइसकेको छ।\n\nके तपाईं आफ्नो नयाँ परिवर्तन सेभ गरी अघिल्लो अपडेट प्रतिस्थापन गर्न चाहनुहुन्छ?`);
-              if (!ok) {
-                sData.recordId = srv.id;
-                return sData;
-              }
-            }
+      if (!forceOverwrite) {
+        // जाँच १: यही recordId सर्भरमा अरू कसैले पछि अपडेट गरेको छ कि?
+        const srvSnap = await db.collection("records").doc(clean.recordId).get();
+        if (srvSnap.exists) {
+          const sData = srvSnap.data();
+          sData.recordId = srvSnap.id;
+          if (!sData._deleted && (sData.updatedAtMs || 0) > loadedMs && loadedMs > 0) {
+            return { conflict: true, reason: "concurrent_edit", serverRecord: sData, localRecord: clean };
           }
-        } catch {}
+        } else if (loadedMs === 0 && clean.uniqueId) {
+          // जाँच २: नयाँ फाइल बनाउँदा सोही कार्यालयमा उही Unique ID अर्को कर्मचारीले पहिले नै सर्भरमा हालिसकेको छ कि?
+          const dupSnap = await db.collection("records").where("uniqueId", "==", clean.uniqueId).get();
+          let existingOther = null;
+          dupSnap.forEach(d => {
+            const x = d.data();
+            x.recordId = d.id;
+            if (!x._deleted && d.id !== clean.recordId && (!x.officeCode || !clean.officeCode || x.officeCode === clean.officeCode)) {
+              existingOther = x;
+            }
+          });
+          if (existingOther) {
+            return { conflict: true, reason: "duplicate_uid", serverRecord: existingOther, localRecord: clean };
+          }
+        }
       }
+
       await db.collection("records").doc(clean.recordId).set(clean);
       await idbPutManyInStore(CLOUD_STORE, [clean]);
       localStorage.setItem(LAST_SYNC_KEY, String(clean.updatedAtMs));
     } else {
       await idbPutManyInStore(OFFLINE_STORE, [clean]);
     }
-    return clean;
+    return { conflict: false, saved: clean };
   }
 
   async function deleteRecord(recOrId) {
@@ -480,6 +519,7 @@ const targetOffice = offRec.officeCode || activeOfficeCode;
     getCurrentUser: () => currentUser,
     getUserProfile: () => currentProfile,
     getFirestore: () => db,
-    getAuth: () => auth
+    getAuth: () => auth,
+    archiveConflictCopy,
   };
 })();

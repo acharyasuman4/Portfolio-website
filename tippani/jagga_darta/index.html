@@ -1015,7 +1015,8 @@
       <div class="brand-title">
         <span>🏛️</span>
         <span id="headerOfficeTitle">भूमि प्रशासन कार्यालय, सिन्धुपाल्चोक</span>
-                <span id="headerTodayNepaliDate" style="font-size:15px; color: rgb(221, 221, 9); font-weight:500; background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28); padding:3px 10px; border-radius:14px; margin-left:8px;"></span>
+        <span id="headerTodayNepaliDate"
+          style="font-size:15px; color: rgb(221, 221, 9); font-weight:500; background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28); padding:3px 10px; border-radius:14px; margin-left:8px;"></span>
 
       </div>
       <div class="header-actions">
@@ -1031,6 +1032,10 @@
         <button class="btn btn-sm btn-outline"
           style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"
           onclick="openSavedFilesModal()">📂 सेभ भएका फाइलहरू (<span id="savedCount">०</span>)</button>
+        <button class="btn btn-sm btn-outline hidden" id="btnOfficeInbox"
+          style="background:rgba(16,185,129,0.3);color:#fff;border-color:rgba(110,231,183,0.5)"
+          onclick="PublicInbox.openInboxModal()">📥कार्यालय बाहिरबाट प्राप्त निवेदन (<span id="inboxPendingCount">०</span>)</button>
+
         <button class="btn btn-sm btn-outline"
           style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
           onclick="NepaliDateTool.openModal()">📅 पात्रो / मिति</button>
@@ -1071,6 +1076,8 @@
         </div>
         <button type="button" class="btn btn-primary" style="padding:10px 18px; font-size:14px;"
           onclick="openCloudLoginModal()">🔐 कर्मचारी लगइन गर्नुहोस्</button>
+        <button type="button" class="btn btn-accent" style="padding:10px 16px; font-size:14px;"
+          onclick="PublicInbox.startPublicOrLekhapadhiSubmission()">📝 कार्यालयमा निवेदन पठाउनुहोस्</button>
       </div>
       <!-- Active File Indicator -->
       <div id="activeFileBanner" class="active-file-banner hidden">
@@ -1093,10 +1100,12 @@
             onkeydown="if(event.key==='Enter') searchFile()" />
           <button class="btn btn-primary btn-sm" onclick="searchFile()">🔍 खोज्नुहोस्</button>
           <button class="btn btn-outline btn-sm" onclick="clearSearchAndShowAll()">↻ सबै देखाउनुहोस्</button>
+          
         </div>
         <div>
           <button class="btn btn-success" onclick="createNewFileAndOpenWizard()">➕ नयाँ फाइल (विवरण ईन्ट्री)</button>
         </div>
+        
       </div>
       <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
         <button type="button" class="btn btn-primary" id="btnTabSarjaminSch" onclick="switchDashSubTab('schedule')">🗓️
@@ -1142,6 +1151,8 @@
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-success btn-sm" onclick="saveCurrentRecord(true)">💾 सेभ
               गर्नुहोस्</button>
+            <button type="button" class="btn btn-success btn-sm hidden" id="btnSubmitToOfficePublic"
+              onclick="PublicInbox.submitPublicApplication()">📤 कार्यालयमा पठाउनुहोस्</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="closeWizardModal()" style="background:#fff;">✕
               बन्द गरी ड्यासबोर्डमा जानुहोस्</button>
           </div>
@@ -1340,7 +1351,7 @@
           <!-- STEP 3: लगतको विवरण -->
           <section id="step-3" class="step-panel hidden">
             <div class="section-title">
-              <span>३. लगतको विवरण</span>
+              <span>५. लगतको विवरण</span>
             </div>
 
             <div class="form-grid">
@@ -1428,25 +1439,24 @@
           <!-- STEP 4: सिफारिस -->
           <section id="step-4" class="step-panel hidden">
             <div class="section-title">
-              <span>४. सिफारिस विवरण</span>
+              <span>६. सिफारिस विवरण</span>
             </div>
-            <div class="sub-panel-title">
-              <span>हकदार हकभोगको सिफारिसः (एकभन्दा बढी भएमा + थप्नुहोस्)</span>
-              <button type="button" class="btn btn-outline btn-sm" onclick="autoFillHakFromApplicant(true)">🔄 निवेदक ठेगानाबाट तान्नुहोस्</button>
-            </div>
-            <div id="hakLocationSuggestBar" class="hidden" style="margin-bottom:10px;"></div>
 
             <div class="sub-panel">
-              <div class="sub-panel-title">हकदार हकभोगको सिफारिसः</div>
+              <div class="sub-panel-title">
+                <span>हकदार हकभोगको सिफारिसः (एकभन्दा बढी भएमा + थप्नुहोस्)</span>
+                <button type="button" class="btn btn-outline btn-sm" onclick="autoFillHakFromLand(true)">🔄 जग्गाको
+                  स्थानबाट तान्नुहोस्</button>
+              </div>
+              <div id="hakLocationSuggestBar" class="hidden" style="margin-bottom:10px;"></div>
               <div class="form-grid">
                 <div class="form-group">
                   <label for="sifHakLocal">स्थानीय तहको नाम</label>
-                  <input type="text" id="sifHakLocal" placeholder="गाउँपालिका / नगरपालिका"
-                    oninput="syncHakToFarakPreview()" />
+                  <input type="text" id="sifHakLocal" placeholder="गाउँपालिका / नगरपालिका" />
                 </div>
                 <div class="form-group">
                   <label for="sifHakWard">वडा नं.</label>
-                  <input type="text" id="sifHakWard" placeholder="वडा नं." oninput="syncHakToFarakPreview()" />
+                  <input type="text" id="sifHakWard" placeholder="वडा नं." />
                 </div>
                 <div class="form-group">
                   <label for="sifHakChNo">च.नं.</label>
@@ -1465,63 +1475,67 @@
                   onclick="cancelHakEdit()">रद्द गर्नुहोस्</button>
               </div>
               <div id="hakSifarisListContainer"></div>
+            </div>
 
-              <div class="sub-panel">
-                <div class="sub-panel-title">फरक परेकोमा सिफारिसः (एकभन्दा बढी भएमा + थप्नुहोस्)</div>
-                <div class="form-grid">
-                  <div class="form-group">
-                    <label for="sifFarakLocal">स्थानीय तहको नाम</label>
-                    <input type="text" id="sifFarakLocal" placeholder="गाउँपालिका / नगरपालिका" />
-                  </div>
-                  <div class="form-group">
-                    <label for="sifFarakWard">वडा नं.</label>
-                    <input type="text" id="sifFarakWard" placeholder="वडा नं." />
-                  </div>
-                  <div class="form-group">
-                    <label for="sifFarakChNo">च.नं.</label>
-                    <input type="text" id="sifFarakChNo" placeholder="चलानी नं." />
-                  </div>
-                  <div class="form-group">
-                    <label for="sifFarakDate">मिति</label>
-                    <input type="text" id="sifFarakDate" class="nepali-date" maxlength="10" placeholder="२०८३।०१।१०"
-                      oninput="handleDateInput(this)" />
-                  </div>
-                  <div class="form-group full-width">
-                    <label for="sifFarakDetails">फरक परेको व्यहोरा</label>
-                    <textarea id="sifFarakDetails" rows="2"
-                      placeholder="नाम, थर, उमेर वा अन्य विवरण फरक परेको व्यहोरा लेख्नुहोस्..."></textarea>
-                  </div>
-                </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                  <button type="button" class="btn btn-primary btn-sm" id="btnSaveFarak"
-                    onclick="addOrUpdateFarakSifaris()">+ फरक परेको सिफारिस थप्नुहोस्</button>
-                  <button type="button" class="btn btn-outline btn-sm hidden" id="btnCancelFarakEdit"
-                    onclick="cancelFarakEdit()">रद्द गर्नुहोस्</button>
-                </div>
-                <div id="farakSifarisListContainer"></div>
+            <div class="sub-panel">
+              <div class="sub-panel-title">
+                <span>फरक परेकोमा सिफारिसः (एकभन्दा बढी भएमा + थप्नुहोस्)</span>
+                <button type="button" class="btn btn-outline btn-sm" onclick="autoFillFarakFromApplicant(true)">🔄
+                  स्थायी ठेगानाबाट तान्नुहोस्</button>
               </div>
+              <div id="farakLocationSuggestBar" class="hidden" style="margin-bottom:10px;"></div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="sifFarakLocal">स्थानीय तहको नाम</label>
+                  <input type="text" id="sifFarakLocal" placeholder="गाउँपालिका / नगरपालिका" />
+                </div>
+                <div class="form-group">
+                  <label for="sifFarakWard">वडा नं.</label>
+                  <input type="text" id="sifFarakWard" placeholder="वडा नं." />
+                </div>
+                <div class="form-group">
+                  <label for="sifFarakChNo">च.नं.</label>
+                  <input type="text" id="sifFarakChNo" placeholder="चलानी नं." />
+                </div>
+                <div class="form-group">
+                  <label for="sifFarakDate">मिति</label>
+                  <input type="text" id="sifFarakDate" class="nepali-date" maxlength="10" placeholder="२०८३।०१।१०"
+                    oninput="handleDateInput(this)" />
+                </div>
+                <div class="form-group full-width">
+                  <label for="sifFarakDetails">फरक परेको व्यहोरा</label>
+                  <textarea id="sifFarakDetails" rows="2"
+                    placeholder="नाम, थर, उमेर वा अन्य विवरण फरक परेको व्यहोरा लेख्नुहोस्..."></textarea>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                <button type="button" class="btn btn-primary btn-sm" id="btnSaveFarak"
+                  onclick="addOrUpdateFarakSifaris()">+ फरक परेको सिफारिस थप्नुहोस्</button>
+                <button type="button" class="btn btn-outline btn-sm hidden" id="btnCancelFarakEdit"
+                  onclick="cancelFarakEdit()">रद्द गर्नुहोस्</button>
+              </div>
+              <div id="farakSifarisListContainer"></div>
             </div>
           </section>
-
           <!-- STEP 5: जग्गाको विवरण -->
           <section id="step-5" class="step-panel hidden">
             <div class="section-title">
-              <span>५. जग्गाको विवरण</span>
+              <span>३. जग्गाको विवरण</span>
             </div>
 
             <div class="sub-panel">
               <div class="sub-panel-title">कित्ता थप्नुहोस्</div>
               <div class="form-grid">
-<div class="form-group" style="position:relative;">
-                <label for="landSabik">साविक गा.वि.स.</label>
-                <input type="text" id="landSabik" placeholder="साविक गा.वि.स." autocomplete="off"
-                  oninput="showSabikAutocomplete(this.value)"
-                  onkeydown="handleSabikKeyDown(event)"
-                  onblur="setTimeout(hideSabikAutocomplete, 180)" />
-                <div id="sabikSuggestBox" class="hidden"
-                  style="position:absolute; top:100%; left:0; right:0; background:#fff; border:1px solid var(--primary); border-radius:6px; max-height:190px; overflow-y:auto; z-index:80; box-shadow:0 6px 16px rgba(0,0,0,0.14);"></div>
-              </div>
-                              <div class="form-group">
+                <div class="form-group" style="position:relative;">
+                  <label for="landSabik">साविक गा.वि.स.</label>
+                  <input type="text" id="landSabik" placeholder="साविक गा.वि.स." autocomplete="off"
+                    oninput="showSabikAutocomplete(this.value)" onkeydown="handleSabikKeyDown(event)"
+                    onblur="setTimeout(hideSabikAutocomplete, 180)" />
+                  <div id="sabikSuggestBox" class="hidden"
+                    style="position:absolute; top:100%; left:0; right:0; background:#fff; border:1px solid var(--primary); border-radius:6px; max-height:190px; overflow-y:auto; z-index:80; box-shadow:0 6px 16px rgba(0,0,0,0.14);">
+                  </div>
+                </div>
+                <div class="form-group">
                   <label for="landWard">वडा नं.</label>
                   <input type="text" id="landWard" placeholder="वडा नं." />
                 </div>
@@ -1556,7 +1570,7 @@
           <!-- STEP 6: फिल्डबुक -->
           <section id="step-6" class="step-panel hidden">
             <div class="section-title">
-              <span>६. फिल्डबुक विवरण</span>
+              <span>४. फिल्डबुक विवरण</span>
             </div>
 
             <div class="sub-panel">
@@ -2036,6 +2050,36 @@
     </div>
   </div>
 
+  <!-- Conflict Comparison Modal -->
+  <div class="modal-backdrop" id="conflictCompareModal" style="z-index:1100;">
+    <div class="modal-box" style="max-width:960px; width:96%; max-height:92vh; overflow-y:auto;">
+      <div class="section-title" style="color:var(--danger);">
+        <span>⚠️ फाइल कन्फ्लिक्ट पत्ता लाग्यो — दुवै भर्सन तुलना गर्नुहोस्</span>
+      </div>
+      <p id="conflictReasonDesc" style="font-size:13.5px; color:#334155; margin-bottom:12px;"></p>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+        <div class="sub-panel" style="background:#eff6ff; border-color:#93c5fd; margin-bottom:0;">
+          <div class="sub-panel-title" style="color:#1e3a8a;">☁️ सर्भरमा भएको फाइल</div>
+          <div id="conflictServerSummary" style="font-size:13px; line-height:1.6;"></div>
+        </div>
+        <div class="sub-panel" style="background:#fffbeb; border-color:#fcd34d; margin-bottom:0;">
+          <div class="sub-panel-title" style="color:#92400e;">💻 तपाईंको हालको फाइल</div>
+          <div id="conflictLocalSummary" style="font-size:13px; line-height:1.6;"></div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+        <button type="button" class="btn btn-primary" onclick="resolveConflictKeepServer()">☁️ सर्भरको फाइल राख्नुहोस्
+          (मेरो रद्दीटोकरीमा पठाउने)</button>
+        <button type="button" class="btn btn-accent" onclick="resolveConflictMergeBoth()">🔀 दुवै मिलाउनुहोस् (स्मार्ट
+          मर्ज)</button>
+        <button type="button" class="btn btn-danger" onclick="resolveConflictKeepLocal()">💻 मेरो फाइल राख्नुहोस्
+          (सर्भरको रद्दीटोकरीमा पठाउने)</button>
+      </div>
+    </div>
+  </div>
+
 
   <!-- Cloud Login Modal -->
   <div class="modal-backdrop" id="cloudLoginModal">
@@ -2053,14 +2097,15 @@
           <button class="btn btn-danger" onclick="doCloudLogout()">🚪 लगआउट गर्नुहोस्</button>
         </div>
         <hr style="margin:12px 0; border:none; border-top:1px solid #bbf7d0;" />
-        <div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">✏️  नाम र पद सच्याउनुहोस्</div>
+        <div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">✏️ नाम र पद सच्याउनुहोस्</div>
         <div class="row-2" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
           <input type="text" id="cpMyName" placeholder="पूरा नाम" />
           <input type="text" id="cpMyPad" placeholder="पद" />
         </div>
-        <button type="button" class="btn btn-primary btn-sm" onclick="doUpdateOwnProfileUI()">नाम / पद सेभ गर्नुहोस्</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="doUpdateOwnProfileUI()">नाम / पद सेभ
+          गर्नुहोस्</button>
         <hr style="margin:12px 0; border:none; border-top:1px solid #bbf7d0;" />
-        <div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">🔑  पासवर्ड परिवर्तन </div>
+        <div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">🔑 पासवर्ड परिवर्तन </div>
         <div class="form-group" style="margin-bottom:6px;">
           <input type="password" id="cpOldPass" placeholder="हालको पासवर्ड" />
         </div>
@@ -2069,6 +2114,9 @@
         </div>
         <button type="button" class="btn btn-accent btn-sm" onclick="doChangePasswordUI()">पासवर्ड परिवर्तन
           गर्नुहोस्</button>
+        <hr style="margin:12px 0; border:none; border-top:1px solid #bbf7d0;" />
+        <div style="font-weight:700; font-size:13.5px;">📱💻 सक्रिय डिभाइसहरू:</div>
+        <div id="activeSessionsListBox" style="margin-top:4px;"></div>
       </div>
 
       <div id="cloudLoginFormBox">
@@ -2115,6 +2163,8 @@
   <script src="script/floating_tipot.js"></script>
   <script src="script/sifaris.js"></script>
   <script src="script/location_helper.js"></script>
+  <script src="script/session_manager.js"></script>
+  <script src="script/public_inbox.js"></script>
 
   <script>
 
@@ -2133,10 +2183,15 @@
     ];
 
     const STEP_NAMES = [
-      "दर्ता", "निवेदकको विवरण", "लगतको विवरण", "सिफारिस",
-      "जग्गाको विवरण", "फिल्डबुक", "संलग्न कागजात", "सिफारिस फाराम", "अन्य", "प्रिभ्यु"
+      "दर्ता", "निवेदकको विवरण", "जग्गाको विवरण", "फिल्डबुक",
+      "लगतको विवरण", "सिफारिस", "संलग्न कागजात", "सिफारिस फाराम", "अन्य", "प्रिभ्यु"
     ];
 
+    // क्रम अनुसार कुन ट्याबले कुन HTML section देखाउने
+    const STEP_DOM_IDS = [
+      "step-1", "step-2", "step-5", "step-6",
+      "step-3", "step-4", "step-7", "step-8", "step-9", "step-10"
+    ];
     const DEFAULT_DOCS = [
       { name: "फिल्डबुक", checked: true, custom: false },
       { name: "७ नं. फाँटवारी", checked: false, custom: false },
@@ -2492,7 +2547,7 @@
       } catch (e) {
         console.warn("LocationHelper error:", e);
       }
-      
+
 
       window.addEventListener("message", async function (event) {
         if (!event.data || !event.data.type) return;
@@ -2510,6 +2565,14 @@
           : cachedRecords.find(r => r.recordId === recordId);
 
         if (!target) return;
+        if (type === "UPDATE_CUSTOM_DOC") {
+          if (!target.customDocs) target.customDocs = {};
+          if (event.data.docData) target.customDocs[event.data.docKey] = event.data.docData;
+          else delete target.customDocs[event.data.docKey];
+        }
+        if (type === "UPDATE_RECORD_META" && event.data.patch && typeof event.data.patch === "object") {
+          Object.assign(target, event.data.patch);
+        }
 
         if (type === "UPDATE_SUCHANA_DATE") target.suchanaDate = event.data.suchanaDate;
         if (type === "UPDATE_SARJAMIN_DATE") target.sarjaminDate = event.data.sarjaminDate;
@@ -2554,7 +2617,7 @@
         renderDashboard();
         updateActiveFileBanner();
 
-        
+
 
 
         if (record && record.recordId === target.recordId) {
@@ -2570,13 +2633,17 @@
       });
       renderDashboard();
 
-refreshFromIDB(false).then(() => {
+      refreshFromIDB(false).then(() => {
         CloudSync.init(
           async ({ mode, user }) => {
             if (mode === "online" && typeof OfficeAdmin !== "undefined") {
               await OfficeAdmin.syncOfficeLetterheadOnLogin();
             }
             if (mode === "online" && typeof SarjaminSchedule !== "undefined") {
+              if (typeof SessionManager !== "undefined") {
+SessionManager.registerAndWatchSession(user, CloudSync.getUserProfile(), doCloudLogout);              }
+              if (typeof PublicInbox !== "undefined") PublicInbox.watchOfficeInbox();
+
               await SarjaminSchedule.syncEmployeesFromCloud();
             }
             updateCloudHeaderUI(mode, user);
@@ -2590,7 +2657,7 @@ refreshFromIDB(false).then(() => {
           }
         );
       });
-            // सबै इनपुट र टेक्स्टएरियामा अङ्कलाई स्वतः नेपाली (०-९) बनाउने
+      // सबै इनपुट र टेक्स्टएरियामा अङ्कलाई स्वतः नेपाली (०-९) बनाउने
       document.addEventListener("input", function (e) {
         const el = e.target;
         if (!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;
@@ -2630,7 +2697,8 @@ refreshFromIDB(false).then(() => {
       document.getElementById("cloudLoginFormBox").classList.toggle("hidden", !!user);
       if (user) document.getElementById("loggedUserEmail").textContent = user.email;
       document.getElementById("cloudLoginModal").classList.add("open");
-      if (user) {document.getElementById("cpMyName").value = CloudSync.getUserProfile()?.name || ""; document.getElementById("cpMyPad").value = CloudSync.getUserProfile()?.pad || "";}
+      if (user) { document.getElementById("cpMyName").value = CloudSync.getUserProfile()?.name || ""; document.getElementById("cpMyPad").value = CloudSync.getUserProfile()?.pad || ""; }
+      if (user) { if (typeof SessionManager !== "undefined") SessionManager.refreshActiveSessionsUI(); }
     }
 
     function closeCloudLoginModal() {
@@ -2762,33 +2830,47 @@ refreshFromIDB(false).then(() => {
           </button>
         `;
       }).join("");
+      if (typeof PublicInbox !== "undefined" && PublicInbox.isPublicMode()) PublicInbox.renderPublicStepTabsOverride();
     }
 
     function goToStep(step) {
+      if (step < 1 || step > STEP_NAMES.length) return;
+
+      // खण्ड १ बाट अगाडी बढ्दा डुप्लिकेट Unique ID भए रोक्ने
       if (currentStep === 1 && step !== 1 && record.uniqueId) {
         const dup = findDuplicateRecord(record.uniqueId, record.recordId);
         if (dup) {
-          confirm(`सावधान! Unique ID "${record.uniqueId}" पहिले नै दर्ता भइसकेको छ।\nकृपया अर्को दर्ता नं. राख्नुहोस् वा त्यहीँ भएको "पुरानै फाइल खोल्नुहोस्" बटन थिच्नुहोस्।`);
+          if (confirm(`सावधान! Unique ID "${record.uniqueId}" पहिले नै दर्ता भइसकेको छ।\n\nपुरानै फाइल खोल्न 'OK' थिच्नुहोस्, वा दर्ता नं. सच्याउन 'Cancel' थिच्नुहोस्।`)) {
+            loadRecordById(dup.recordId);
+          }
           return;
         }
       }
 
-      if (step < 1 || step > STEP_NAMES.length) return;
-      handlePendingInputsBeforeStepChange();
+      // अर्को ट्याबमा जानुअघि अधुरा इनपुट स्वतः एड / इडिट वा हक छोड्ने पपअप जाँच गर्ने
+      if (step !== currentStep && typeof handlePendingInputsBeforeStepChange === "function") {
+        handlePendingInputsBeforeStepChange();
+      }
+
       collectCurrentStepData();
-      
       autoSaveSilently();
 
-      document.getElementById(`step-${currentStep}`).classList.add("hidden");
+      // सबै step-panel लुकाएर छानिएको १ मात्र देखाउने
+      document.querySelectorAll(".step-panel").forEach(p => p.classList.add("hidden"));
       currentStep = step;
       visitedSteps.add(step);
-      document.getElementById(`step-${currentStep}`).classList.remove("hidden");
+      const targetDomId = (typeof STEP_DOM_IDS !== "undefined" && STEP_DOM_IDS[currentStep - 1])
+        ? STEP_DOM_IDS[currentStep - 1]
+        : `step-${currentStep}`;
+      const targetPanel = document.getElementById(targetDomId);
+      if (targetPanel) targetPanel.classList.remove("hidden");
 
       onEnterStep(step);
       renderStepTabs();
       updateStepFooter();
-      const wb = document.querySelector(".wizard-body");
-      if (wb) wb.scrollTo({ top: 0, behavior: "smooth" });
+
+      const modal = document.getElementById("wizardModal");
+      if (modal) modal.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function nextStep() {
@@ -2814,24 +2896,28 @@ refreshFromIDB(false).then(() => {
     }
 
     function onEnterStep(step) {
-      if (step === 3) {
+      if (step === 4) {
+        renderFieldbookSection();
+      } else if (step === 5) {
         if (record.lagat.ownerType === "आफैँ" && !document.getElementById("lagatOwnerName").value.trim()) {
           fillLagatOwnerFromApplicants();
         }
-        } else if (step === 4) {
-        autoFillHakFromApplicant(false);
       } else if (step === 6) {
-        renderFieldbookSection();
+        autoFillHakFromLand(false);
+        autoFillFarakFromApplicant(false);
       } else if (step === 7) {
         renderDocumentsSection();
       } else if (step === 8) {
         renderStep8SifarisForm();
       } else if (step === 9) {
         renderExtraQuestionsList();
+        renderMissingDocsWizard();
+        renderOtherNotesWizard();
       } else if (step === 10) {
         renderPreview();
       }
     }
+
     function prevStep() {
       if (currentStep > 1) {
         goToStep(currentStep - 1);
@@ -2902,66 +2988,6 @@ refreshFromIDB(false).then(() => {
     }
 
 
-    async function autoFillHakFromApplicant(forceOverwrite = false) {
-      if (typeof LocationHelper === "undefined") return;
-      await LocationHelper.loadLocationData();
-
-      const firstApp = (record.applicants && record.applicants.length > 0)
-        ? record.applicants[0]
-        : {
-            address: document.getElementById("appAddress")?.value.trim() || "",
-            permDistrict: document.getElementById("appPermDistrict")?.value.trim() || settings.defaultDistrict
-          };
-
-      if (!firstApp.address) return;
-
-      const matches = LocationHelper.resolveAddressToLocalWard(firstApp.address, firstApp.permDistrict || settings.defaultDistrict);
-      const suggestBar = document.getElementById("hakLocationSuggestBar");
-
-      if (matches.length === 0) {
-        if (suggestBar) { suggestBar.classList.add("hidden"); suggestBar.innerHTML = ""; }
-        return;
-      }
-
-      const curLocal = document.getElementById("sifHakLocal").value.trim();
-      const curWard = document.getElementById("sifHakWard").value.trim();
-
-      if (forceOverwrite || (!curLocal && !curWard && (!record.sifaris.hakList || record.sifaris.hakList.length === 0))) {
-        document.getElementById("sifHakLocal").value = matches[0].local;
-        document.getElementById("sifHakWard").value = matches[0].ward;
-        syncHakToFarakPreview();
-      }
-
-      if (suggestBar) {
-        if (matches.length > 1) {
-          suggestBar.innerHTML = `
-            <div style="background:#fffbeb; border:1px solid #fcd34d; padding:8px 10px; border-radius:6px; font-size:12.5px;">
-              <strong>📍 ठेगाना ("${escapeHtml(firstApp.address)}") बाट एकभन्दा बढी वडा मिल्यो — उपयुक्त वडा छान्नुहोस्ः</strong>
-              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
-                ${matches.map(m => `
-                  <button type="button" class="btn btn-outline btn-sm"
-                    onclick="applyHakSuggestion('${escapeHtml(m.local)}', '${escapeHtml(m.ward)}')">
-                    ${escapeHtml(m.local)} — वडा नं. ${escapeHtml(m.ward)}
-                  </button>
-                `).join("")}
-              </div>
-            </div>
-          `;
-          suggestBar.classList.remove("hidden");
-        } else {
-          suggestBar.classList.add("hidden");
-          suggestBar.innerHTML = "";
-        }
-      }
-    }
-
-    function applyHakSuggestion(localName, wardNo) {
-      document.getElementById("sifHakLocal").value = localName;
-      document.getElementById("sifHakWard").value = wardNo;
-      syncHakToFarakPreview();
-      showToast(`छानियो: ${localName} वडा नं. ${wardNo}`);
-    }
-
     // ट्याब बदल्दा वा सेभ गर्दा अधुरा इनपुट स्वतः एड गर्ने तथा इडिट/हक छोड्नेमा पपअप सोध्ने
     let isHandlingPendingInputs = false;
 
@@ -3011,7 +3037,7 @@ refreshFromIDB(false).then(() => {
         }
 
         // Step 4: हकभोग र फरक परेको सिफारिस
-        if (currentStep === 4) {
+        if (currentStep === 6) {
           const hCh = document.getElementById("sifHakChNo")?.value.trim();
           const hDt = document.getElementById("sifHakDate")?.value.trim();
           if (editingHakIdx >= 0) {
@@ -3039,7 +3065,7 @@ refreshFromIDB(false).then(() => {
         }
 
         // Step 5: जग्गाको विवरण
-        if (currentStep === 5) {
+        if (currentStep === 3) {
           const lSabik = document.getElementById("landSabik")?.value.trim();
           const lKitta = document.getElementById("landKitta")?.value.trim();
           if (editingLandIdx >= 0) {
@@ -3364,18 +3390,135 @@ refreshFromIDB(false).then(() => {
     }
 
     function syncHakToFarakPreview() {
-      const hLocal = document.getElementById("sifHakLocal").value.trim();
-      const hWard = document.getElementById("sifHakWard").value.trim();
-      const fCh = document.getElementById("sifFarakChNo").value.trim();
-      const fDt = document.getElementById("sifFarakDate").value.trim();
-      const fDet = document.getElementById("sifFarakDetails").value.trim();
-      const hasFarakList = (record.sifaris?.farakList && record.sifaris.farakList.length > 0);
-      if (!fCh && !fDt && !fDet && !hasFarakList) {
-        document.getElementById("sifFarakLocal").value = hLocal;
-        document.getElementById("sifFarakWard").value = hWard;
+      // हकभोग र फरक परेको सिफारिस अब अलग-अलग स्रोत (जग्गा vs स्थायी ठेगाना) बाट आउने भएकाले सिङ्क आवश्यक छैन
+    }
+
+    function getLandResolvedMatches() {
+      if (typeof LocationHelper === "undefined") return [];
+      const dist = settings.defaultDistrict || "सिन्धुपाल्चोक";
+      const allMatches = [];
+      (record.lands || []).forEach(l => {
+        if (!l.sabik) return;
+        const ms = LocationHelper.findBySabik(l.sabik, l.ward, dist);
+        ms.forEach(m => {
+          if (!allMatches.some(x => x.local === m.local && x.ward === m.ward)) {
+            allMatches.push(m);
+          }
+        });
+      });
+      return allMatches;
+    }
+
+    function getApplicantResolvedMatches() {
+      if (typeof LocationHelper === "undefined") return [];
+      const firstApp = (record.applicants && record.applicants.length > 0)
+        ? record.applicants[0]
+        : {
+          address: document.getElementById("appAddress")?.value.trim() || "",
+          permDistrict: document.getElementById("appPermDistrict")?.value.trim() || settings.defaultDistrict
+        };
+      if (!firstApp.address) return [];
+      return LocationHelper.resolveAddressToLocalWard(firstApp.address, firstApp.permDistrict || settings.defaultDistrict);
+    }
+
+    // हकभोगको सिफारिस: जग्गा भएको स्थानबाट (जग्गा नभए मात्र स्थायी ठेगानाबाट)
+    async function autoFillHakFromLand(forceOverwrite = false) {
+      if (typeof LocationHelper === "undefined") return;
+      await LocationHelper.loadLocationData();
+
+      let matches = getLandResolvedMatches();
+      if (matches.length === 0) matches = getApplicantResolvedMatches();
+
+      const suggestBar = document.getElementById("hakLocationSuggestBar");
+      if (matches.length === 0) {
+        if (suggestBar) { suggestBar.classList.add("hidden"); suggestBar.innerHTML = ""; }
+        return;
+      }
+
+      const curLocal = document.getElementById("sifHakLocal").value.trim();
+      const curWard = document.getElementById("sifHakWard").value.trim();
+      if (forceOverwrite || (!curLocal && !curWard && (!record.sifaris.hakList || record.sifaris.hakList.length === 0))) {
+        document.getElementById("sifHakLocal").value = matches[0].local;
+        document.getElementById("sifHakWard").value = matches[0].ward;
+      }
+
+      if (suggestBar) {
+        if (matches.length > 1) {
+          suggestBar.innerHTML = `
+            <div style="background:#fffbeb; border:1px solid #fcd34d; padding:8px 10px; border-radius:6px; font-size:12.5px;">
+              <strong>📍 जग्गाको स्थानबाट एकभन्दा बढी वडा मिल्यो — छान्नुहोस्ः</strong>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+                ${matches.map(m => `
+                  <button type="button" class="btn btn-outline btn-sm"
+                    onclick="applyLocationPick('hak', '${escapeHtml(m.local)}', '${escapeHtml(m.ward)}')">
+                    ${escapeHtml(m.local)} — वडा नं. ${escapeHtml(m.ward)}
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          `;
+          suggestBar.classList.remove("hidden");
+        } else {
+          suggestBar.classList.add("hidden");
+          suggestBar.innerHTML = "";
+        }
       }
     }
 
+    // फरक परेको सिफारिस: निवेदकको स्थायी ठेगानाबाट (डिटेक्ट नभए मात्र जग्गा भएको ठेगानाबाट)
+    async function autoFillFarakFromApplicant(forceOverwrite = false) {
+      if (typeof LocationHelper === "undefined") return;
+      await LocationHelper.loadLocationData();
+
+      let matches = getApplicantResolvedMatches();
+      if (matches.length === 0) matches = getLandResolvedMatches();
+
+      const suggestBar = document.getElementById("farakLocationSuggestBar");
+      if (matches.length === 0) {
+        if (suggestBar) { suggestBar.classList.add("hidden"); suggestBar.innerHTML = ""; }
+        return;
+      }
+
+      const curLocal = document.getElementById("sifFarakLocal").value.trim();
+      const curWard = document.getElementById("sifFarakWard").value.trim();
+      if (forceOverwrite || (!curLocal && !curWard && (!record.sifaris.farakList || record.sifaris.farakList.length === 0))) {
+        document.getElementById("sifFarakLocal").value = matches[0].local;
+        document.getElementById("sifFarakWard").value = matches[0].ward;
+      }
+
+      if (suggestBar) {
+        if (matches.length > 1) {
+          suggestBar.innerHTML = `
+            <div style="background:#fffbeb; border:1px solid #fcd34d; padding:8px 10px; border-radius:6px; font-size:12.5px;">
+              <strong>📍 स्थायी ठेगानाबाट एकभन्दा बढी वडा मिल्यो — छान्नुहोस्ः</strong>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+                ${matches.map(m => `
+                  <button type="button" class="btn btn-outline btn-sm"
+                    onclick="applyLocationPick('farak', '${escapeHtml(m.local)}', '${escapeHtml(m.ward)}')">
+                    ${escapeHtml(m.local)} — वडा नं. ${escapeHtml(m.ward)}
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          `;
+          suggestBar.classList.remove("hidden");
+        } else {
+          suggestBar.classList.add("hidden");
+          suggestBar.innerHTML = "";
+        }
+      }
+    }
+
+    function applyLocationPick(targetType, localName, wardNo) {
+      if (targetType === "hak") {
+        document.getElementById("sifHakLocal").value = localName;
+        document.getElementById("sifHakWard").value = wardNo;
+      } else {
+        document.getElementById("sifFarakLocal").value = localName;
+        document.getElementById("sifFarakWard").value = wardNo;
+      }
+      showToast(`छानियो: ${localName} वडा नं. ${wardNo}`);
+    }
     // ================= STEP 3: लगतको विवरण =================
     function toggleLagatPurchased() {
       const isPurchased = document.getElementById("lagatIsPurchased").checked;
@@ -3404,7 +3547,7 @@ refreshFromIDB(false).then(() => {
     }
 
     // ================= STEP 5: जग्गाको विवरण =================
-let currentSabikMatches = [];
+    let currentSabikMatches = [];
 
     function showSabikAutocomplete(query) {
       const box = document.getElementById("sabikSuggestBox");
@@ -3448,7 +3591,7 @@ let currentSabikMatches = [];
       }
     }
 
-function updateTotalLandAreaDisplay() {
+    function updateTotalLandAreaDisplay() {
       if (typeof LocationHelper === "undefined") return;
       let el = document.getElementById("landTotalAreaBox");
       if (!el) {
@@ -3645,10 +3788,10 @@ function updateTotalLandAreaDisplay() {
           </div>
         </div>
       `
-    ).join("");
-    `        <div id="landTotalAreaBox"></div>
+      ).join("");
+      `        <div id="landTotalAreaBox"></div>
 `
-    updateTotalLandAreaDisplay();
+      updateTotalLandAreaDisplay();
     }
 
     async function showSabikAutocomplete(query) {
@@ -3675,8 +3818,8 @@ function updateTotalLandAreaDisplay() {
     // ================= STEP 6: फिल्डबुक =================
     function onFbOwnerInput(idx, val) {
       record.lands[idx].fbOwner = val;
+      record.lands[idx].fbOwnerManual = true; // पहिलो र अन्य सबै कित्तामा म्यानुअल इडिट सुरक्षित राख्ने
       if (idx === 0) {
-        // Auto-fill all other kittas unless manually overridden
         for (let i = 1; i < record.lands.length; i++) {
           if (!record.lands[i].fbOwnerManual) {
             record.lands[i].fbOwner = val;
@@ -3684,8 +3827,6 @@ function updateTotalLandAreaDisplay() {
             if (el) el.value = val;
           }
         }
-      } else {
-        record.lands[idx].fbOwnerManual = true;
       }
     }
 
@@ -3739,7 +3880,7 @@ function updateTotalLandAreaDisplay() {
       relEl.value = record.fieldbook.applicantRelation || "";
 
       if (record.lands.length === 0) {
-        mainCont.innerHTML = `<div style="color:var(--muted); font-size:13px;">पहिले खण्ड ५ (जग्गाको विवरण) मा कित्ता थप्नुहोस्।</div>`;
+        mainCont.innerHTML = `<div style="color:var(--muted); font-size:13px;">पहिले जग्गाको विवरण खण्डमा कित्ता थप्नुहोस्।</div>`;
         return;
       }
 
@@ -3892,7 +4033,7 @@ function updateTotalLandAreaDisplay() {
         date: document.getElementById("sifFarakDate").value.trim(),
         details: document.getElementById("sifFarakDetails").value.trim()
       };
-      if (currentStep === 4 && editingFarakIdx === -1 && record.sifaris.farakList.length === 0) {
+      if (currentStep === 6 && editingFarakIdx === -1 && record.sifaris.farakList.length === 0) {
         if (curFarak.details || curFarak.chNo || curFarak.date) {
           addOrUpdateFarakSifaris(true);
         }
@@ -4052,24 +4193,39 @@ function updateTotalLandAreaDisplay() {
       toggleLagatOwnerType();
       toggleLagatPurchased();
       // Step 4
-      document.getElementById("sifHakLocal").value = record.sifaris.hak.local || "";
-      document.getElementById("sifHakWard").value = record.sifaris.hak.ward || "";
-      document.getElementById("sifHakChNo").value = record.sifaris.hak.chNo || "";
-      document.getElementById("sifHakDate").value = record.sifaris.hak.date || "";
+      if ((!record.sifaris.hakList || record.sifaris.hakList.length === 0) && record.sifaris.hak && (record.sifaris.hak.local || record.sifaris.hak.chNo || record.sifaris.hak.date)) {
+        record.sifaris.hakList = [{ ...record.sifaris.hak }];
+      }
+      if (record.sifaris.hakList && record.sifaris.hakList.length > 0) {
+        const lastHak = record.sifaris.hakList[record.sifaris.hakList.length - 1];
+        document.getElementById("sifHakLocal").value = lastHak.local || "";
+        document.getElementById("sifHakWard").value = lastHak.ward || "";
+        document.getElementById("sifHakChNo").value = "";
+        document.getElementById("sifHakDate").value = "";
+      } else {
+        document.getElementById("sifHakLocal").value = record.sifaris.hak.local || "";
+        document.getElementById("sifHakWard").value = record.sifaris.hak.ward || "";
+        document.getElementById("sifHakChNo").value = record.sifaris.hak.chNo || "";
+        document.getElementById("sifHakDate").value = record.sifaris.hak.date || "";
+      }
+      renderHakSifarisList();
 
-      document.getElementById("sifFarakLocal").value = record.sifaris.farak.local || "";
-      document.getElementById("sifFarakWard").value = record.sifaris.farak.ward || "";
-      document.getElementById("sifFarakChNo").value = record.sifaris.farak.chNo || "";
-      document.getElementById("sifFarakDate").value = record.sifaris.farak.date || "";
-      document.getElementById("sifFarakDetails").value = record.sifaris.farak.details || "";
       if ((!record.sifaris.farakList || record.sifaris.farakList.length === 0) && record.sifaris.farak && (record.sifaris.farak.details || record.sifaris.farak.chNo || record.sifaris.farak.date)) {
         record.sifaris.farakList = [{ ...record.sifaris.farak }];
-
-        if ((!record.sifaris.hakList || record.sifaris.hakList.length === 0) && record.sifaris.hak && (record.sifaris.hak.local || record.sifaris.hak.chNo || record.sifaris.hak.date)) {
-          record.sifaris.hakList = [{ ...record.sifaris.hak }];
-        }
-        renderHakSifarisList();
-        syncHakToFarakPreview();
+      }
+      if (record.sifaris.farakList && record.sifaris.farakList.length > 0) {
+        const lastFarak = record.sifaris.farakList[record.sifaris.farakList.length - 1];
+        document.getElementById("sifFarakLocal").value = lastFarak.local || "";
+        document.getElementById("sifFarakWard").value = lastFarak.ward || "";
+        document.getElementById("sifFarakChNo").value = "";
+        document.getElementById("sifFarakDate").value = "";
+        document.getElementById("sifFarakDetails").value = "";
+      } else {
+        document.getElementById("sifFarakLocal").value = record.sifaris.farak.local || "";
+        document.getElementById("sifFarakWard").value = record.sifaris.farak.ward || "";
+        document.getElementById("sifFarakChNo").value = record.sifaris.farak.chNo || "";
+        document.getElementById("sifFarakDate").value = record.sifaris.farak.date || "";
+        document.getElementById("sifFarakDetails").value = record.sifaris.farak.details || "";
       }
       renderFarakSifarisList();
 
@@ -4197,7 +4353,7 @@ function updateTotalLandAreaDisplay() {
           <div class="preview-body">
             <div class="kv-grid">
               <div class="kv-item"><span class="k">किसिमः</span> ${escapeHtml(record.darta.type)}</div>
-              <div class="kv-item"><span class="k">सुरू दर्ता नं.ः</span> ${escapeHtml(record.darta.startNo || "-")}</div>
+              <div class="kv-item"><span class="k">सुरू दर्ता नं.</span> ${escapeHtml(record.darta.startNo || "-")}</div>
               <div class="kv-item"><span class="k">सुरू दर्ता मितिः</span> ${escapeHtml(record.darta.startDate || "-")}</div>
               <div class="kv-item"><span class="k">Unique ID:</span> ${escapeHtml(record.uniqueId || "-")}</div>
               <div class="kv-item" style="grid-column:1/-1"><span class="k">विषयः</span> ${escapeHtml(fullSubject)}</div>
@@ -4243,7 +4399,7 @@ function updateTotalLandAreaDisplay() {
         <div class="preview-section">
           <div class="preview-header">
             <span>३. लगतको विवरण</span>
-            <button class="btn btn-outline btn-sm no-print" onclick="goToStep(3)">इडिट</button>
+            <button class="btn btn-outline btn-sm no-print" onclick="goToStep(5)">इडिट</button>
           </div>
           <div class="preview-body">
             <div class="kv-grid">
@@ -4273,7 +4429,7 @@ function updateTotalLandAreaDisplay() {
         <div class="preview-section">
           <div class="preview-header">
             <span>५ र ६. जग्गा तथा फिल्डबुक विवरण</span>
-            <button class="btn btn-outline btn-sm no-print" onclick="goToStep(6)">इडिट</button>
+            <button class="btn btn-outline btn-sm no-print" onclick="goToStep(4)">इडिट</button>
           </div>
           <div class="preview-body">
             ${record.lands.length ? `
@@ -4401,7 +4557,7 @@ function updateTotalLandAreaDisplay() {
       saveCurrentRecord(false);
     }
 
-let lastRestoredSessionKey = "";
+    let lastRestoredSessionKey = "";
 
     async function refreshFromIDB(allowAutoRestore = false) {
       cachedRecords = await CloudSync.getAllLocal();
@@ -4414,7 +4570,8 @@ let lastRestoredSessionKey = "";
           const lastRec = cachedRecords.find(r => r.recordId === lastId);
           if (lastRec) {
             record = JSON.parse(JSON.stringify(lastRec));
-            visitedSteps = new Set([1,2,3,4,5,6,7,8,9,10]);
+            visitedSteps = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+            record._loadedServerMs = record.updatedAtMs || 0;
             resetFormFromRecord();
           }
         }
@@ -4439,6 +4596,11 @@ let lastRestoredSessionKey = "";
     }
 
     async function doCloudLogout() {
+      if (typeof SessionManager !== "undefined") {
+        await SessionManager.removeCurrentSessionOnLogout(CloudSync.getCurrentUser(), CloudSync.getUserProfile());
+      }
+      if (typeof PublicInbox !== "undefined") PublicInbox.stopInboxWatch();
+
       await CloudSync.logout();
       record = createEmptyRecord();
       lastRestoredSessionKey = "";
@@ -4572,6 +4734,8 @@ let lastRestoredSessionKey = "";
 
 
 
+    let pendingConflictState = null;
+
     function saveCurrentRecord(notify = true) {
       collectCurrentStepData();
       if (!record.uniqueId || record.uniqueId.trim() === "") {
@@ -4579,36 +4743,44 @@ let lastRestoredSessionKey = "";
         return;
       }
 
-      const duplicate = findDuplicateRecord(record.uniqueId, record.recordId);
-      if (duplicate) {
-        if (notify) {
-          alert(`सावधान! Unique ID "${record.uniqueId}" पहिले नै अर्को फाइलमा दर्ता भइसकेको छ।`);
-        }
-        return;
-      }
       if (record.isLocked && !isAdminOrOwnerUser()) {
         if (notify) alert("🔒 यो फाइल लक भइसकेको छ, सेभ गर्न मिल्दैन।");
         return;
       }
 
+      const duplicate = findDuplicateRecord(record.uniqueId, record.recordId);
+      if (duplicate) {
+        if (notify) alert(`सावधान! Unique ID "${record.uniqueId}" पहिले नै अर्को फाइलमा दर्ता भइसकेको छ।`);
+        return;
+      }
+
       const snapshot = JSON.parse(JSON.stringify(record));
-      snapshot.updatedAtMs = Date.now();
-      snapshot.updatedAt = new Date().toLocaleString();
+      snapshot._loadedServerMs = record._loadedServerMs || 0;
 
-      const idx = cachedRecords.findIndex(r => r.recordId === snapshot.recordId);
-      if (idx >= 0) cachedRecords[idx] = snapshot;
-      else cachedRecords.unshift(snapshot);
-
-      setAllRecords(cachedRecords);
-      saveLastSelectedRecId(snapshot.recordId);
       if (notify) showToast(`फाइल (${record.uniqueId}) सेभ भइरहेको छ...`);
 
-      saveLastSelectedRecId(record.recordId);
-
-      // IndexedDB + Cloud Firestore मा पठाउने
       CloudSync.saveRecord(snapshot)
-        .then(() => {
-          if (notify) showToast(`✓ फाइल (${record.uniqueId}) अनलाइन तथा लोकलमा सेभ भयो!`);
+        .then(async res => {
+          if (res && res.conflict) {
+            openConflictCompareModal(res.serverRecord, res.localRecord, res.reason);
+            return;
+          }
+          const saved = res?.saved || snapshot;
+          if (typeof PublicInbox !== "undefined") await PublicInbox.markSubmissionApprovedIfNeeded(record);
+          record._loadedServerMs = saved.updatedAtMs || Date.now();
+          record.updatedAtMs = record._loadedServerMs;
+          record.updatedAt = saved.updatedAt;
+          record.updatedBy = saved.updatedBy;
+
+
+
+          const idx = cachedRecords.findIndex(r => r.recordId === saved.recordId);
+          if (idx >= 0) cachedRecords[idx] = saved;
+          else cachedRecords.unshift(saved);
+
+          setAllRecords(cachedRecords);
+          saveLastSelectedRecId(saved.recordId);
+          if (notify) showToast(`✓ फाइल (${record.uniqueId}) सुरक्षित सेभ भयो!`);
         })
         .catch(err => {
           console.error(err);
@@ -4616,9 +4788,110 @@ let lastRestoredSessionKey = "";
         });
     }
 
+    function formatConflictSummaryHtml(r) {
+      const apps = (r.applicants || []).map(a => a.name).filter(Boolean).join(", ") || "नभरिएको";
+      const kittas = (r.lands || []).map(l => `${l.sabik || ""}-${l.ward || ""} कि.${l.kitta || ""}`).join(", ") || "नभरिएको";
+      const st = getRecordStatus(r).label;
+      return `
+        <div><strong>Unique ID:</strong> ${escapeHtml(r.uniqueId || "-")}</div>
+        <div><strong>अपडेट गर्ने:</strong> ${escapeHtml(r.updatedBy || "-")}</div>
+        <div><strong>समय:</strong> ${escapeHtml(r.updatedAt || "-")}</div>
+        <div><strong>निवेदक (${toNepaliDigits((r.applicants || []).length)}):</strong> ${escapeHtml(apps)}</div>
+        <div><strong>लगत नं.:</strong> ${escapeHtml(r.lagat?.lagatNo || "-")} (${escapeHtml(r.lagat?.ownerName || "-")})</div>
+        <div><strong>जग्गा (${toNepaliDigits((r.lands || []).length)} कित्ता):</strong> ${escapeHtml(kittas)}</div>
+        <div><strong>स्थिती:</strong> ${escapeHtml(st)}</div>
+      `;
+    }
+
+    function openConflictCompareModal(serverRec, localRec, reason) {
+      pendingConflictState = { serverRec, localRec, reason };
+      document.getElementById("conflictReasonDesc").textContent = reason === "duplicate_uid"
+        ? `अर्को कर्मचारीले यही Unique ID (${serverRec.uniqueId}) को फाइल पहिले नै अनलाइनमा सेभ गरिसकेको रहेछ। तल दुवै फाइल तुलना गरी कुन राख्ने छान्नुहोस् (अर्को भर्सन रद्दीटोकरीमा सुरक्षित रहनेछ):`
+        : `तपाईंले यो फाइल खोलेपछि अर्को कर्मचारी (${serverRec.updatedBy || "-"}) ले सर्भरमा अपडेट गरिसक्नुभएको रहेछ। तल तुलना गरी छान्नुहोस् (अर्को भर्सन रद्दीटोकरीमा सुरक्षित रहनेछ):`;
+
+      document.getElementById("conflictServerSummary").innerHTML = formatConflictSummaryHtml(serverRec);
+      document.getElementById("conflictLocalSummary").innerHTML = formatConflictSummaryHtml(localRec);
+      document.getElementById("conflictCompareModal").classList.add("open");
+    }
+
+    async function resolveConflictKeepServer() {
+      if (!pendingConflictState) return;
+      const { serverRec, localRec } = pendingConflictState;
+      await CloudSync.archiveConflictCopy(localRec, "कन्फ्लिक्ट (तपाईंको पुरानो भर्सन)");
+
+      record = JSON.parse(JSON.stringify(serverRec));
+      record._loadedServerMs = serverRec.updatedAtMs || Date.now();
+
+      const idx = cachedRecords.findIndex(r => r.recordId === record.recordId);
+      if (idx >= 0) cachedRecords[idx] = record; else cachedRecords.unshift(record);
+      setAllRecords(cachedRecords);
+      resetFormFromRecord();
+      renderDashboard();
+      updateActiveFileBanner();
+      document.getElementById("conflictCompareModal").classList.remove("open");
+      pendingConflictState = null;
+      showToast("☁️ सर्भरको फाइल राखियो र तपाईंको भर्सन रद्दीटोकरीमा सुरक्षित गरियो।");
+    }
+
+    async function resolveConflictKeepLocal() {
+      if (!pendingConflictState) return;
+      const { serverRec, localRec } = pendingConflictState;
+      await CloudSync.archiveConflictCopy(serverRec, "कन्फ्लिक्ट (सर्भरको पुरानो भर्सन)");
+
+      const toSave = JSON.parse(JSON.stringify(localRec));
+      toSave.recordId = serverRec.recordId; // उही सर्भर फाइलमा सेभ गर्ने
+      const res = await CloudSync.saveRecord(toSave, { forceOverwrite: true });
+      const saved = res?.saved || toSave;
+
+      record = JSON.parse(JSON.stringify(saved));
+      record._loadedServerMs = saved.updatedAtMs || Date.now();
+      const idx = cachedRecords.findIndex(r => r.recordId === saved.recordId);
+      if (idx >= 0) cachedRecords[idx] = saved; else cachedRecords.unshift(saved);
+      setAllRecords(cachedRecords);
+      resetFormFromRecord();
+      renderDashboard();
+      updateActiveFileBanner();
+      document.getElementById("conflictCompareModal").classList.remove("open");
+      pendingConflictState = null;
+      showToast("💻 तपाईंको फाइल सेभ भयो र अघिल्लो भर्सन रद्दीटोकरीमा सुरक्षित गरियो।");
+    }
+
+    async function resolveConflictMergeBoth() {
+      if (!pendingConflictState) return;
+      const { serverRec, localRec } = pendingConflictState;
+      await CloudSync.archiveConflictCopy(serverRec, "कन्फ्लिक्ट मर्ज अघिको सर्भर कपी");
+
+      // दुवैको खाली नभएका विवरण र सूचीहरू मिलाउने
+      const merged = JSON.parse(JSON.stringify(serverRec));
+      if ((localRec.applicants || []).length > (merged.applicants || []).length) merged.applicants = localRec.applicants;
+      if ((localRec.lands || []).length > (merged.lands || []).length) merged.lands = localRec.lands;
+      if (localRec.suchanaDate && !merged.suchanaDate) merged.suchanaDate = localRec.suchanaDate;
+      if (localRec.sarjaminDate && !merged.sarjaminDate) merged.sarjaminDate = localRec.sarjaminDate;
+      if (localRec.sarjaminPratibedanDate && !merged.sarjaminPratibedanDate) merged.sarjaminPratibedanDate = localRec.sarjaminPratibedanDate;
+      if (localRec.dartaAadeshDate && !merged.dartaAadeshDate) merged.dartaAadeshDate = localRec.dartaAadeshDate;
+      if (localRec.lagat?.lagatNo && !merged.lagat?.lagatNo) merged.lagat = localRec.lagat;
+      if ((localRec.missingDocs || []).length > (merged.missingDocs || []).length) merged.missingDocs = localRec.missingDocs;
+      if ((localRec.otherNotes || []).length > (merged.otherNotes || []).length) merged.otherNotes = localRec.otherNotes;
+
+      const res = await CloudSync.saveRecord(merged, { forceOverwrite: true });
+      const saved = res?.saved || merged;
+      record = JSON.parse(JSON.stringify(saved));
+      record._loadedServerMs = saved.updatedAtMs || Date.now();
+
+      const idx = cachedRecords.findIndex(r => r.recordId === saved.recordId);
+      if (idx >= 0) cachedRecords[idx] = saved; else cachedRecords.unshift(saved);
+      setAllRecords(cachedRecords);
+      resetFormFromRecord();
+      renderDashboard();
+      updateActiveFileBanner();
+      document.getElementById("conflictCompareModal").classList.remove("open");
+      pendingConflictState = null;
+      showToast("🔀 दुवै फाइल मर्ज गरी सेभ गरियो (पुरानो कपी रद्दीटोकरीमा सुरक्षित छ)!");
+    }
+
     let currentTrashList = [];
 
-async function deleteSavedRecord(recId) {
+    async function deleteSavedRecord(recId) {
       if (CloudSync?.getCurrentUser() && !isAdminOrOwnerUser()) {
         alert("फाइल हटाउने अधिकार केवल Office Admin वा Owner सँग मात्र छ।");
         return;
@@ -4652,7 +4925,7 @@ async function deleteSavedRecord(recId) {
         const filtered = trash.filter(t => t.recordId !== copy.recordId);
         filtered.unshift(copy);
         localStorage.setItem("bhumi_land_trash_v1", JSON.stringify(filtered.slice(0, 100)));
-      } catch {}
+      } catch { }
 
       if (record && record.recordId === recId) {
         record = createEmptyRecord();
@@ -4719,6 +4992,7 @@ async function deleteSavedRecord(recId) {
                 <th>कार्यालय कोड</th>
                 <th>हटाउने / समय</th>
                 <th>कार्य</th>
+                <th>कारण</th>
               </tr>
             </thead>
             <tbody>
@@ -4732,12 +5006,17 @@ async function deleteSavedRecord(recId) {
                     <button type="button" class="btn btn-success btn-sm" onclick="restoreFromTrashItem(${i})">♻️ Restore</button>
                     <button type="button" class="btn btn-danger btn-sm" onclick="permanentlyDeleteTrashItem(${i})">✕ सधैँका लागि हटाउने</button>
                   </td>
+                  <td>
+                    ${t.deletedReason ? `<div style="color:#b45309;font-size:11px;font-weight:600;">${escapeHtml(t.deletedReason)}</div>` : ""}
+                  </td>
                 </tr>
               `).join("")}
             </tbody>
           </table>
         </div>
+        
       `;
+
     }
 
     async function restoreFromTrashItem(idx) {
@@ -5207,8 +5486,9 @@ async function deleteSavedRecord(recId) {
       renderTipotModalLists(r);
       document.getElementById("fileTipotModal").classList.add("open");
 
-document.getElementById("tipotAuditInfo").textContent =
-        `कार्यालयः ${r.officeCode || "-"} | अन्तिम अपडेटः ${r.updatedBy || "लोकल"} | समयः ${r.updatedAt || "-"} ${r.isLocked ? " | 🔒 फाइल लक छ" : ""}`;    }
+      document.getElementById("tipotAuditInfo").textContent =
+        `कार्यालयः ${r.officeCode || "-"} | अन्तिम अपडेटः ${r.updatedBy || "लोकल"} | समयः ${r.updatedAt || "-"} ${r.isLocked ? " | 🔒 फाइल लक छ" : ""}`;
+    }
 
     function closeFileTipotModal() {
       document.getElementById("fileTipotModal").classList.remove("open");
@@ -5343,7 +5623,9 @@ document.getElementById("tipotAuditInfo").textContent =
       const found = getAllRecords().find(r => r.recordId === recId);
       if (!found) return;
       record = JSON.parse(JSON.stringify(found));
+
       visitedSteps = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      record._loadedServerMs = record.updatedAtMs || 0;
       localStorage.setItem("bhumi_active_record_id", record.recordId);
       saveLastSelectedRecId(record.recordId);
       resetFormFromRecord();
@@ -5358,6 +5640,12 @@ document.getElementById("tipotAuditInfo").textContent =
     }
 
     function closeWizardModal() {
+      if (typeof PublicInbox !== "undefined" && PublicInbox.isPublicMode()) {
+        PublicInbox.exitPublicSubmitMode();
+        document.getElementById("wizardModal").classList.remove("open");
+        document.body.classList.remove("modal-open");
+        return;
+      }
       handlePendingInputsBeforeStepChange();
       collectCurrentStepData();
       autoSaveSilently();
@@ -5371,10 +5659,11 @@ document.getElementById("tipotAuditInfo").textContent =
       clearLastSelectedRecId();
       record = createEmptyRecord();
       visitedSteps = new Set([1]);
+      record._loadedServerMs = 0;
       resetFormFromRecord();
       goToStep(1);
       openWizardModal();
-      
+
     }
 
     function openWizardForEdit(recId) {
@@ -5417,6 +5706,7 @@ document.getElementById("tipotAuditInfo").textContent =
     function loadRecord(rec) {
       record = JSON.parse(JSON.stringify(rec));
       visitedSteps = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      record._loadedServerMs = record.updatedAtMs || 0;
       localStorage.setItem("bhumi_active_record_id", record.recordId);
       saveLastSelectedRecId(record.recordId);
       resetFormFromRecord();

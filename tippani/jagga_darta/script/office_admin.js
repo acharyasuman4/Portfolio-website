@@ -74,6 +74,12 @@
       updatedAtMs: Date.now(),
       updatedBy: CloudSync.getCurrentUser().email
     }, { merge: true });
+    await db.collection("public_offices").doc(code).set({
+      officeCode: code,
+      office: gs.office || "भूमि प्रशासन कार्यालय",
+      addr: gs.addr || "",
+      def_dist: gs.def_dist || ""
+    }, { merge: true });
   }
 
   async function sendLetterheadRequest(proposedSettings) {

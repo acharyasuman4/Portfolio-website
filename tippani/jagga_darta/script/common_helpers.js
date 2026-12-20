@@ -403,26 +403,37 @@
   global.buildMohiKittaGroupsPhrase = buildMohiKittaGroupsPhrase;
 
   // नापीको समयमा <आफ्नो / जग्गाधनी / नाता + जग्गाधनी> को नाममा नापनक्सा भई
-  function buildNapiOwnerPhrase(rec, overrideFbOwner, overrideDartaType, overrideFbRel) {
+function buildNapiOwnerPhrase(rec, overrideFbOwner, overrideDartaType, overrideFbRel) {
     const norm = s => String(s || "").trim().replace(/\s+/g, " ");
     const dartaType = norm(overrideDartaType || rec?.darta?.type || "दर्ता");
     const isNamsari = (dartaType === "दर्ता नामसारी" || dartaType === "नामसारी दर्ता");
 
     let fbOwners = [];
-    if (typeof overrideFbOwner === "string" && overrideFbOwner.trim()) {
-      fbOwners = [norm(overrideFbOwner)];
+    if (typeof overrideFbOwner === "string") {
+      if (overrideFbOwner.trim()) fbOwners = [norm(overrideFbOwner)];
     } else {
       fbOwners = Array.from(new Set((rec?.lands || []).map(l => norm(l.fbOwner)).filter(Boolean)));
     }
-    const fbOwnerText = fbOwners.length ? _joinWithRa(fbOwners) : (norm(rec?.lagat?.ownerName) || ".......");
+
+    // यदि फिल्डबुकमा जग्गाधनीको नाम खाली छ भने (लगतको नाम नतान्ने!)
+    if (fbOwners.length === 0) {
+const kaifiyats = Array.from(new Set(
+        (rec?.lands || [])
+          .map(l => norm(l.fbKaifiyat).replace(/[।.\s]+$/g, ""))
+          .filter(k => k && k !== "छैन" && k !== "-")
+      ));
+      if (kaifiyats.length > 0) {
+        return _toNepaliDigits(`फिल्डबुकमा दर्ता खाली भई कैफियतमा ${_joinWithRa(kaifiyats)} उल्लेख भई`);
+            }
+      return "फिल्डबुकमा दर्ता खाली भई";
+    }
+
+    const fbOwnerText = _joinWithRa(fbOwners);
 
     if (!isNamsari) {
-      // १. दर्ता मात्र भएमा: फिल्डबुकको जग्गाधनी र निवेदकको नाम ठ्याक्कै एउटै छ कि जाँच गर्ने
       const apps = (rec?.applicants || []).map(a => norm(a.name)).filter(Boolean);
       const appJoinedRa = _joinWithRa(apps);
       const appJoinedComma = apps.join(", ");
-
-      // यदि फिल्डबुकमा 'राम, श्याम' वा 'राम र श्याम' लेखिएको छ भने पनि तुलना गर्न टोकनमा तोड्ने
       const splitNames = str => str.split(/[,،]|\s+र\s+/).map(norm).filter(Boolean).sort().join("|");
       const fbTokenKey = splitNames(fbOwnerText);
       const appTokenKey = splitNames(appJoinedComma);
@@ -433,20 +444,125 @@
         (fbTokenKey && fbTokenKey === appTokenKey)
       );
 
-      if (isExactSame) {
-        return "आफ्नो नाममा";
-      }
+      if (isExactSame) return "आफ्नो नाममा";
       return _toNepaliDigits(`${fbOwnerText}को नाममा`);
     }
 
-    // ३. दर्ता नामसारीमा: <नाता> <फिल्डबुकमा जग्गाधनीको नाम>को नाममा
     const fbRel = norm(overrideFbRel !== undefined ? overrideFbRel : (rec?.fieldbook?.applicantRelation || ""));
     if (fbRel && fbRel !== "आफैँ") {
       return _toNepaliDigits(`${fbRel} ${fbOwnerText}को नाममा`);
     }
     return _toNepaliDigits(`${fbOwnerText}को नाममा`);
   }
-
   global.buildNapiOwnerPhrase = buildNapiOwnerPhrase;
+
+// सबै पत्र/आदेश ट्याबमा म्यानुअल इडिट सुरक्षित राख्ने र मुख्य डाटा बदलिँदा सूचना देखाउने साझा टुल
+  function _simpleHash(str) {
+    let h = 0;
+    const s = String(str || "");
+    for (let i = 0; i < s.length; i++) {
+      h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+    }
+    return String(h);
+  }
+
+  let _docSaveTimer = null;
+
+  const DocCustomEditHelper = {
+    apply: function (rec, docKey, textareaId, autoText, onResetCallback) {
+      const ta = document.getElementById(textareaId);
+      if (!ta) return;
+      const curHash = _simpleHash(autoText);
+      const saved = rec?.customDocs?.[docKey];
+
+      // यदि म्यानुअल इडिट सेभ छ भने त्यही राख्ने
+      if (saved && saved.edited && typeof saved.body === "string") {
+        ta.value = saved.body;
+        const bannerId = `customDocWarn_${docKey}`;
+        let banner = document.getElementById(bannerId);
+        if (saved.autoHash && saved.autoHash !== curHash) {
+          if (!banner) {
+            banner = document.createElement("div");
+            banner.id = bannerId;
+            banner.style.cssText = "background:#fffbeb; border:1px solid #f59e0b; color:#92400e; padding:8px 10px; border-radius:6px; font-size:12.5px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;";
+            ta.parentNode.insertBefore(banner, ta);
+          }
+          banner.innerHTML = `
+            <span>⚠️ <strong>मुख्य डाटा बदलिएको छ</strong> — तपाईंको म्यानुअल इडिट सुरक्षित छ। रि-जेनेरेट गर्ने?</span>
+            <span style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-primary btn-sm" id="${bannerId}_regen">🔄 रि-जेनेरेट गर्नुहोस्</button>
+              <button type="button" class="btn btn-outline btn-sm" id="${bannerId}_keep">✕ पुरानै राख्नुहोस्</button>
+            </span>
+          `;
+          banner.style.display = "flex";
+          document.getElementById(`${bannerId}_regen`).onclick = () => {
+            DocCustomEditHelper.clear(rec, docKey, curHash);
+            ta.value = autoText;
+            banner.style.display = "none";
+            if (typeof onResetCallback === "function") onResetCallback();
+          };
+          document.getElementById(`${bannerId}_keep`).onclick = () => {
+            DocCustomEditHelper.save(rec, docKey, ta.value, curHash, true);
+            banner.style.display = "none";
+          };
+        } else if (banner) {
+          banner.style.display = "none";
+        }
+      } else {
+        ta.value = autoText;
+        const banner = document.getElementById(`customDocWarn_${docKey}`);
+        if (banner) banner.style.display = "none";
+      }
+
+      // म्यानुअल टाइप गर्दा डिबाउन्स गरी फाइलमा सेभ गर्ने
+if (!ta.dataset.customEditBound) {
+        ta.dataset.customEditBound = "1";
+        const triggerSave = () => {
+          const curRec = ta._boundRecGetter ? ta._boundRecGetter() : rec;
+          const curAuto = ta._boundAutoGetter ? ta._boundAutoGetter() : autoText;
+          DocCustomEditHelper.save(curRec, docKey, ta.value, _simpleHash(curAuto), true);
+        };
+        ta.addEventListener("input", () => {
+          clearTimeout(_docSaveTimer);
+          _docSaveTimer = setTimeout(triggerSave, 100);
+        });
+        ta.addEventListener("blur", triggerSave);
+            }
+    },
+
+    save: function (rec, docKey, bodyText, autoHash, isEdited) {
+      if (!rec) return;
+      if (!rec.customDocs) rec.customDocs = {};
+      rec.customDocs[docKey] = { body: bodyText, autoHash, edited: !!isEdited };
+      try {
+        window.parent.postMessage({
+          type: "UPDATE_CUSTOM_DOC",
+          recordId: rec.recordId,
+          docKey,
+          docData: rec.customDocs[docKey]
+        }, "*");
+      } catch {}
+    },
+
+    clear: function (rec, docKey, newAutoHash) {
+      if (!rec) return;
+      if (!rec.customDocs) rec.customDocs = {};
+      delete rec.customDocs[docKey];
+      const banner = document.getElementById(`customDocWarn_${docKey}`);
+      if (banner) banner.style.display = "none";
+      try {
+        window.parent.postMessage({
+          type: "UPDATE_CUSTOM_DOC",
+          recordId: rec.recordId,
+          docKey,
+          docData: null
+        }, "*");
+      } catch {}
+    }
+  };
+
+  global.DocCustomEditHelper = DocCustomEditHelper;
+
+
 })(window);
 

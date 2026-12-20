@@ -5,24 +5,23 @@
   const LS_META_KEY = 'bhumi_rajaswo_meta_v1';
   const LS_NAMSARI_CHECK_KEY = 'namsari_saved_cases_v1';
 
-  const DEFAULT_HEADS = [
+const DEFAULT_HEADS = [
     { id: 'sewa', name: 'सेवा शुल्क', order: 1, active: true },
     { id: 'reg', name: 'रजिष्ट्रेशन दस्तुर', order: 2, active: true },
-    { id: 'late', name: 'विलम्ब शुल्क', order: 3, active: true },
-    { id: 'labh', name: 'लाभकर', order: 4, active: true },
-    { id: 'other', name: 'अन्य', order: 5, active: true }
+    { id: 'rokka', name: 'रोक्का दस्तुर', order: 3, active: true },
+    { id: 'late', name: 'जरिवाना/विलम्ब', order: 4, active: true },
+    { id: 'labh', name: 'पुँजिगत लाभकर', order: 5, active: true },
+    { id: 'adalati', name: 'अदालती दस्तुर', order: 6, active: true },
+    { id: 'dor', name: 'डोर दस्तुर', order: 7, active: true },
+    { id: 'other', name: 'अन्य', order: 8, active: true }
   ];
 
-  const DEFAULT_FANTS = [
-    'प्रशासन फाँट',
-    'नामसारी / मुद्दा फाँट',
-    'रजिष्ट्रेशन फाँट',
-    'मोठ फाँट',
-    'रोक्का फाँट',
-    'नक्कल / पुर्जा फाँट'
-  ];
+  const DEFAULT_FANTS = ['मोठ १', 'मोठ २', 'मोठ ३', 'गुठी', 'रजिष्ट्रेशन', 'मुद्दा', 'प्रशासन फाँट'];
 
-  const DEFAULT_TOPICS = ['नामसारी', 'दाखिला खारेज', 'संशोधन', 'रजिष्ट्रेशन', 'रोक्का / फुकुवा', 'नक्कल / पुर्जा', 'अन्य'];
+  const DEFAULT_TOPICS = [
+    'रजिष्ट्रेशन', 'दृ.ब.', 'प्रतिलिपी पुर्जा', 'रोक्का', 'संशोधन', 'श्रेस्ता उतार',
+    'घर कायम', 'घर पाताल', 'नामसारी', 'दाखिला खारेज', 'कित्ता एकिकरण', 'जग्गा दर्ता'
+  ];
 
   let unsubRec = null, unsubDep = null, unsubMeta = null;
   const listeners = new Set();
@@ -56,9 +55,10 @@
       fants: (Array.isArray(cfg.fants) && cfg.fants.length) ? cfg.fants : [...DEFAULT_FANTS],
       topics: (Array.isArray(cfg.topics) && cfg.topics.length) ? cfg.topics : [...DEFAULT_TOPICS],
       adminFant: cfg.adminFant !== undefined ? cfg.adminFant : 'प्रशासन फाँट',
+      openingBalances: cfg.openingBalances || {},
       userFantMap: cfg.userFantMap || {},
       userBulkMap: cfg.userBulkMap || {},
-      adminEmails: cfg.adminEmails || []
+      adminEmails: cfg.adminEmails || [],
     };
   }
 
@@ -80,7 +80,8 @@
       userBulkMap: cfg.userBulkMap || {},
       adminEmails,
       updatedAtMs: Date.now(),
-      updatedBy: isCloud() ? DualCloudSync.getCurrentUser().email : 'offline'
+      updatedBy: isCloud() ? DualCloudSync.getCurrentUser().email : 'offline',
+      openingBalances: cfg.openingBalances || (getMetaMap()[code]?.openingBalances || {}),
     };
     const map = getMetaMap();
     map[code] = payload;
@@ -103,15 +104,18 @@
     return cfg.userFantMap[p.email.toLowerCase()] || '';
   }
 
-  function isRajaswoAdmin(officeCodeOpt) {
+function isRajaswoAdmin(officeCodeOpt) {
     const p = getMyProfile();
     if (!p) return true;
     if (p.role === 'owner' || p.role === 'admin') return true;
     const cfg = getOfficeConfig(officeCodeOpt || p.officeCode);
-    const myFant = getMyFant(officeCodeOpt || p.officeCode);
-    return !!(cfg.adminFant && myFant && myFant === cfg.adminFant);
+    const myFant = (getMyFant(officeCodeOpt || p.officeCode) || '').trim();
+    const admFant = (cfg.adminFant || '').trim();
+    if (!myFant) return false;
+    if (admFant && myFant === admFant) return true;
+    if (myFant.includes('प्रशासन')) return true;
+    return false;
   }
-
   function canBulkEntry(officeCodeOpt) {
     if (isRajaswoAdmin(officeCodeOpt)) return true;
     const p = getMyProfile();
@@ -216,6 +220,82 @@
         _deleted: true, deletedAtMs: Date.now(), deletedBy: DualCloudSync.getCurrentUser().email
       }, { merge: true });
     }
+    notify();
+  }
+
+  const LS_RAJ_TRASH_KEY = 'bhumi_rajaswo_trash_v1';
+
+  // पुन: Import गर्दा वा डिलिट गर्दा पुरानो रेकर्डलाई सुरक्षित Trash ID मा सार्ने (ताकि पछि Recover होस्)
+  async function trashRecordObj(recObj, reason = 'deleted') {
+    if (!recObj || !recObj.recordId) return;
+    const origId = recObj.recordId;
+    const archivedId = reason === 're-import' ? `TRASH_${Date.now()}_${origId}` : origId;
+    const trashed = {
+      ...JSON.parse(JSON.stringify(recObj)),
+      recordId: archivedId,
+      originalRecordId: origId,
+      _deleted: true,
+      deleteReason: reason,
+      deletedAtMs: Date.now(),
+      deletedAt: new Date().toLocaleString(),
+      deletedBy: isCloud() ? DualCloudSync.getCurrentUser().email : 'offline'
+    };
+
+    const activeAll = JSON.parse(localStorage.getItem(LS_RECORDS_KEY) || '[]').filter(x => x.recordId !== origId);
+    localStorage.setItem(LS_RECORDS_KEY, JSON.stringify(activeAll));
+
+    const trashAll = JSON.parse(localStorage.getItem(LS_RAJ_TRASH_KEY) || '[]');
+    trashAll.unshift(trashed);
+    localStorage.setItem(LS_RAJ_TRASH_KEY, JSON.stringify(trashAll));
+
+    if (isCloud()) {
+      const db = DualCloudSync.getTippaniDb();
+      await db.collection('rajaswo_records').doc(archivedId).set(trashed, { merge: true });
+      if (archivedId !== origId) {
+        await db.collection('rajaswo_records').doc(origId).delete().catch(() => {});
+      }
+    }
+    notify();
+  }
+
+  async function fetchTrashedRecords(officeCodeOpt) {
+    const code = officeCodeOpt || getOfficeCode();
+    if (isCloud()) {
+      const db = DualCloudSync.getTippaniDb();
+      const prof = getMyProfile();
+      const q = (prof?.role === 'owner' && officeCodeOpt === 'ALL')
+        ? db.collection('rajaswo_records').where('_deleted', '==', true)
+        : db.collection('rajaswo_records').where('officeCode', '==', code).where('_deleted', '==', true);
+      const snap = await q.get();
+      const list = [];
+      snap.forEach(d => list.push({ recordId: d.id, ...d.data() }));
+      list.sort((a, b) => (b.deletedAtMs || 0) - (a.deletedAtMs || 0));
+      return list;
+    }
+    return JSON.parse(localStorage.getItem(LS_RAJ_TRASH_KEY) || '[]').filter(x => !code || code === 'ALL' || x.officeCode === code);
+  }
+
+  async function recoverRajaswoRecord(recObj) {
+    if (!recObj || !recObj.recordId) return;
+    const targetId = recObj.originalRecordId || recObj.recordId;
+    const clean = {
+      ...JSON.parse(JSON.stringify(recObj)),
+      recordId: targetId,
+      _deleted: false,
+      recoveredAtMs: Date.now(),
+      recoveredBy: isCloud() ? DualCloudSync.getCurrentUser().email : 'offline'
+    };
+    if (isCloud()) {
+      const db = DualCloudSync.getTippaniDb();
+      await db.collection('rajaswo_records').doc(targetId).set(clean, { merge: true });
+      if (recObj.recordId !== targetId) await db.collection('rajaswo_records').doc(recObj.recordId).delete().catch(() => {});
+    }
+    const trashAll = JSON.parse(localStorage.getItem(LS_RAJ_TRASH_KEY) || '[]').filter(x => x.recordId !== recObj.recordId);
+    localStorage.setItem(LS_RAJ_TRASH_KEY, JSON.stringify(trashAll));
+
+    const activeAll = JSON.parse(localStorage.getItem(LS_RECORDS_KEY) || '[]');
+    activeAll.unshift(clean);
+    localStorage.setItem(LS_RECORDS_KEY, JSON.stringify(activeAll));
     notify();
   }
 
@@ -409,6 +489,7 @@
     saveRecord, deleteRecord, saveDeposit, deleteDeposit,
     computeMaxAreaLocalLevel, computeCashSummary,
     startSync, stopSync, clearCacheOnLogout,
+    trashRecordObj, fetchTrashedRecords, recoverRajaswoRecord,
     subscribe: fn => listeners.add(fn)
   };
 })(window);

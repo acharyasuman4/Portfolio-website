@@ -304,6 +304,7 @@
     </div>
   </div>
 <script src="script/nepali_date_tool.js"></script>
+<script src="script/common_helpers.js"></script>
 
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
@@ -615,7 +616,8 @@ function computeNivedakBibaran(rec) {
     }
 
     function rebuildBody() {
-      document.getElementById("bodyInput").value = buildPratibedanBody(currentRecord);
+DocCustomEditHelper.clear(currentRecord, "sarjamin_pratibedan");
+document.getElementById("bodyInput").value = buildPratibedanBody(currentRecord);
       renderPreview();
     }
 
@@ -693,7 +695,8 @@ const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getToda
         rec.sarjaminPratibedanDate || (todayBs ? todayBs.formatted : "")
       );
             document.getElementById("sarjaminLetterDateInput").value = toNepaliDigits(rec.sarjaminDate || "");
-      document.getElementById("bodyInput").value = buildPratibedanBody(rec);
+const autoBody = buildPratibedanBody(rec);
+DocCustomEditHelper.apply(rec, "sarjamin_pratibedan", "bodyInput", autoBody, renderPreview);
       document.getElementById("syncStatus").textContent = `✓ फाइल लोड भयो: ${rec.uniqueId || rec.darta?.startNo || rec.recordId}`;
       renderPreview();
       try {

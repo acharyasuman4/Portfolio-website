@@ -155,6 +155,7 @@ issue_sarjamin: false,
       guthis: [],
       manualMoth: false,
       vargAutoTouched: false,
+      _isLoadedExisting: false,
       tipot: { missingDocs: [], notes: '' },
       flags: {
         has_haq: false, rec_namsari: true, rec_name_diff: false, rec_house: false,
@@ -683,6 +684,7 @@ const lateAmt = finSnap.perDeceased?.length > 1
     const found = listSavedCases().find(x => x.unique_id === norm);
     if (!found) return false;
     const base = createEmptyCase();
+    currentCase._isLoadedExisting = true;
     currentCase = Object.assign(base, found.payload);
     currentCase.suchanaMeta = Object.assign(base.suchanaMeta, found.payload.suchanaMeta || {});
     currentCase.tipot = Object.assign(base.tipot, found.payload.tipot || {});

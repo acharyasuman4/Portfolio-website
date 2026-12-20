@@ -574,8 +574,9 @@ const hakPhrase = (typeof buildHakSifarisPhrase === "function")
     }
 
     function rebuildBody() {
-      document.getElementById("bodyInput").value = buildFullTaukoText(currentRecord);
-      renderPreview();
+DocCustomEditHelper.clear(currentRecord, "sarjamin_tauko");
+document.getElementById("bodyInput").value = buildFullTaukoText(currentRecord);
+renderPreview();      
     }
 
     function loadRecordData(rec) {
@@ -583,7 +584,8 @@ const hakPhrase = (typeof buildHakSifarisPhrase === "function")
       const sel = document.getElementById("recordSelect");
       if (sel) sel.value = rec.recordId;
 
-      document.getElementById("bodyInput").value = buildFullTaukoText(rec);
+const autoBody = buildFullTaukoText(rec);
+DocCustomEditHelper.apply(rec, "sarjamin_tauko", "bodyInput", autoBody, renderPreview);
       document.getElementById("syncStatus").textContent = `✓ फाइल लोड भयो: ${rec.uniqueId || rec.darta?.startNo || rec.recordId}`;
       renderPreview();
     }

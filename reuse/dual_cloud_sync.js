@@ -235,6 +235,19 @@ function clearCloudLocalCache() {
       updatedBy: currentUser.email,
       _deleted: false
     };
+    const prevLoadedMs = Number(record.updatedAtMs || 0);
+    if (prevLoadedMs > 0) {
+      try {
+        const srv = await tDb.collection("namsari_records").doc(docId).get();
+        if (srv.exists) {
+          const sData = srv.data();
+          if ((sData.updatedAtMs || 0) > prevLoadedMs && sData.updatedBy && sData.updatedBy !== currentUser.email) {
+            const ok = confirm(`⚠️ सावधान! यो फाइल भर्खरै अर्को कर्मचारी (${sData.updatedBy}) द्वारा अपडेट भइसकेको छ।\n\nके तपाईं आफ्नो परिवर्तन सेभ गरी अघिल्लो अपडेट प्रतिस्थापन गर्न चाहनुहुन्छ?`);
+            if (!ok) return sData;
+          }
+        }
+      } catch {}
+    }
     await tDb.collection("namsari_records").doc(docId).set(payload, { merge: true });
   }
 
@@ -249,6 +262,28 @@ function clearCloudLocalCache() {
       updatedAt: new Date().toISOString(),
       updatedBy: currentUser.email
     }, { merge: true });
+  }
+
+  async function allocateNextMisilTransaction(officeCode, aaba, preferredNo = null) {
+    if (!tDb || !currentUser) return preferredNo || 1;
+    const docId = `${officeCode}__${aaba}`;
+    const ref = tDb.collection("misil_counters").doc(docId);
+    const assigned = await tDb.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const curNext = snap.exists ? Number(snap.data().nextNo || 1) : 1;
+      const pref = Number(preferredNo || 0);
+      const chosen = (pref > curNext) ? pref : curNext;
+      tx.set(ref, {
+        officeCode,
+        aaba,
+        nextNo: chosen + 1,
+        initialized: true,
+        updatedAt: new Date().toISOString(),
+        updatedBy: currentUser.email
+      }, { merge: true });
+      return chosen;
+    });
+    return assigned;
   }
 
   async function fetchPublicOffices() {
@@ -356,7 +391,7 @@ function clearCloudLocalCache() {
     submitPublicApplication,
     updatePublicSubmissionStatus, permanentDeleteNamsariRecord,
     deleteNamsariRecord,
-    fetchTrashedRecords,
+    fetchTrashedRecords, allocateNextMisilTransaction,
     recoverNamsariRecord,
     getCurrentUser: () => currentUser,
     getUserProfile: () => currentProfile,

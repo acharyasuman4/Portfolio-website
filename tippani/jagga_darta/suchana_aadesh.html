@@ -697,8 +697,9 @@ const hakPhrase = (typeof buildHakSifarisPhrase === "function")
     }
 
     function rebuildBody() {
-      document.getElementById("bodyInput").value = buildFullAadeshText(currentRecord);
-      renderPreview();
+DocCustomEditHelper.clear(currentRecord, "suchana_aadesh");
+document.getElementById("bodyInput").value = buildFullAadeshText(currentRecord);
+renderPreview();    
     }
 
     function loadRecordData(rec) {
@@ -706,8 +707,10 @@ const hakPhrase = (typeof buildHakSifarisPhrase === "function")
       const sel = document.getElementById("recordSelect");
       if (sel) sel.value = rec.recordId;
 
-      document.getElementById("bodyInput").value = buildFullAadeshText(rec);
-      const sharedDate = toNepaliDigits(rec.suchanaDate || "");
+const autoBody = buildFullAadeshText(rec);
+DocCustomEditHelper.apply(rec, "suchana_aadesh", "bodyInput", autoBody, renderPreview);
+
+const sharedDate = toNepaliDigits(rec.suchanaDate || "");
       document.getElementById("dateInput").value = sharedDate;
       document.getElementById("syncStatus").textContent = `✓ फाइल लोड भयो: ${rec.uniqueId || rec.darta?.startNo || rec.recordId}`;
 

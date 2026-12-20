@@ -316,6 +316,7 @@
         <h3 style="margin:0; color:#0f172a;">⚙️ कार्यालय व्यवस्थापन (मुख्य पत्र र बोधार्थ)</h3>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn btn-outline btn-sm" onclick="resetDefaultOffices()">↻ डेफल्ट रिसेट</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="saveAsDefaultChithiOffices()">⭐ डेफल्ट बनाउने</button>
           <button type="button" class="btn btn-success btn-sm" onclick="closeOfficeModal()">💾 सेभ गरी बन्द गर्नुहोस्</button>
         </div>
       </div>
@@ -344,6 +345,7 @@
   <script src="reuse/letterhead.js"></script>
     <script src="script/nepali_date_tool.js"></script>
     <script src="script/location_helper.js"></script>
+    <script src="script/common_helper.js"></script>
 
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
@@ -577,9 +579,9 @@ function buildChithiApplicantsPhrase(apps, defaultDist) {
     }
     
     function rebuildBody() {
-      document.getElementById("bodyInput").value = buildChithiBodyText(currentRecord);
-      renderPreview();
-    }
+DocCustomEditHelper.clear(currentRecord, "suchana_chithi");
+document.getElementById("bodyInput").value = buildChithiBodyText(currentRecord);
+renderPreview();    }
 
     // ================= OFFICE MODAL MANAGEMENT =================
     function updateOfficeSummary() {
@@ -594,12 +596,27 @@ function buildChithiApplicantsPhrase(apps, defaultDist) {
       document.getElementById("officeModal").classList.add("open");
     }
 
-    function closeOfficeModal() {
-      document.getElementById("officeModal").classList.remove("open");
-      localStorage.setItem(CHITHI_OFFICES_KEY, JSON.stringify(offices));
-      updateOfficeSummary();
-      renderPreview();
-    }
+function closeOfficeModal() {
+  document.getElementById("officeModal").classList.remove("open");
+  if (currentRecord) {
+    currentRecord.suchanaChithiOffices = JSON.parse(JSON.stringify(offices));
+    try {
+      window.parent.postMessage({
+        type: "UPDATE_RECORD_META",
+        recordId: currentRecord.recordId,
+        patch: { suchanaChithiOffices: currentRecord.suchanaChithiOffices }
+      }, "*");
+    } catch {}
+  }
+  updateOfficeSummary();
+  renderPreview();
+}
+
+function saveAsDefaultChithiOffices() {
+  localStorage.setItem(CHITHI_OFFICES_KEY, JSON.stringify(offices));
+  alert("✓ हालको कार्यालय सूचीलाई सबै नयाँ फाइलको लागि डेफल्ट सेट गरियो!");
+}
+
 
     function renderModalOffices() {
       const html = offices.sort((a, b) => a.sn - b.sn).map(o => `
@@ -695,32 +712,35 @@ function buildChithiApplicantsPhrase(apps, defaultDist) {
         return `${finalName} ${o.addr}${sep}${o.desc}`.trim();
       });
       // जग्गा रहेको स्थान हकभोग सिफारिसको वडा कार्यालयभन्दा फरक परेमा बोधार्थमा स्वतः थप्ने
-      if (typeof LocationHelper !== "undefined" && currentRecord && Array.isArray(currentRecord.lands)) {
+// जग्गा र सबै निवेदकको ठेगानामध्ये हकभोगको वडाभन्दा फरक भएमा बोधार्थमा स्वतः थप्ने
+      if (typeof LocationHelper !== "undefined" && currentRecord) {
         const gs = getGlobalSettings();
         const defDist = gs.def_dist || "सिन्धुपाल्चोक";
         const hakNormLocal = LocationHelper.normalizeNepali(localName);
         const hakWardEng = toEnglishDigits(wardNo).replace(/[^0-9]/g, "");
 
         const extraWardKeys = new Set();
-        currentRecord.lands.forEach(l => {
-          const matches = LocationHelper.findBySabik(l.sabik, l.ward, defDist);
-          matches.forEach(m => {
-            const mLocNorm = LocationHelper.normalizeNepali(m.local);
-            const mWardEng = toEnglishDigits(m.ward).replace(/[^0-9]/g, "");
-            if (mLocNorm === hakNormLocal && mWardEng === hakWardEng) return;
+        const tryAddWard = (m) => {
+          if (!m || !m.local || !m.ward) return;
+          const mLocNorm = LocationHelper.normalizeNepali(m.local);
+          const mWardEng = toEnglishDigits(m.ward).replace(/[^0-9]/g, "");
+          if (mLocNorm === hakNormLocal && mWardEng === hakWardEng) return;
 
-            const uniqKey = `${mLocNorm}__${mWardEng}`;
-            if (extraWardKeys.has(uniqKey)) return;
-            extraWardKeys.add(uniqKey);
+          const uniqKey = `${mLocNorm}__${mWardEng}`;
+          if (extraWardKeys.has(uniqKey)) return;
+          extraWardKeys.add(uniqKey);
 
-            const line = `श्री ${m.local} ${m.ward} नं. वडा कार्यालय, ${defDist}: सूचना टाँस गरी जानकारी पठाइदिनुहुन ।`;
-            if (!processedCC.includes(line)) {
-              processedCC.push(line);
-            }
-          });
+          const line = `श्री ${m.local} ${m.ward} नं. वडा कार्यालय, ${defDist}: सूचना टाँस गरी जानकारी पठाइदिनुहुन ।`;
+          if (!processedCC.includes(line)) processedCC.push(line);
+        };
+
+        (currentRecord.lands || []).forEach(l => {
+          LocationHelper.findBySabik(l.sabik, l.ward, defDist).forEach(tryAddWard);
+        });
+        (currentRecord.applicants || []).forEach(a => {
+          LocationHelper.resolveAddressToLocalWard(a.address, a.permDistrict || defDist).forEach(tryAddWard);
         });
       }
-
       return { main, processedCC };
     }
 
@@ -760,15 +780,37 @@ function buildChithiApplicantsPhrase(apps, defaultDist) {
     }
 
     function loadRecordData(rec) {
+
+
+
+if (Array.isArray(rec.suchanaChithiOffices) && rec.suchanaChithiOffices.length > 0) {
+  offices = JSON.parse(JSON.stringify(rec.suchanaChithiOffices));
+} else {
+  offices = (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CHITHI_OFFICES_KEY) || "null");
+      if (Array.isArray(saved) && saved.length) return saved;
+    } catch {}
+    return getDefaultOffices();
+  })();
+}
+updateOfficeSummary();
+
+
       currentRecord = rec;
       const sel = document.getElementById("recordSelect");
       if (sel) sel.value = rec.recordId;
 
       document.getElementById("localInput").value = toNepaliDigits(rec.sifaris?.hak?.local || "");
       document.getElementById("wardInput").value = toNepaliDigits(rec.sifaris?.hak?.ward || "");
-      document.getElementById("bodyInput").value = buildChithiBodyText(rec);
+const autoBody = buildChithiBodyText(rec);
+if (typeof DocCustomEditHelper !== "undefined") {
+  DocCustomEditHelper.apply(rec, "suchana_chithi", "bodyInput", autoBody, renderPreview);
+} else {
+  document.getElementById("bodyInput").value = autoBody;
+}
 
-      const sharedDate = toNepaliDigits(rec.suchanaDate || "");
+const sharedDate = toNepaliDigits(rec.suchanaDate || "");
       document.getElementById("dateInput").value = sharedDate;
       if (sharedDate) {
         updateFiscalFromDate(sharedDate);

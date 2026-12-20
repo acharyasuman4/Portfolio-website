@@ -465,6 +465,7 @@
   <script src="/tippani/common/letterhead.js" onerror="this.onerror=null; this.src='/reuse/letterhead.js';"></script>
   <script src="script/common_helpers.js"></script>
   <script src="script/nepali_date_tool.js"></script>
+  
 
   <script>
     const MAIN_RECORDS_KEY = "bhumi_land_records_v1";
@@ -844,16 +845,20 @@ const napiOwnerPhrase = (typeof buildNapiOwnerPhrase === "function")
 
     function rebuildBodyFromRecord() {
       if (!currentRecord) return;
-      document.getElementById("noticeBodyInput").value = buildFullNoticeBody(currentRecord);
-      renderPreview();
+DocCustomEditHelper.clear(currentRecord, "suchana");
+document.getElementById("noticeBodyInput").value = buildFullNoticeBody(currentRecord);
+renderPreview();
     }
 
     function loadRecordData(rec) {
       currentRecord = rec;
       const sel = document.getElementById("recordSelect");
       if (sel) sel.value = rec.recordId;
+      
 
-      document.getElementById("noticeBodyInput").value = buildFullNoticeBody(rec);
+const autoBody = buildFullNoticeBody(rec);
+DocCustomEditHelper.apply(rec, "suchana", "noticeBodyInput", autoBody, renderPreview);
+
       document.getElementById("pubDateInput").value = toNepaliDigits(rec.suchanaDate || "");
       document.getElementById("syncStatus").textContent = `✓ फाइल लोड भयो: ${rec.uniqueId || rec.darta?.startNo || rec.recordId}`;
 

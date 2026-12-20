@@ -1018,7 +1018,8 @@ try {
     }
 
     function rebuildBody() {
-      document.getElementById("bodyInput").value = buildFullSarjaminChithiBody(currentRecord);
+DocCustomEditHelper.clear(currentRecord, "sarjamin_chithi");
+document.getElementById("bodyInput").value = buildFullSarjaminChithiBody(currentRecord);
       renderPreview();
     }
 
@@ -1059,7 +1060,8 @@ employees = loadEmployees();
 
       // document.getElementById("localInput").value = toNepaliDigits(rec.sifaris?.hak?.local || "");
       // document.getElementById("wardInput").value = toNepaliDigits(rec.sifaris?.hak?.ward || "");
-      document.getElementById("bodyInput").value = buildFullSarjaminChithiBody(rec);
+const autoBody = buildFullSarjaminChithiBody(rec);
+DocCustomEditHelper.apply(rec, "sarjamin_chithi", "bodyInput", autoBody, renderPreview);
 
       const sharedDate = toNepaliDigits(rec.sarjaminDate || "");
       document.getElementById("dateInput").value = sharedDate;

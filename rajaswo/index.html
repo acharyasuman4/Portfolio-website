@@ -9,6 +9,8 @@
 </head>
 <body>
 
+  
+
   <div class="top-bar no-print">
     <div class="top-group">
       <a href="/" class="top-btn" style="background:#334155;">🏠 होम</a>
@@ -24,12 +26,14 @@
   </div>
 
   <div class="tabs-bar no-print">
-    <div class="tabs-list" id="r_tabs_list">
+<div class="tabs-list" id="r_tabs_list">
       <button class="tab-btn active" data-rtab="dashboard" onclick="RajaswoApp.switchTab('dashboard', this)">📊 ड्यासबोर्ड</button>
       <button class="tab-btn" data-rtab="reports" onclick="RajaswoApp.switchTab('reports', this)">📑 विवरण र रिपोर्ट</button>
+      <button class="tab-btn" data-rtab="official_monthly" onclick="RajaswoApp.switchTab('official_monthly', this)">🗓️ मासिक राजस्व विवरण</button>
+      <button class="tab-btn" data-rtab="pragati_21" onclick="RajaswoApp.switchTab('pragati_21', this)">📋 मासिक प्रगति</button>
       <button class="tab-btn" id="r_tab_settings" data-rtab="settings" onclick="RajaswoApp.switchTab('settings', this)" style="display:none;">⚙️ सेटिङ (फाँट/शीर्षक)</button>
     </div>
-    <div id="r_today_banner" class="today-date-banner">आजको मिति लोड हुँदैछ...</div>
+        <div id="r_today_banner" class="today-date-banner">आजको मिति लोड हुँदैछ...</div>
   </div>
 
   <div class="container" id="r_main_container">लोड हुँदैछ...</div>
@@ -88,8 +92,12 @@
   <script src="../reuse/component_loader.js?v=1.0"></script>
   <script src="../reuse/dual_cloud_sync.js?v=1.0"></script>
   <script src="../reuse/dual_office_admin.js?v=1.0"></script>
-  <script src="../reuse/rajaswo_bridge.js?v=1.0"></script>
-  <script src="./js/rajaswo_app.js?v=1.0"></script>
+<script src="../reuse/rajaswo_bridge.js?v=1.2"></script>
+  <script src="../reuse/pragati_store.js?v=1.0"></script>
+  <script src="./js/monthly_official_report.js?v=1.0"></script>
+  <script src="./js/pragati_21_ui.js?v=1.0"></script>
+  <script src="./js/rajaswo_app.js?v=1.2"></script>
+    
 
   <script>
     function openRajaswoLogin() {
@@ -153,12 +161,22 @@
       if (typeof NepaliDateTool.attachGlobalNepaliInputHandler === 'function') NepaliDateTool.attachGlobalNepaliInputHandler();
       ComponentLoader.renderTodayDateBanner('r_today_banner');
       RajaswoApp.init();
-      RajaswoBridge.subscribe(() => {
+RajaswoBridge.subscribe(() => {
+        const p = RajaswoBridge.getMyProfile();
+        const fantBadge = document.getElementById('r_hdr_fant');
         const tabSet = document.getElementById('r_tab_settings');
-        if (tabSet) tabSet.style.display = RajaswoBridge.isRajaswoAdmin() ? 'inline-block' : 'none';
+        const myFant = RajaswoBridge.getMyFant();
+        const isRAdmin = RajaswoBridge.isRajaswoAdmin();
+        if (fantBadge && p) {
+          if (myFant) {
+            fantBadge.style.display = 'inline-block';
+            fantBadge.textContent = `फाँट: ${myFant}${isRAdmin ? ' (Admin)' : ''}`;
+          }
+        }
+        if (tabSet) tabSet.style.display = isRAdmin ? 'inline-block' : 'none';
         RajaswoApp.render();
       });
-      DualCloudSync.init(
+            DualCloudSync.init(
         (authInfo) => {
           if (authInfo?.mode === 'online') RajaswoBridge.startSync();
           refreshAuthUI(authInfo);

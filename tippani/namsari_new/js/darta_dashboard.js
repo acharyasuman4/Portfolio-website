@@ -205,7 +205,7 @@
     });
   }
 
-  function openNamsariRajaswoModal(caseObj) {
+function openNamsariRajaswoModal(caseObj) {
     if (typeof RajaswoBridge === 'undefined') return alert('RajaswoBridge लोड भएको छैन ।');
     const p = caseObj.payload || {};
     const cfg = RajaswoBridge.getOfficeConfig(caseObj.officeCode);
@@ -240,6 +240,7 @@
         payMode: 'voucher',
         refNo: '',
         dateBS: defaultDt,
+        reportDateBS: '',
         payerName: payerDefault,
         amountsByHead: { sewa: expSewa, late: expLate, labh: expLabh }
       }]
@@ -264,6 +265,21 @@
 
     modal.querySelector('#nr_uid_lbl').textContent = NepaliUtils.toNepNum(caseObj.unique_id);
     const body = modal.querySelector('#nr_body');
+
+    const buildNrRepHtml = (ln, li) => {
+      const tBS = NepaliDateTool.getTodayBS();
+      const pEng = NepaliUtils.toEngStr(ln.dateBS || rec.dateBS).split(/[।/.\-]/).map(Number);
+      const isDiff = tBS && pEng.length >= 2 && (pEng[0] !== tBS.year || pEng[1] !== tBS.month);
+      if (!isDiff && !ln.reportDateBS) return '';
+      const ms = NepaliDateTool.NEP_MONTHS || [];
+      const curY = tBS ? tBS.year : 2083;
+      const rp = ln.reportDateBS ? NepaliUtils.toEngStr(ln.reportDateBS).split(/[।/.\-]/).map(Number) : pEng;
+      return `<div style="margin-top:6px; padding:5px 8px; background:#fffbeb; border:1px dashed #f59e0b; border-radius:6px; font-size:12.5px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <b>📅 भौचर मिति हालको महिनाभन्दा फरक भएकाले प्रतिवेदन महिना छान्नुहोस्:</b>
+        <select class="input-box nr-rep-y" data-i="${li}" style="width:auto; margin:0; padding:2px 6px;">${[curY - 1, curY, curY + 1].map(y => `<option value="${y}" ${rp[0] === y ? 'selected' : ''}>${NepaliUtils.toNepNum(y)}</option>`).join('')}</select>
+        <select class="input-box nr-rep-m" data-i="${li}" style="width:auto; margin:0; padding:2px 6px;">${ms.map((m, mi) => `<option value="${mi + 1}" ${rp[1] === (mi + 1) ? 'selected' : ''}>${m}</option>`).join('')}</select>
+      </div>`;
+    };
 
     const renderBody = () => {
       let enteredSum = 0;
@@ -303,13 +319,14 @@
             <div style="display:grid; grid-template-columns:1.1fr 1fr 1fr 1.5fr auto; gap:6px; align-items:end; margin-bottom:8px;">
               <div><label>माध्यम:</label><select class="input-box nr-mode" data-i="${li}" style="margin:0;"><option value="voucher" ${ln.payMode !== 'cash' ? 'selected' : ''}>🏦 बैङ्क भौचर</option><option value="cash" ${ln.payMode === 'cash' ? 'selected' : ''}>💵 नगद रसिद</option></select></div>
               <div><label>${ln.payMode === 'cash' ? 'रसिद नं.' : 'भौचर नं.'}:</label><input type="text" class="input-box nr-in nr-ref-inp" data-i="${li}" data-f="refNo" value="${ln.refNo || ''}" style="margin:0;"></div>
-              <div><label>मिति:</label><input type="text" class="input-box bs-date-input nr-in" maxlength="10" data-i="${li}" data-f="dateBS" value="${ln.dateBS || rec.dateBS}" style="margin:0;"></div>
+              <div><label>भौचर तिरेको मिति:</label><input type="text" class="input-box bs-date-input nr-in" maxlength="10" data-i="${li}" data-f="dateBS" value="${ln.dateBS || rec.dateBS}" style="margin:0;"></div>
               <div><label>बुझाउनेको नाम:</label><input type="text" class="input-box nr-in" data-i="${li}" data-f="payerName" value="${ln.payerName || ''}" style="margin:0;"></div>
               ${rec.lines.length > 1 ? `<button type="button" class="btn btn-red nr-del" data-i="${li}" style="width:auto; margin:0; padding:6px 10px;">×</button>` : '<span></span>'}
             </div>
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:6px;">
               ${cfg.heads.map(h => `<div><label>${h.name}:</label><input type="text" class="input-box nr-amt" data-i="${li}" data-h="${h.id}" value="${ln.amountsByHead?.[h.id] ? NepaliUtils.toNepNum(ln.amountsByHead[h.id]) : ''}" placeholder="०" style="margin:0;"></div>`).join('')}
             </div>
+            <div id="nr_rep_slot_${li}">${buildNrRepHtml(ln, li)}</div>
           </div>`).join('')}
 
         <div style="text-align:right; margin-top:10px;">
@@ -317,19 +334,47 @@
         </div>
       `;
 
+      const bindNrRepSlot = (li) => {
+        const slot = body.querySelector('#nr_rep_slot_' + li);
+        if (!slot) return;
+        const yEl = slot.querySelector('.nr-rep-y'), mEl = slot.querySelector('.nr-rep-m');
+        if (yEl && mEl) {
+          const sync = () => {
+            rec.lines[li].reportDateBS = NepaliUtils.toNep(`${yEl.value}।${String(mEl.value).padStart(2, '0')}।01`);
+          };
+          yEl.onchange = sync;
+          mEl.onchange = sync;
+        }
+      };
+      rec.lines.forEach((_, li) => bindNrRepSlot(li));
+
       body.querySelector('#nr_local').onchange = e => { rec.localLevel = e.target.value; };
       body.querySelector('#nr_fant').onchange = e => { rec.fantName = e.target.value; };
       body.querySelector('#nr_date').oninput = e => { rec.dateBS = e.target.value; };
       body.querySelector('#nr_add_line').onclick = () => {
-        rec.lines.push({ payMode: 'voucher', refNo: '', dateBS: rec.dateBS, payerName: payerDefault, amountsByHead: {} });
+        rec.lines.push({ payMode: 'voucher', refNo: '', dateBS: rec.dateBS, reportDateBS: '', payerName: payerDefault, amountsByHead: {} });
         renderBody();
       };
       body.querySelectorAll('.nr-mode').forEach(sel => { sel.onchange = e => { rec.lines[Number(sel.dataset.i)].payMode = e.target.value; renderBody(); }; });
       body.querySelectorAll('.nr-del').forEach(b => { b.onclick = () => { rec.lines.splice(Number(b.dataset.i), 1); renderBody(); }; });
+
       body.querySelectorAll('.nr-in').forEach(inp => {
-        inp.oninput = e => { rec.lines[Number(inp.dataset.i)][inp.dataset.f] = e.target.value; };
+        inp.oninput = e => {
+          const li = Number(inp.dataset.i), f = inp.dataset.f;
+          rec.lines[li][f] = e.target.value;
+          if (f === 'dateBS') {
+            const tBS = NepaliDateTool.getTodayBS();
+            const pEng = NepaliUtils.toEngStr(e.target.value).split(/[।/.\-]/).map(Number);
+            if (tBS && pEng.length >= 2 && pEng[0] === tBS.year && pEng[1] === tBS.month) {
+              rec.lines[li].reportDateBS = '';
+            }
+            const slot = body.querySelector('#nr_rep_slot_' + li);
+            if (slot) { slot.innerHTML = buildNrRepHtml(rec.lines[li], li); bindNrRepSlot(li); }
+          }
+        };
         inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); body.querySelector('#nr_save_btn').click(); } };
       });
+
       body.querySelectorAll('.nr-amt').forEach(inp => {
         inp.oninput = e => {
           const i = Number(inp.dataset.i), h = inp.dataset.h;
@@ -343,7 +388,9 @@
             lbl.textContent = d2 === 0 ? '✅ भरिएको रकम मिल्यो' : `भरिएको: रू. ${NepaliUtils.toNepNum(sum)} (फरक: रू. ${NepaliUtils.toNepNum(d2)})`;
           }
         };
+        inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); body.querySelector('#nr_save_btn').click(); } };
       });
+
       body.querySelector('#nr_save_btn').onclick = async () => {
         await RajaswoBridge.saveRecord(rec);
         modal.style.display = 'none';
@@ -452,7 +499,7 @@
         if (!refNo) { alert('कृपया भौचर / रसिद नं. भर्नुहोस् ।'); tr.querySelector('.prq-ref').focus(); return; }
 
         const p = c.payload || {};
-        const dt = p.meta?.misil_date || NepaliDateTool.getTodayBS()?.formatted || '';
+const dt = p.meta?.misil_date || NepaliDateTool.getTodayBS()?.formatted || '';
         const sewa = NepaliUtils.n2e(tr.querySelector('.prq-sewa').value);
         const late = NepaliUtils.n2e(tr.querySelector('.prq-late').value);
         const labh = NepaliUtils.n2e(tr.querySelector('.prq-labh').value);

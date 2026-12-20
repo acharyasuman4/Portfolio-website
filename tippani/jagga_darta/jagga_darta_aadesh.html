@@ -589,9 +589,11 @@ function buildOrderBody(rec) {
     }
 
     function rebuildOrderAndTapasil() {
-      document.getElementById("orderBodyInput").value = buildOrderBody(currentRecord);
-      document.getElementById("tapasilPointsInput").value = buildTapasilPoints(currentRecord);
-      renderPreview();
+
+      DocCustomEditHelper.clear(currentRecord, "darta_aadesh");
+document.getElementById("orderBodyInput").value = buildOrderBody(currentRecord);
+document.getElementById("tapasilPointsInput").value = buildTapasilPoints(currentRecord);
+renderPreview();
     }
 
     // ================= FINAL KAIFIYAT PER KITTA =================
@@ -747,7 +749,9 @@ function notifyDocActivity(docKey) {
       const sel = document.getElementById("recordSelect");
       if (sel) sel.value = rec.recordId;
 
-      rebuildOrderAndTapasil();
+const autoOrder = buildOrderBody(rec);
+DocCustomEditHelper.apply(rec, "darta_aadesh", "orderBodyInput", autoOrder, renderPreview);
+document.getElementById("tapasilPointsInput").value = buildTapasilPoints(rec);
 
 if (rec.dartaAadeshDate && rec.dartaAadeshDate.trim()) {
         document.getElementById("quickBsDateInput").value = toNepaliDigits(rec.dartaAadeshDate);

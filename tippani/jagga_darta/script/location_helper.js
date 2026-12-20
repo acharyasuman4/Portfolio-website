@@ -11,19 +11,42 @@
   function toEng(str) { return String(str ?? "").replace(/[०-९]/g, d => NEP_DIGITS.indexOf(d)); }
 
   // नेपाली हिज्जे सामान्यीकरण (कुन्चोक == कुञ्चोक == कून्चोक, बाह्रविसे == वाह्रबिसे == बाह्रबीसे)
-  function normalizeNepali(str) {
+function normalizeNepali(str) {
     return toEng(String(str || ""))
       .trim()
       .toLowerCase()
       .replace(/\u200d|\u200c/g, "")
       .replace(/व/g, "ब")
       .replace(/[शष]/g, "स")
+      .replace(/ई/g, "इ")
+      .replace(/ऊ/g, "उ")
       .replace(/ी/g, "ि")
       .replace(/ू/g, "ु")
       .replace(/ँ/g, "")
       .replace(/[ङञणम]्/g, "न्")
       .replace(/ं/g, "न्")
       .replace(/[\s\-.,।()]/g, "");
+  }
+
+  // मात्रा/ह्रस्व-दीर्घ गल्ती भए पनि (जस्तै: बाह्रिविसे == बाह्रविसे, ईर्खु == इर्खु) मिलाउने
+  function toConsonantSkeleton(str) {
+    return normalizeNepali(str)
+      .replace(/[ािुृेैोौ्]/g, "");
+  }
+
+  function editDistance(a, b) {
+    const m = a.length, n = b.length;
+    if (Math.abs(m - n) > 2) return 99;
+    const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      }
+    }
+    return dp[m][n];
   }
 
   async function loadLocationData() {
@@ -80,13 +103,13 @@
     return false;
   }
 
-  // साविक गा.वि.स. र वडा बाट हालको स्थानीय तह र वडा खोज्ने
-  function findBySabik(sabikName, wardStr, districtName) {
+function findBySabik(sabikName, wardStr, districtName) {
     if (!_cachedJsonData || !sabikName) return [];
     const dist = findDistrictObj(_cachedJsonData, districtName);
     if (!dist) return [];
 
     const targetVdc = normalizeNepali(sabikName);
+    const targetSkel = toConsonantSkeleton(sabikName);
     const wardNum = parseInt(toEng(wardStr || "").replace(/[^0-9]/g, ""), 10);
     const matches = [];
 
@@ -94,7 +117,8 @@
       (loc.mapping || []).forEach(m => {
         (m.links || []).forEach(lnk => {
           const vNorm = normalizeNepali(lnk.vdc);
-          if (vNorm === targetVdc && wardMatchesOldW(lnk.oldW, isNaN(wardNum) ? null : wardNum)) {
+          const vSkel = toConsonantSkeleton(lnk.vdc);
+          if ((vNorm === targetVdc || (targetSkel && vSkel === targetSkel)) && wardMatchesOldW(lnk.oldW, isNaN(wardNum) ? null : wardNum)) {
             if (!matches.some(x => x.local === loc.name && x.ward === toNep(m.wardNo))) {
               matches.push({ local: loc.name, ward: toNep(m.wardNo), matchedVdc: lnk.vdc, source: "sabik" });
             }
@@ -103,13 +127,12 @@
       });
     });
 
-    // यदि ठ्याक्कै नमिले आंशिक (contains) मिलान खोज्ने
-    if (matches.length === 0 && targetVdc.length >= 2) {
+    if (matches.length === 0 && targetSkel.length >= 2) {
       (dist.locals || []).forEach(loc => {
         (loc.mapping || []).forEach(m => {
           (m.links || []).forEach(lnk => {
-            const vNorm = normalizeNepali(lnk.vdc);
-            if ((vNorm.includes(targetVdc) || targetVdc.includes(vNorm)) && wardMatchesOldW(lnk.oldW, isNaN(wardNum) ? null : wardNum)) {
+            const vSkel = toConsonantSkeleton(lnk.vdc);
+            if ((vSkel.includes(targetSkel) || targetSkel.includes(vSkel)) && wardMatchesOldW(lnk.oldW, isNaN(wardNum) ? null : wardNum)) {
               if (!matches.some(x => x.local === loc.name && x.ward === toNep(m.wardNo))) {
                 matches.push({ local: loc.name, ward: toNep(m.wardNo), matchedVdc: lnk.vdc, source: "sabik_fuzzy" });
               }
@@ -121,6 +144,7 @@
 
     return matches;
   }
+
 
   // हालको स्थानीय तह नाम मिलान
   function findByCurrentLocal(localText, wardStr, districtName) {
@@ -192,16 +216,33 @@
   function filterSabikVdcs(query, districtName) {
     const all = getSabikVdcsForDistrict(districtName);
     const qNorm = normalizeNepali(query);
-    if (!qNorm) return all;
-    const prefix = [];
-    const partial = [];
+    const qSkel = toConsonantSkeleton(query);
+    if (!qNorm && !qSkel) return all;
+
+    const scored = [];
     all.forEach(v => {
       const vNorm = normalizeNepali(v);
-      if (vNorm.startsWith(qNorm)) prefix.push(v);
-      else if (vNorm.includes(qNorm)) partial.push(v);
+      const vSkel = toConsonantSkeleton(v);
+      let score = 0;
+
+      if (vNorm.startsWith(qNorm)) score = 100;
+      else if (qSkel && vSkel.startsWith(qSkel)) score = 90;
+      else if (vNorm.includes(qNorm)) score = 70;
+      else if (qSkel && vSkel.includes(qSkel)) score = 60;
+      else if (qSkel.length >= 2) {
+        const prefixSlice = vSkel.slice(0, Math.min(vSkel.length, qSkel.length + 1));
+        if (editDistance(qSkel, prefixSlice) <= 1 || editDistance(qSkel, vSkel) <= 2) {
+          score = 40;
+        }
+      }
+
+      if (score > 0) scored.push({ v, score });
     });
-    return [...prefix, ...partial];
+
+    scored.sort((a, b) => b.score - a.score || a.v.localeCompare(b.v, "ne"));
+    return scored.map(x => x.v);
   }
+
 
   // कुल क्षेत्रफल गणना (रोपनी र वर्ग मि. दुवै)
   function calculateTotalLandArea(lands) {
