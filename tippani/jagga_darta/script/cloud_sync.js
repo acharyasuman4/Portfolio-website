@@ -132,7 +132,10 @@ const CloudSync = (function () {
       name: docData?.name || email.split("@")[0],
       pad: docData?.pad || "",
       role: docData?.role || "staff",
-      officeCode: docData?.officeCode || ""
+      officeCode: docData?.officeCode || "",
+          groupId: docData?.groupId || "",
+    groupName: docData?.groupName || ""
+
     };
     return currentProfile;
   }
@@ -144,6 +147,9 @@ const CloudSync = (function () {
         const myCode = currentProfile.officeCode || "__NONE__";
         return all.filter(r => r.officeCode === myCode);
       }
+      if (currentProfile && currentProfile.role === "group_viewer") {
+      return all.filter(r => r.officeCode === currentProfile.officeCode && r.groupId === currentProfile.groupId);
+    }
       return all;
     }
     return idbGetFromStore(OFFLINE_STORE);
@@ -192,9 +198,12 @@ const CloudSync = (function () {
     if (!isOwner && !currentProfile.officeCode) return;
 
     const sinceMs = Number(localStorage.getItem(LAST_SYNC_KEY) || "0");
-    let query = isOwner
-      ? db.collection("records").where("updatedAtMs", ">", sinceMs)
-      : db.collection("records").where("officeCode", "==", currentProfile.officeCode);
+
+      let query = isOwner
+  ? db.collection("records").where("updatedAtMs", ">", sinceMs)
+  : (currentProfile.role === "group_viewer"
+      ? db.collection("records").where("groupId", "==", currentProfile.groupId)
+      : db.collection("records").where("officeCode", "==", currentProfile.officeCode));
 
     unsubscribeRealtime = query.onSnapshot(async (snap) => {
       if (snap.empty) return;
@@ -231,7 +240,9 @@ snap.docChanges().forEach(change => {
       let q = db.collection("records");
       if (lastMs > 0) q = q.where("updatedAtMs", ">", lastMs);
       snap = await q.get();
-    } else {
+    }
+    else if (currentProfile.role === "group_viewer") { snap = await db.collection("records").where("groupId", "==", currentProfile.groupId).get(); }
+    else {
       if (lastMs > 0) {
         try {
           snap = await db.collection("records")
@@ -248,6 +259,7 @@ snap.docChanges().forEach(change => {
           .where("officeCode", "==", currentProfile.officeCode)
           .get();
       }
+      
     }
 
     const fetched = [];

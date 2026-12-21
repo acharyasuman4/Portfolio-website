@@ -1029,6 +1029,7 @@
         <button class="btn btn-sm btn-outline hidden" id="btnOfficeAdmin"
           style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
           onclick="OfficeAdmin.openOfficeAdminModal()">🏢 कार्यालय/युजर</button>
+          <button class="btn btn-sm btn-outline hidden" id="btnGroupManager" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)" onclick="GroupPortal.openGroupManagerModal()">👥 फाइल ग्रुप</button>
         <button class="btn btn-sm btn-outline"
           style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"
           onclick="openSavedFilesModal()">📂 सेभ भएका फाइलहरू (<span id="savedCount">०</span>)</button>
@@ -1066,6 +1067,7 @@
   <main class="container">
     <!-- Data Entry Module -->
     <!-- Data Entry Module (Dashboard + Fullscreen Wizard Popup) -->
+     <div id="groupPortalRoot" class="hidden"></div>
     <div id="module-data-entry">
       <!-- Prominent Login Banner (लगइन नभएको बेला स्पष्ट देखिने) -->
       <div id="loginPromptBanner" class="login-banner hidden">
@@ -1191,6 +1193,12 @@
                   </label>
                 </div>
               </div>
+              <div class="form-group">
+           <label for="fileGroupSelect">फाइल ग्रुप (वकिल/लेखापढी - ऐच्छिक)</label>
+           <select id="fileGroupSelect">
+             <option value="">-- ग्रुप छैन (व्यक्तिगत) --</option>
+           </select>
+         </div>
 
               <div class="form-group">
                 <label for="startDartaNo">सुरू दर्ता नं.</label>
@@ -2165,6 +2173,7 @@
   <script src="script/location_helper.js"></script>
   <script src="script/session_manager.js"></script>
   <script src="script/public_inbox.js"></script>
+  <script src="script/group_portal.js"></script>
 
   <script>
 
@@ -3996,7 +4005,13 @@ SessionManager.registerAndWatchSession(user, CloudSync.getUserProfile(), doCloud
       record.darta.startNo = document.getElementById("startDartaNo").value.trim();
       record.darta.startDate = document.getElementById("startDartaDate").value.trim();
       record.darta.subjectDetail = document.getElementById("subjectDetail").value.trim();
+      const fgSel = document.getElementById("fileGroupSelect");
+   if (fgSel) {
+     record.groupId = fgSel.value;
+     record.groupName = fgSel.options[fgSel.selectedIndex]?.dataset?.name || "";
+   }
       updateUniqueIdDisplay();
+      
 
 
       // Step 3
@@ -4154,6 +4169,7 @@ SessionManager.registerAndWatchSession(user, CloudSync.getUserProfile(), doCloud
       document.getElementById("startDartaDate").value = record.darta.startDate || "";
       document.getElementById("subjectDetail").value = record.darta.subjectDetail || "";
       document.getElementById("subjectBaseText").textContent = getBaseSubjectText(record.darta.type);
+      GroupPortal.loadOfficeGroupsForDropdown(record.groupId || "");
       renderExtraDartas();
       updateUniqueIdDisplay();
       renderExtraQuestionsList();
@@ -4621,40 +4637,78 @@ SessionManager.registerAndWatchSession(user, CloudSync.getUserProfile(), doCloud
       return (typeof OfficeAdmin !== "undefined") ? OfficeAdmin.isAdmin() : false;
     }
 
-    function updateCloudHeaderUI(mode, user) {
+function updateCloudHeaderUI(mode, user) {
       const btnStatus = document.getElementById("btnCloudStatus");
       const btnSync = document.getElementById("btnManualSync");
       const btnUp = document.getElementById("btnUploadLocal");
       const btnTrash = document.getElementById("btnOpenTrash");
       const btnOfficeAdmin = document.getElementById("btnOfficeAdmin");
+      const btnInbox = document.getElementById("btnOfficeInbox");
+      const btnGroupMgr = document.getElementById("btnGroupManager");
       const loginBanner = document.getElementById("loginPromptBanner");
 
+      const dataEntryEl = document.getElementById("module-data-entry");
+      const placeholderEl = document.getElementById("module-placeholder");
+      const groupPortalEl = document.getElementById("groupPortalRoot");
+      const tabsBar = document.getElementById("moduleTabsBar");
+
       if (mode === "online" && user) {
-        const roleLabel = isOwnerUser() ? "Owner" : (isAdminOrOwnerUser() ? "Admin" : "Staff");
+        const isGroupView = (typeof GroupPortal !== "undefined") && GroupPortal.isGroupViewer();
+        const roleLabel = isOwnerUser()
+          ? "Owner"
+          : (isAdminOrOwnerUser() ? "Admin" : (isGroupView ? "ग्रुप" : "Staff"));
+
         if (btnStatus) btnStatus.textContent = `🟢 ${user.email.split("@")[0]} (${roleLabel})`;
-        if (btnSync) btnSync.classList.remove("hidden");
         if (loginBanner) loginBanner.classList.add("hidden");
+
+        if (isGroupView) {
+          if (btnSync) btnSync.classList.remove("hidden");
+          if (btnUp) btnUp.classList.add("hidden");
+          if (btnTrash) btnTrash.classList.add("hidden");
+          if (btnOfficeAdmin) btnOfficeAdmin.classList.add("hidden");
+          if (btnInbox) btnInbox.classList.add("hidden");
+          if (btnGroupMgr) btnGroupMgr.classList.add("hidden");
+          if (tabsBar) tabsBar.classList.add("hidden");
+          if (dataEntryEl) dataEntryEl.classList.add("hidden");
+          if (placeholderEl) placeholderEl.classList.add("hidden");
+          if (groupPortalEl) {
+            groupPortalEl.classList.remove("hidden");
+            GroupPortal.renderPortal();
+          }
+          return;
+        }
+
+        if (tabsBar) tabsBar.classList.remove("hidden");
+        if (groupPortalEl) groupPortalEl.classList.add("hidden");
+        if (currentModule === "डाटा इन्ट्री" && dataEntryEl) {
+          dataEntryEl.classList.remove("hidden");
+        }
+        if (btnSync) btnSync.classList.remove("hidden");
         if (btnTrash) btnTrash.classList.toggle("hidden", !isAdminOrOwnerUser());
         if (btnOfficeAdmin) btnOfficeAdmin.classList.toggle("hidden", !isAdminOrOwnerUser());
+        if (btnGroupMgr) btnGroupMgr.classList.toggle("hidden", !isAdminOrOwnerUser());
+        if (btnInbox) btnInbox.classList.remove("hidden");
         if (typeof updateOfflinePendingBadge === "function") updateOfflinePendingBadge();
-      } else if (mode === "needs_login") {
-        if (btnStatus) btnStatus.textContent = "🔐 अनलाइन लगइन";
-        if (btnSync) btnSync.classList.add("hidden");
-        if (btnUp) btnUp.classList.add("hidden");
-        if (loginBanner) loginBanner.classList.remove("hidden");
-        if (btnTrash) btnTrash.classList.add("hidden");
-        if (btnOfficeAdmin) btnOfficeAdmin.classList.add("hidden");
       } else {
-        if (btnStatus) btnStatus.textContent = "🟡 अफलाइन मोड";
+        if (btnStatus) btnStatus.textContent = mode === "needs_login" ? "🔐 अनलाइन लगइन" : "🟡 अफलाइन मोड";
+        if (tabsBar) tabsBar.classList.remove("hidden");
+        if (groupPortalEl) groupPortalEl.classList.add("hidden");
+        if (currentModule === "डाटा इन्ट्री" && dataEntryEl) {
+          dataEntryEl.classList.remove("hidden");
+        }
         if (btnSync) btnSync.classList.add("hidden");
         if (btnUp) btnUp.classList.add("hidden");
-        if (loginBanner) loginBanner.classList.remove("hidden");
         if (btnTrash) btnTrash.classList.add("hidden");
         if (btnOfficeAdmin) btnOfficeAdmin.classList.add("hidden");
+        if (btnGroupMgr) btnGroupMgr.classList.add("hidden");
+        if (btnInbox) btnInbox.classList.add("hidden");
+        if (loginBanner) loginBanner.classList.remove("hidden");
       }
 
       if (typeof renderDashboard === "function") renderDashboard();
     }
+    
+    
     async function openOfflineUploadModal() {
       if (!CloudSync.getCurrentUser()) {
         alert("अफलाइन फाइल अनलाइनमा पठाउन पहिले लगइन गर्नुहोस्।");
@@ -5191,6 +5245,9 @@ SessionManager.registerAndWatchSession(user, CloudSync.getUserProfile(), doCloud
     }
 
     function renderDashboard() {
+
+if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPortal.renderPortal(); return; }
+
       const all = getAllRecords();
       const counts = {
         all: all.length,

@@ -1,0 +1,411 @@
+// File: jagga_darta/script/group_portal.js
+(function (global) {
+  const NEP_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+  function toNep(str) { return String(str ?? "").replace(/[0-9]/g, d => NEP_DIGITS[Number(d)]); }
+  function toEng(str) { return String(str ?? "").replace(/[०-९]/g, d => NEP_DIGITS.indexOf(d)); }
+  function esc(t) {
+    return String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  let cachedOfficeGroups = [];
+
+  function getDaysDiffFromBsToToday(bsDateStr) {
+    if (!bsDateStr || typeof NepaliDateTool === "undefined") return null;
+    const parts = toEng(bsDateStr).split(/[।/.\-]/).filter(Boolean).map(Number);
+    if (parts.length < 3) return null;
+    const ad = NepaliDateTool.bsToAd(parts[0], parts[1], parts[2]);
+    if (!ad) return null;
+    const docUtc = Date.UTC(ad.year, ad.month - 1, ad.day);
+    const nepalNow = new Date(Date.now() + (5 * 60 + 45) * 60000);
+    const todayUtc = Date.UTC(nepalNow.getUTCFullYear(), nepalNow.getUTCMonth(), nepalNow.getUTCDate());
+    return Math.floor((todayUtc - docUtc) / 86400000);
+  }
+
+  function isGroupViewer() {
+    const p = CloudSync?.getUserProfile ? CloudSync.getUserProfile() : null;
+    return !!(p && p.role === "group_viewer");
+  }
+
+  // १. कार्यालयका फाइल ग्रुपहरू लोड गरी Step 1 को ड्रपडाउनमा भर्ने
+  async function loadOfficeGroupsForDropdown(selectedGroupId = "") {
+    const db = CloudSync?.getFirestore ? CloudSync.getFirestore() : null;
+    const p = CloudSync?.getUserProfile ? CloudSync.getUserProfile() : null;
+    const sel = document.getElementById("fileGroupSelect");
+    if (!db || !p) return [];
+
+    try {
+      const q = (p.role === "owner")
+        ? db.collection("file_groups")
+        : db.collection("file_groups").where("officeCode", "==", p.officeCode);
+      const snap = await q.get();
+      const list = [];
+      snap.forEach(d => {
+        const g = d.data();
+        if (!g.disabled) list.push(g);
+      });
+      cachedOfficeGroups = list;
+
+      if (sel) {
+        sel.innerHTML = `<option value="">-- ग्रुप छैन (व्यक्तिगत) --</option>` +
+          list.map(g => `<option value="${esc(g.groupId)}" data-name="${esc(g.groupName)}">${esc(g.groupName)} (${esc(g.officeCode)})</option>`).join("");
+        if (selectedGroupId) sel.value = selectedGroupId;
+      }
+      return list;
+    } catch (e) {
+      console.warn("Load groups error:", e);
+      return [];
+    }
+  }
+
+  // २. Admin/Owner को लागि फाइल ग्रुप व्यवस्थापन मोडल
+  async function openGroupManagerModal() {
+    if (typeof isAdminOrOwnerUser === "function" && !isAdminOrOwnerUser()) {
+      alert("फाइल ग्रुप बनाउने अधिकार केवल Office Admin वा Owner सँग मात्र छ।");
+      return;
+    }
+    let modal = document.getElementById("groupManagerModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.className = "modal-backdrop";
+      modal.id = "groupManagerModal";
+      modal.innerHTML = `
+        <div class="modal-box" style="max-width:860px; width:96%; max-height:90vh; overflow-y:auto;">
+          <div class="section-title">
+            <span>👥 फाइल ग्रुप (वकिल / लेखापढी) व्यवस्थापन</span>
+            <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('groupManagerModal').classList.remove('open')">✕</button>
+          </div>
+          <div class="sub-panel">
+            <div class="sub-panel-title">नयाँ फाइल ग्रुप र पासवर्ड बनाउनुहोस्</div>
+            <div class="form-grid" style="align-items:end;">
+              <div class="form-group"><label>ग्रुपको नाम (वकिल/फर्म)</label><input type="text" id="gmGroupName" placeholder="जस्तैः अधिवक्ता राम श्रेष्ठ" /></div>
+              <div class="form-group"><label>लगइन Email (आईडी)</label><input type="email" id="gmGroupEmail" data-no-nepali="1" placeholder="ram.law@office.com" /></div>
+              <div class="form-group"><label>पासवर्ड (६+ अक्षर)</label><input type="text" id="gmGroupPass" data-no-nepali="1" placeholder="Group@123" /></div>
+              <div class="form-group"><button type="button" class="btn btn-primary" onclick="GroupPortal.createGroupUI()">+ ग्रुप बनाउनुहोस्</button></div>
+            </div>
+          </div>
+          <div id="groupManagerListWrap">लोड हुँदैछ...</div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+    modal.classList.add("open");
+    await renderGroupManagerTable();
+  }
+
+  async function renderGroupManagerTable() {
+    const list = await loadOfficeGroupsForDropdown();
+    const wrap = document.getElementById("groupManagerListWrap");
+    if (!wrap) return;
+    if (list.length === 0) {
+      wrap.innerHTML = `<p style="color:var(--muted);">कुनै फाइल ग्रुप बनेको छैन।</p>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ग्रुपको नाम</th><th>लगइन Email</th><th>कार्यालय कोड</th><th>कार्य</th></tr></thead>
+          <tbody>
+            ${list.map(g => `
+              <tr>
+                <td><strong>${esc(g.groupName)}</strong></td>
+                <td>${esc(g.loginEmail)}</td>
+                <td><code>${esc(g.officeCode)}</code></td>
+                <td><button type="button" class="btn btn-danger btn-sm" onclick='GroupPortal.deleteGroupUI("${esc(g.groupId)}", "${esc(g.loginEmail)}")'>🗑️ हटाउनुहोस्</button></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  async function createGroupUI() {
+    const groupName = document.getElementById("gmGroupName").value.trim();
+    const email = document.getElementById("gmGroupEmail").value.trim().toLowerCase();
+    const pass = document.getElementById("gmGroupPass").value.trim();
+    const officeCode = OfficeAdmin.getCurrentOfficeCode();
+
+    if (!groupName || !email || pass.length < 6) {
+      alert("कृपया ग्रुपको नाम, इमेल र कम्तिमा ६ अक्षरको पासवर्ड भर्नुहोस्।");
+      return;
+    }
+
+    const db = CloudSync.getFirestore();
+    const groupId = "GRP-" + Date.now();
+
+    try {
+      let secApp = firebase.apps.find(a => a.name === "SecondaryUserCreator");
+      if (!secApp) secApp = firebase.initializeApp(CloudSync.FIREBASE_CONFIG, "SecondaryUserCreator");
+      const secAuth = secApp.auth();
+      try {
+        await secAuth.createUserWithEmailAndPassword(email, pass);
+        await secAuth.signOut();
+      } catch (e) {
+        if (e.code !== "auth/email-already-in-use") throw e;
+      }
+
+      await db.collection("app_users").doc(email).set({
+        email,
+        name: groupName,
+        pad: "ग्रुप युजर",
+        role: "group_viewer",
+        officeCode,
+        groupId,
+        groupName,
+        disabled: false,
+        createdBy: CloudSync.getCurrentUser().email,
+        createdAt: new Date().toLocaleString()
+      }, { merge: true });
+
+      await db.collection("file_groups").doc(groupId).set({
+        groupId,
+        groupName,
+        loginEmail: email,
+        officeCode,
+        disabled: false,
+        createdBy: CloudSync.getCurrentUser().email,
+        createdAt: new Date().toLocaleString()
+      });
+
+      document.getElementById("gmGroupName").value = "";
+      document.getElementById("gmGroupEmail").value = "";
+      document.getElementById("gmGroupPass").value = "";
+      await renderGroupManagerTable();
+      await loadOfficeGroupsForDropdown();
+      alert(`✓ फाइल ग्रुप "${groupName}" बन्यो!\nलगइन Email: ${email}\nपासवर्ड: ${pass}`);
+    } catch (err) {
+      alert("ग्रुप बनाउन समस्या आयो: " + err.message);
+    }
+  }
+
+  async function deleteGroupUI(groupId, loginEmail) {
+    if (!confirm("यो फाइल ग्रुप हटाउने? हटाएपछि उक्त ग्रुपको लगइन बन्द हुनेछ।")) return;
+    const db = CloudSync.getFirestore();
+    await db.collection("file_groups").doc(groupId).set({ disabled: true }, { merge: true });
+    if (loginEmail) {
+      await db.collection("app_users").doc(loginEmail.toLowerCase()).set({ disabled: true, role: "removed" }, { merge: true });
+    }
+    await renderGroupManagerTable();
+    await loadOfficeGroupsForDropdown();
+  }
+
+  // ३. समय-सीमा अनुसार प्रिन्ट अधिकार जाँच्ने नियम
+  function getGroupStagePermissions(r) {
+    // १) सूचना चरण (सूचना र सूचनाको चिठी): सूचनाको आदेश मितिले ७ दिनसम्म
+    const suchanaDiff = getDaysDiffFromBsToToday(r.suchanaDate);
+    const canSuchana = !!(r.suchanaDate && suchanaDiff !== null && suchanaDiff >= 0 && suchanaDiff <= 7);
+
+    // २) सर्जमिन चरण (सर्जमिनको चिठी र सर्जमिनको टाउको): सर्जमिन आदेश भएपछि प्रतिवेदन पेश नहुँदासम्म
+    const hasSarjaminOrder = !!(r.sarjaminDate && r.sarjaminDate.trim());
+    const hasPratibedan = !!(r.sarjaminPratibedanDate && r.sarjaminPratibedanDate.trim());
+    const canSarjamin = hasSarjaminOrder && !hasPratibedan;
+
+    // ३) पत्र चरण (नापीलाई पत्र र तिरोको लागि पत्र): जग्गा दर्ता आदेश मितिले ७ दिनसम्म
+    const dartaDiff = getDaysDiffFromBsToToday(r.dartaAadeshDate);
+    const canPatra = !!(r.dartaAadeshDate && dartaDiff !== null && dartaDiff >= 0 && dartaDiff <= 7);
+
+    return { canSuchana, suchanaDiff, canSarjamin, hasPratibedan, canPatra, dartaDiff };
+  }
+
+  // ४. लेखापढी / ग्रुप पोर्टल UI रेन्डर गर्ने
+  function renderGroupPortalView() {
+    const p = CloudSync.getUserProfile();
+    const container = document.getElementById("groupPortalRoot");
+    if (!p || p.role !== "group_viewer" || !container) return;
+
+    const all = (typeof getAllRecords === "function") ? getAllRecords() : [];
+    const q = toEng((document.getElementById("gpSearchInput")?.value || "").trim()).toLowerCase();
+    const filtered = q
+      ? all.filter(r =>
+          toEng(r.uniqueId || "").toLowerCase().includes(q) ||
+          (r.applicants || []).some(a => (a.name || "").toLowerCase().includes(q))
+        )
+      : all;
+
+    // सर्जमिन कार्यतालिकामा रहेका ग्रुपका फाइलहरू
+    const sarjaminList = all.filter(r =>
+      (r.sarjaminDate || r.sarjaminScheduledDate || r.sarjaminChithiCreated) && !r.sarjaminPratibedanDate
+    );
+
+    container.innerHTML = `
+      <div class="card" style="margin-bottom:14px;">
+        <div class="section-title">
+          <span>⚖️ फाइल ग्रुप पोर्टल — ${esc(p.groupName || p.name)} (${esc(p.officeCode)})</span>
+          <button type="button" class="btn btn-success btn-sm" onclick="PublicInbox.startPublicOrLekhapadhiSubmission()">📝 नयाँ निवेदन पठाउनुहोस्</button>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <input type="text" id="gpSearchInput" value="${esc(document.getElementById("gpSearchInput")?.value || "")}"
+            placeholder="Unique ID वा निवेदकको नामबाट खोज्नुहोस्..." style="max-width:340px;" oninput="GroupPortal.renderPortal()" />
+        </div>
+
+        ${filtered.length === 0 ? `<div style="padding:18px; text-align:center; color:var(--muted);">तपाईंको ग्रुपमा हाल कुनै दर्ता फाइल छैन।</div>` : `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>क्र.सं.</th>
+                  <th>Unique ID</th>
+                  <th>निवेदक</th>
+                  <th>जग्गा</th>
+                  <th>निवेदनको स्थिती</th>
+                  <th>टिपोट</th>
+                  <th>अन्तिम प्रिन्ट (समय-सीमा भित्र मात्र)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map((r, i) => {
+                  const st = getRecordStatus(r);
+                  const perm = getGroupStagePermissions(r);
+                  const apps = (r.applicants || []).map(a => a.name).join(", ") || "-";
+                  const lands = Array.from(new Set((r.lands || []).map(l => `${l.sabik || ""}-${l.ward || ""}`))).join(", ") || "-";
+
+                  let printBtns = "";
+                  if (perm.canSuchana) {
+                    printBtns += `
+                      <button class="btn btn-primary btn-sm" onclick='GroupPortal.openDoc("${r.recordId}", "suchana.html", "३५ दिने सूचना")'>🖨️ सूचना</button>
+                      <button class="btn btn-primary btn-sm" onclick='GroupPortal.openDoc("${r.recordId}", "suchana_chithi.html", "सूचनाको चिठी")'>🖨️ सूचना चिठी</button>
+                    `;
+                  } else if (r.suchanaDate) {
+                    printBtns += `<span class="status-pill st-initial" style="margin:2px;">सूचना (७ दिन समाप्त)</span> `;
+                  }
+
+                  if (perm.canSarjamin) {
+                    printBtns += `
+                      <button class="btn btn-accent btn-sm" onclick='GroupPortal.openDoc("${r.recordId}", "sarjamin_chithi.html", "सर्जमिनको चिठी")'>🖨️ सर्जमिन चिठी</button>
+                      <button class="btn btn-accent btn-sm" onclick='GroupPortal.openDoc("${r.recordId}", "sarjamin_tauko.html", "सर्जमिनको टाउको")'>🖨️ सर्जमिन टाउको</button>
+                    `;
+                  } else if (perm.hasPratibedan) {
+                    printBtns += `<span class="status-pill st-initial" style="margin:2px;">सर्जमिन सम्पन्न</span> `;
+                  }
+
+                  if (perm.canPatra) {
+                    printBtns += `
+                      <button class="btn btn-success btn-sm" onclick='GroupPortal.openDoc("${r.recordId}", "napi_patra.html", "नापीलाई पत्र")'>🖨️ नापी पत्र</button>
+                      <button class="btn btn-success btn-sm" onclick='GroupPortal.openDoc("${r.recordId}", "tiro_patra.html", "तिरोको पत्र")'>🖨️ तिरो पत्र</button>
+                    `;
+                  } else if (r.dartaAadeshDate) {
+                    printBtns += `<span class="status-pill st-initial" style="margin:2px;">पत्र (७ दिन समाप्त)</span> `;
+                  }
+
+                  if (!printBtns) printBtns = `<span style="color:var(--muted); font-size:12px;">हाल प्रिन्ट चरण खुलेको छैन</span>`;
+
+                  return `
+                    <tr>
+                      <td>${toNep(i + 1)}</td>
+                      <td><strong>${esc(r.uniqueId)}</strong></td>
+                      <td>${esc(apps)}</td>
+                      <td>${esc(lands)}</td>
+                      <td><span class="status-pill ${st.cls}">${esc(st.label)}</span></td>
+                      <td><button type="button" class="btn btn-outline btn-sm" onclick='GroupPortal.openGroupTipot("${r.recordId}")'>📝 टिपोट</button></td>
+                      <td style="display:flex; flex-wrap:wrap; gap:4px;">${printBtns}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </div>
+
+      <!-- ग्रुपको सर्जमिन कार्यतालिका -->
+      <div class="card">
+        <div class="section-title"><span>🗓️ तपाईंको ग्रुपको सर्जमिन कार्यतालिका</span></div>
+        ${sarjaminList.length === 0 ? `<div style="color:var(--muted);">कुनै सर्जमिन कार्यतालिका बाँकी छैन।</div>` : `
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Unique ID</th><th>निवेदक</th><th>खटिएका कर्मचारी</th><th>सर्जमिन मिति</th><th>स्थान</th></tr></thead>
+              <tbody>
+                ${sarjaminList.map(r => `
+                  <tr>
+                    <td><strong>${esc(r.uniqueId)}</strong></td>
+                    <td>${esc((r.applicants || []).map(a => a.name).join(", ") || "-")}</td>
+                    <td>${esc((r.sarjaminChithiEmployees || []).map(e => e.name).join(", ") || "नतोकिएको")}</td>
+                    <td><strong>${esc(r.sarjaminScheduledDate || "तोक्न बाँकी")}</strong></td>
+                    <td>${esc(r.sarjaminLocation || "-")}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </div>
+    `;
+  }
+
+  function openGroupTipot(recId) {
+    const r = getAllRecords().find(x => x.recordId === recId);
+    if (!r) return;
+    let modal = document.getElementById("groupTipotModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.className = "modal-backdrop";
+      modal.id = "groupTipotModal";
+      modal.innerHTML = `
+        <div class="modal-box" style="max-width:650px;">
+          <div class="section-title">
+            <span>📝 फाइल टिपोट (<span id="gtUid"></span>)</span>
+            <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('groupTipotModal').classList.remove('open')">✕</button>
+          </div>
+          <div id="gtBody"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+    document.getElementById("gtUid").textContent = r.uniqueId;
+    const mDocs = r.missingDocs || [];
+    const notes = r.otherNotes || [];
+    document.getElementById("gtBody").innerHTML = `
+      <div class="sub-panel">
+        <div class="sub-panel-title">📄 थप्नुपर्ने कागजातहरूः</div>
+        ${mDocs.length ? mDocs.map(d => `<div>• <strong>${esc(d.name)}</strong> ${d.remark ? `(${esc(d.remark)})` : ""} — ${d.received ? "✓ प्राप्त भएको" : "⏳ बाँकी"}</div>`).join("") : "थप्नुपर्ने कागजात छैन।"}
+      </div>
+      <div class="sub-panel">
+        <div class="sub-panel-title">📝 अन्य टिपोटहरूः</div>
+        ${notes.length ? notes.map((n, i) => `<div>${toNep(i + 1)}. ${esc(n.text)}</div>`).join("") : "कुनै टिपोट छैन।"}
+      </div>
+    `;
+    modal.classList.add("open");
+  }
+
+  function openDoc(recId, htmlFile, title) {
+    const r = getAllRecords().find(x => x.recordId === recId);
+    if (!r) return;
+    let modal = document.getElementById("groupDocPreviewModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.className = "modal-backdrop";
+      modal.id = "groupDocPreviewModal";
+      modal.innerHTML = `
+        <div class="modal-box" style="max-width:1300px; width:96%; height:92vh; display:flex; flex-direction:column;">
+          <div class="section-title">
+            <span id="gdTitle">प्रिन्ट</span>
+            <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('groupDocPreviewModal').classList.remove('open')">✕ बन्द</button>
+          </div>
+          <iframe id="gdIframe" src="about:blank" style="flex:1; width:100%; border:1px solid var(--border); border-radius:6px;"></iframe>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+    document.getElementById("gdTitle").textContent = `${title} — ${r.uniqueId}`;
+    const frame = document.getElementById("gdIframe");
+    frame.src = htmlFile;
+    frame.onload = () => {
+      try {
+        frame.contentWindow.postMessage({ type: "LOAD_RECORD", record: JSON.parse(JSON.stringify(r)) }, "*");
+      } catch {}
+    };
+    modal.classList.add("open");
+  }
+
+  global.GroupPortal = {
+    isGroupViewer,
+    loadOfficeGroupsForDropdown,
+    openGroupManagerModal,
+    createGroupUI,
+    deleteGroupUI,
+    renderPortal: renderGroupPortalView,
+    openGroupTipot,
+    openDoc
+  };
+})(window);
