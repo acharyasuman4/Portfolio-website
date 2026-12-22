@@ -378,7 +378,7 @@ async function saveRecord(rec, options = {}) {
     clean.updatedBy = currentUser ? currentUser.email : "offline";
     clean._deleted = false;
 
-    if (currentProfile && currentProfile.officeCode && !clean.officeCode) {
+if (currentProfile && currentProfile.role !== "owner" && currentProfile.officeCode) {
       clean.officeCode = currentProfile.officeCode;
     } else if (!clean.officeCode && typeof OfficeAdmin !== "undefined") {
       clean.officeCode = OfficeAdmin.getCurrentOfficeCode();
@@ -432,9 +432,11 @@ try {
         await idbPutManyInStore(CLOUD_STORE, [clean]);
         localStorage.setItem(LAST_SYNC_KEY, String(clean.updatedAtMs));
       } catch (cloudErr) {
+        console.error("Permission Debug -> User:", currentProfile, "Record officeCode:", clean.officeCode, "DocId:", clean.recordId);
         // यदि अनलाइन फेल भएमा सुरक्षित रूपमा OFFLINE_STORE मा राख्ने ताकि रिफ्रेस गर्दा पनि नहराओस्
         await idbPutManyInStore(OFFLINE_STORE, [clean]);
         throw cloudErr;
+        
       }    } else {
       await idbPutManyInStore(OFFLINE_STORE, [clean]);
     }
