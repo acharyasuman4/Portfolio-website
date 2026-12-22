@@ -97,6 +97,14 @@
     return ad ? ad.weekday : "";
   }
 
+  function isOwnerUser() {
+    if (typeof OfficeAdmin !== "undefined" && typeof OfficeAdmin.isOwner === "function") {
+      return OfficeAdmin.isOwner();
+    }
+    const p = (typeof CloudSync !== "undefined" && CloudSync.getUserProfile) ? CloudSync.getUserProfile() : null;
+    return !!(p && p.role === "owner");
+  }
+
   function injectModal() {
     if (document.getElementById("nepaliDateToolModal")) return;
     const div = document.createElement("div");
@@ -125,8 +133,9 @@
           </div>
         </div>
         <div class="sub-panel">
-          <div class="sub-panel-title">नयाँ सालको पात्रो थप्ने / मिलाउने (भविष्यका सालहरू जस्तै २०८६+ को लागि)</div>
-          <div class="form-grid" style="margin-bottom:8px;">
+<div class="sub-panel" id="ndtOwnerCalendarSection" style="display:none;">
+          <div class="sub-panel-title">नयाँ सालको पात्रो थप्ने / मिलाउने (Owner मात्र — भविष्यका सालहरू २०८६+ को लागि)</div>
+                    <div class="form-grid" style="margin-bottom:8px;">
             <div class="form-group"><label>नेपाली साल (BS)</label><input type="text" id="ndtCalYear" placeholder="2086" /></div>
             <div class="form-group"><label>वैशाख १ गतेको AD मिति</label><input type="date" id="ndtCalStartAd" /></div>
           </div>
@@ -142,14 +151,7 @@
     document.body.appendChild(div);
   }
 
-  function openModal() {
-    injectModal();
-    const today = getTodayBS();
-    document.getElementById("ndtTodayDisplay").textContent = today
-      ? `${today.formatted} (${today.day} ${today.monthName} ${toNep(today.year)}, ${today.weekday})`
-      : "उपलब्ध सालको पात्रो थप्नुहोस्";
-    document.getElementById("nepaliDateToolModal").classList.add("open");
-  }
+
   function closeModal() { document.getElementById("nepaliDateToolModal")?.classList.remove("open"); }
   function convertAdToBsUI() {
     const val = document.getElementById("ndtAdInput").value; if (!val) return;
@@ -164,14 +166,32 @@
     const res = bsToAd(p[0], p[1], p[2]);
     document.getElementById("ndtBsResult").textContent = res ? `${res.iso} (${res.weekday})` : "मिति मिलेन वा साल थप्नुहोस्।";
   }
+function openModal() {
+    injectModal();
+    const ownerSec = document.getElementById("ndtOwnerCalendarSection");
+    if (ownerSec) ownerSec.style.display = isOwnerUser() ? "" : "none";
+
+    const today = getTodayBS();
+    document.getElementById("ndtTodayDisplay").textContent = today
+      ? `${today.formatted} (${today.day} ${today.monthName} ${toNep(today.year)}, ${today.weekday})`
+      : "उपलब्ध सालको पात्रो थप्नुहोस्";
+    document.getElementById("nepaliDateToolModal").classList.add("open");
+  }
+
   function loadYearIntoForm() {
+    if (!isOwnerUser()) { alert("यो सुविधा केवल Owner को लागि मात्र हो।"); return; }
     const y = Number(toEng(document.getElementById("ndtCalYear").value.trim()));
     const info = getCalendarMap()[y];
     if (!info) { alert("यो सालको डाटा छैन, सिधै तल दिनहरू भरेर सेभ गर्न सक्नुहुन्छ।"); return; }
     document.getElementById("ndtCalStartAd").value = info.startAd;
     document.getElementById("ndtCalDays").value = info.days.join(",");
   }
-  function saveCustomYear() {
+
+  async function saveCustomYear() {
+    if (!isOwnerUser()) {
+      alert("नयाँ साल र महिनाअनुसारका गतेहरू थप्ने/सच्याउने अधिकार केवल Owner सँग मात्र छ।");
+      return;
+    }
     const y = Number(toEng(document.getElementById("ndtCalYear").value.trim()));
     const startAd = document.getElementById("ndtCalStartAd").value;
     const days = toEng(document.getElementById("ndtCalDays").value).split(",").map(x => Number(x.trim())).filter(n => n >= 28 && n <= 32);
@@ -180,8 +200,36 @@
     try { custom = JSON.parse(localStorage.getItem(CUSTOM_CAL_KEY) || "{}"); } catch {}
     custom[y] = { startAd, days };
     localStorage.setItem(CUSTOM_CAL_KEY, JSON.stringify(custom));
+
+    // Owner ले सेभ गरेको पात्रो क्लाउडमा पठाउने (ताकि अरू युजरले पनि स्वतः पाऊन्)
+    try {
+      const db = (typeof CloudSync !== "undefined" && CloudSync.getFirestore) ? CloudSync.getFirestore() : null;
+      if (db && CloudSync.getCurrentUser()) {
+        await db.collection("meta").doc("bs_calendar").set({
+          years: custom,
+          updatedAtMs: Date.now(),
+          updatedBy: CloudSync.getCurrentUser().email
+        }, { merge: true });
+      }
+    } catch (e) { console.warn("Calendar cloud save skipped:", e); }
+
     openModal();
+    if (typeof updateHeaderTodayDate === "function") updateHeaderTodayDate();
     alert(`साल ${toNep(y)} को पात्रो सुरक्षित सेभ भयो!`);
+  }
+
+  async function syncFromCloud() {
+    try {
+      const db = (typeof CloudSync !== "undefined" && CloudSync.getFirestore) ? CloudSync.getFirestore() : null;
+      if (!db || !CloudSync.getCurrentUser()) return;
+      const snap = await db.collection("meta").doc("bs_calendar").get();
+      if (snap.exists && snap.data()?.years) {
+        let localCustom = {};
+        try { localCustom = JSON.parse(localStorage.getItem(CUSTOM_CAL_KEY) || "{}"); } catch {}
+        const merged = { ...localCustom, ...snap.data().years };
+        localStorage.setItem(CUSTOM_CAL_KEY, JSON.stringify(merged));
+      }
+    } catch {}
   }
 
   // ==================== नेपाल संवत् र अटो-नेपाली इनपुट ====================
@@ -336,6 +384,6 @@
     openModal, closeModal, convertAdToBsUI, convertBsToAdUI,
     loadYearIntoForm, saveCustomYear, NEP_MONTHS,
     getNepalSambatFromAD, getNepalSambatFromBS,
-    handleAutoDateInput, attachGlobalNepaliInputHandler
+    handleAutoDateInput, attachGlobalNepaliInputHandler, syncFromCloud,
   };
 })(window);

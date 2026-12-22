@@ -45,15 +45,15 @@
       const doc = await db.collection("offices").doc(p.officeCode).get();
       if (doc.exists) {
         const d = doc.data();
-        const gs = {
-          gov: d.gov || "नेपाल सरकार",
-          ministry: d.ministry || "भूमि व्यवस्था, सहकारी, सङ्घीय मामिला तथा सामान्य प्रशासन मन्त्रालय",
-          dept: d.dept || "भूमि व्यवस्थापन तथा अभिलेख विभाग",
-          office: d.office || "भूमि प्रशासन कार्यालय",
-          addr: d.addr || "चौतारा, सिन्धुपाल्चोक",
-          def_dist: d.def_dist || "सिन्धुपाल्चोक"
+const gs = {
+          gov: d.gov !== undefined ? d.gov : "नेपाल सरकार",
+          ministry: d.ministry !== undefined ? d.ministry : "भूमि व्यवस्था, सहकारी, सङ्घीय मामिला तथा सामान्य प्रशासन मन्त्रालय",
+          dept: d.dept !== undefined ? d.dept : "भूमि व्यवस्थापन तथा अभिलेख विभाग",
+          office: d.office !== undefined ? d.office : "भूमि प्रशासन कार्यालय",
+          addr: d.addr !== undefined ? d.addr : "चौतारा, सिन्धुपाल्चोक",
+          def_dist: d.def_dist !== undefined ? d.def_dist : "सिन्धुपाल्चोक"
         };
-        localStorage.setItem("global_office_settings", JSON.stringify(gs));
+                localStorage.setItem("global_office_settings", JSON.stringify(gs));
         if (typeof globalOfficeSettings !== "undefined") {
           Object.assign(globalOfficeSettings, gs);
         }
@@ -271,14 +271,14 @@ let officeDisplay = officeCode.replace(/_/g, ", ");
     await renderOfficeAdminModalBody();
   }
 
-  async function renderOfficeAdminModalBody() {
+async function renderOfficeAdminModalBody() {
     const db = CloudSync.getFirestore();
     const p = getProfile();
     const ownerMode = isOwner();
     const body = document.getElementById("officeAdminModalBody");
     if (!db || !p || !body) return;
 
-const [offSnap, userSnap, reqSnap] = await Promise.all([
+    const [offSnap, userSnap, reqSnap] = await Promise.all([
       ownerMode
         ? db.collection("offices").get()
         : db.collection("offices").doc(p.officeCode).get().then(d => ({ forEach: fn => { if (d.exists) fn(d); } })),
@@ -293,33 +293,42 @@ const [offSnap, userSnap, reqSnap] = await Promise.all([
     const offices = [];
     offSnap.forEach(d => offices.push(d.data()));
 
+    // ग्रुपवाला (group_viewer) र हटाइएका युजरलाई कार्यालयको लिस्टमा नदेखाउने
     const users = [];
     userSnap.forEach(d => {
       const u = d.data();
-      if (!u.disabled) users.push(u);
+      if (!u.disabled && u.role !== "group_viewer" && u.role !== "removed") {
+        users.push(u);
+      }
     });
 
     const requests = [];
     reqSnap.forEach(d => requests.push(d.data()));
 
     const myOfficeCode = p.officeCode || getCurrentOfficeCode();
-    // पहिले नै बनेका एडमिन/स्टाफलाई सम्बन्धित कार्यालयको कर्मचारी सूचीमा पक्का राख्ने
+
+    // पहिले नै बनेका एडमिन/स्टाफलाई सम्बन्धित कार्यालयको कर्मचारी सूचीमा सुरक्षित राख्ने
     for (const u of users) {
-      if (u.officeCode && u.role !== "owner") {
+      if (u.officeCode && u.role !== "owner" && u.role !== "group_viewer") {
         const offObj = offices.find(o => o.officeCode === u.officeCode);
         const offTitle = offObj
           ? `${offObj.office || "भूमि प्रशासन कार्यालय"}, ${offObj.def_dist || offObj.addr || ""}`.replace(/,\s*$/, "")
           : u.officeCode.replace(/_/g, ", ");
-        await syncUserToOfficeEmployeesDoc(u.officeCode, {
-          id: "E-" + u.email,
-          name: u.name || u.email.split("@")[0],
-          pad: u.pad || "",
-          office: offTitle,
-          email: u.email,
-          checked: false
-        });
+        try {
+          await syncUserToOfficeEmployeesDoc(u.officeCode, {
+            id: "E-" + u.email,
+            name: u.name || u.email.split("@")[0],
+            pad: u.pad || "",
+            office: offTitle,
+            email: u.email,
+            checked: false
+          });
+        } catch (e) {
+          console.warn("Employee sync skipped:", u.email, e);
+        }
       }
     }
+
     const allRecs = (typeof getAllRecords === "function") ? getAllRecords() : [];
     const legacyNoCodeCount = allRecs.filter(r => !r.officeCode).length;
 
@@ -404,27 +413,41 @@ const [offSnap, userSnap, reqSnap] = await Promise.all([
           <div class="form-group"><button type="button" class="btn btn-success" onclick="OfficeAdmin.createUserUI()">+ आईडी बनाउनुहोस्</button></div>
         </div>
 
-        <div class="table-wrap" style="margin-top:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:14px;">
+          <input type="text" id="oaUserSearchInput" data-no-nepali="1"
+            placeholder="🔍 नाम, पद, Email वा कार्यालय कोडबाट कर्मचारी खोज्नुहोस्..."
+            style="flex:1; min-width:240px; max-width:460px;"
+            oninput="OfficeAdmin.filterUsersTable(this.value)" />
+          <span id="oaVisibleUserCount" style="font-size:12.5px; color:var(--muted); font-weight:600;">
+            जम्मा कर्मचारी: ${users.length} जना
+          </span>
+        </div>
+
+        <div class="table-wrap" style="margin-top:8px;">
           <table>
             <thead><tr><th>नाम / पद</th><th>Email</th><th>रोल</th><th>कार्यालय कोड</th><th>कार्य</th></tr></thead>
-            <tbody>
+            <tbody id="oaUsersTableBody">
               ${users.map(u => {
-const isTargetOwner = (u.role === "owner");
+                const isTargetOwner = (u.role === "owner");
                 const canRemove = !isTargetOwner && (ownerMode || u.role === "staff");
+                const roleDisplayText = (u.role === "admin")
+                  ? "🛡️ Admin"
+                  : (isTargetOwner ? "👑 Owner" : "👤 Staff");
+                const searchStr = `${u.name || ""} ${u.pad || ""} ${u.email || ""} ${u.role || ""} ${u.officeCode || ""}`.toLowerCase();
                 return `
-                  <tr>
-<td>
+                  <tr class="oa-user-row" data-search="${esc(searchStr)}">
+                    <td>
                       <input type="text" value="${esc(u.name)}" style="width:130px;" onchange='OfficeAdmin.updateUserNamePadUI("${esc(u.email)}", "name", this.value)' />
                       <input type="text" value="${esc(u.pad || "")}" placeholder="पद" style="width:95px; margin-top:3px;" onchange='OfficeAdmin.updateUserNamePadUI("${esc(u.email)}", "pad", this.value)' />
                     </td>
-                                        <td>${esc(u.email)}</td>
+                    <td>${esc(u.email)}</td>
                     <td>
                       ${ownerMode && !isTargetOwner ? `
                         <select onchange='OfficeAdmin.changeUserRoleOrOffice("${esc(u.email)}", this.value, null)'>
                           <option value="staff" ${u.role === "staff" ? "selected" : ""}>👤 Staff</option>
                           <option value="admin" ${u.role === "admin" ? "selected" : ""}>🛡️ Admin</option>
                         </select>
-                      ` : (u.role === "admin" ? "🛡️ Admin" : (isTargetOwner ? "👑 Owner" : "👤 Staff"))}
+                      ` : roleDisplayText}
                     </td>
                     <td>
                       ${ownerMode && !isTargetOwner ? `
@@ -496,16 +519,60 @@ const isTargetOwner = (u.role === "owner");
     await renderOfficeAdminModalBody();
   }
 
+function filterUsersTable(query) {
+    const q = String(query || "").trim().toLowerCase();
+    const rows = document.querySelectorAll("#oaUsersTableBody .oa-user-row");
+    let visible = 0;
+    rows.forEach(row => {
+      const inputsText = Array.from(row.querySelectorAll("input")).map(i => i.value || "").join(" ").toLowerCase();
+      const hay = (row.dataset.search || "") + " " + inputsText;
+      const show = !q || hay.includes(q);
+      row.style.display = show ? "" : "none";
+      if (show) visible++;
+    });
+    const cntEl = document.getElementById("oaVisibleUserCount");
+    if (cntEl) cntEl.textContent = `देखिएको: ${visible} / ${rows.length} जना`;
+  }
+
   async function removeUserUI(email) {
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    if (!cleanEmail) return;
+    const db = CloudSync.getFirestore();
+    if (!db) return;
 
-
-const db = CloudSync.getFirestore();
     const targetSnap = await db.collection("app_users").doc(cleanEmail).get();
     if (targetSnap.exists && targetSnap.data()?.role === "owner") {
       alert("Owner लाई हटाउन मिल्दैन।");
       return;
     }
-    // सर्जमिन कर्मचारी सूचीबाट पनि हटाउने
+
+    const myProfile = getProfile();
+    if (!isOwner() && targetSnap.exists) {
+      const td = targetSnap.data();
+      if (td.role !== "staff" || td.officeCode !== myProfile?.officeCode) {
+        alert("तपाईंले केवल आफ्नो कार्यालयको कर्मचारी (Staff) मात्र हटाउन सक्नुहुन्छ।");
+        return;
+      }
+    }
+
+    if (!confirm(`के तपाईं कर्मचारी "${cleanEmail}" लाई हटाउन चाहनुहुन्छ? हटाएपछि निजको लगइन बन्द हुनेछ।`)) return;
+
+    const targetOfficeCode = targetSnap.exists ? (targetSnap.data()?.officeCode || "") : "";
+
+    await db.collection("app_users").doc(cleanEmail).set({
+      disabled: true,
+      role: "removed",
+      removedBy: CloudSync.getCurrentUser()?.email || "",
+      removedAt: new Date().toLocaleString(),
+      updatedAtMs: Date.now()
+    }, { merge: true });
+
+    if (targetOfficeCode) {
+      try {
+        await syncUserToOfficeEmployeesDoc(targetOfficeCode, null, cleanEmail);
+      } catch (e) { console.warn(e); }
+    }
+
     try {
       const empKey = "sarjamin_karmachari_list_v1";
       const list = JSON.parse(localStorage.getItem(empKey) || "[]")
@@ -606,6 +673,6 @@ const db = CloudSync.getFirestore();
     reviewRequest,
     assignLegacyFilesUI,
     reassignAllFilesUI,
-    fetchCloudTrashRecords
+    fetchCloudTrashRecords, updateOwnProfile, updateUserNamePadUI, syncUserToOfficeEmployeesDoc, filterUsersTable,
   };
 })(window);

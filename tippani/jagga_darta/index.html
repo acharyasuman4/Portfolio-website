@@ -1020,7 +1020,7 @@
 
       </div>
       <div class="header-actions">
-        <button class="btn btn-sm btn-outline"
+        <button class="btn btn-sm btn-outline" id="btnReports"
           style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
           onclick="openReportsModal()">📊 प्रतिवेदन</button>
         <button class="btn btn-sm btn-outline hidden" id="btnOpenTrash"
@@ -1030,14 +1030,14 @@
           style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
           onclick="OfficeAdmin.openOfficeAdminModal()">🏢 कार्यालय/युजर</button>
           <button class="btn btn-sm btn-outline hidden" id="btnGroupManager" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)" onclick="GroupPortal.openGroupManagerModal()">👥 फाइल ग्रुप</button>
-        <button class="btn btn-sm btn-outline"
+        <button class="btn btn-sm btn-outline" id="btnSavedFiles"
           style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"
           onclick="openSavedFilesModal()">📂 सेभ भएका फाइलहरू (<span id="savedCount">०</span>)</button>
         <button class="btn btn-sm btn-outline hidden" id="btnOfficeInbox"
           style="background:rgba(16,185,129,0.3);color:#fff;border-color:rgba(110,231,183,0.5)"
           onclick="PublicInbox.openInboxModal()">📥कार्यालय बाहिरबाट प्राप्त निवेदन (<span id="inboxPendingCount">०</span>)</button>
 
-        <button class="btn btn-sm btn-outline"
+        <button class="btn btn-sm btn-outline" id="btnNepaliDateTool"
           style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35)"
           onclick="NepaliDateTool.openModal()">📅 पात्रो / मिति</button>
         <button class="btn btn-sm btn-outline" id="btnCloudStatus"
@@ -1049,15 +1049,15 @@
         <button class="btn btn-sm btn-outline hidden" id="btnUploadLocal"
           style="background:rgba(245,158,11,0.3);color:#fff;border-color:rgba(253,224,71,0.5)"
           onclick="openOfflineUploadModal()">☁️ अफलाइन अपलोड (<span id="offlinePendingCount">०</span>)</button>
-        <button class="btn btn-sm btn-outline"
+        <button class="btn btn-sm btn-outline" id="btnSettings"
           style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"
           onclick="openSettingsModal()">⚙️ सेटिङ</button>
-        <button class="btn btn-sm btn-outline"
+        <button class="btn btn-sm btn-outline" id="btnBackup"
           style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"
           onclick="exportFullBackup()">⬇️ बैकअप (Backup)</button>
-        <button class="btn btn-sm btn-outline"
+        <button class="btn btn-sm btn-outline" id="btnRestore"
           style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)"
-          onclick="document.getElementById('importBackupInput').click()">⬆️ रिस्टोर</button>
+          onclick="document.getElementById('importBackupInput').click()">⬆️ रिस्टोर</button> 
         <input type="file" id="importBackupInput" accept=".json" class="hidden" onchange="importFullBackup(this)" />
       </div>
     </div>
@@ -1114,6 +1114,7 @@
           सर्जमिन कार्यतालिका</button>
         <button type="button" class="btn btn-outline" id="btnTabAllFiles" onclick="switchDashSubTab('all_files')">📁 कुल
           दर्ता फाइल र स्थिती</button>
+          <button type="button" class="btn btn-outline" id="btnTabByGroup" onclick="switchDashSubTab('by_group')">👥 ग्रुपअनुसार फाइलको स्थिती</button>
       </div>
 
       <div id="sarjaminSchedulePanel" class="card" style="padding:14px 16px; margin-bottom:14px;">
@@ -1141,6 +1142,13 @@
         <div id="dashboardTableContainer"></div>
       </div>
     </div>
+
+    <div id="groupFilesPanel" class="card hidden" style="padding:14px 16px; margin-bottom:14px;">
+        <div class="section-title" style="margin-bottom:10px;">
+          <span>👥 ग्रुप अनुसार फाइलको स्थिती</span>
+        </div>
+        <div id="groupFilesContainer"></div>
+      </div>
 
     <!-- Fullscreen Data Entry Wizard Modal (नयाँ फाइल वा इडिट थिच्दा मात्र खुल्ने) -->
     <div class="wizard-modal-backdrop" id="wizardModal">
@@ -1981,6 +1989,12 @@
       </div>
       <div id="tipotAuditInfo" style="text-align:center; font-size:12px; color:var(--muted); margin-bottom:12px;"></div>
 
+              <div style="display:flex; gap:8px; align-items:center; justify-content:center; margin-bottom:12px; flex-wrap:wrap;">
+        <label for="tipotGroupSelect" style="margin:0; font-size:13px;">👥 फाइल ग्रुपः</label>
+        <select id="tipotGroupSelect" style="max-width:280px; padding:4px 8px; font-size:13px;" onchange="changeFileGroupFromTipot(this)"></select>
+      </div>
+
+
       <!-- थप्नुपर्ने कागजातहरू -->
       <div class="sub-panel">
         <div class="sub-panel-title">📄 थप्नुपर्ने कागजातहरूः</div>
@@ -2384,15 +2398,20 @@
     }
 
     let activeDashSubTab = "schedule";
-    function switchDashSubTab(tab) {
+function switchDashSubTab(tab) {
       activeDashSubTab = tab;
       document.getElementById("sarjaminSchedulePanel").classList.toggle("hidden", tab !== "schedule");
       document.getElementById("allFilesCard").classList.toggle("hidden", tab !== "all_files");
+      document.getElementById("groupFilesPanel")?.classList.toggle("hidden", tab !== "by_group");
+
       document.getElementById("btnTabSarjaminSch").className = tab === "schedule" ? "btn btn-primary" : "btn btn-outline";
       document.getElementById("btnTabAllFiles").className = tab === "all_files" ? "btn btn-primary" : "btn btn-outline";
-      if (tab === "schedule" && typeof SarjaminSchedule !== "undefined") SarjaminSchedule.render();
-    }
+      const btnGrp = document.getElementById("btnTabByGroup");
+      if (btnGrp) btnGrp.className = tab === "by_group" ? "btn btn-primary" : "btn btn-outline";
 
+      if (tab === "schedule" && typeof SarjaminSchedule !== "undefined") SarjaminSchedule.render();
+      if (tab === "by_group" && typeof GroupPortal !== "undefined") GroupPortal.renderStaffGroupStatusTab();
+    }
     function filterByStage(stageKey) {
       activeStageFilter = stageKey;
       activeSearchQuery = "";
@@ -2559,6 +2578,7 @@
 
 
       window.addEventListener("message", async function (event) {
+        if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) return;
         if (!event.data || !event.data.type) return;
         const { type, recordId } = event.data;
         if (event.data.type === "SAVE_OFFICE_EMPLOYEES" && Array.isArray(event.data.employees)) {
@@ -2635,15 +2655,26 @@
         const idx = cachedRecords.findIndex(r => r.recordId === target.recordId);
         if (idx >= 0) cachedRecords[idx] = target;
         setAllRecords(cachedRecords);
+renderDashboard();
+        updateActiveFileBanner();
         if (target.uniqueId) {
-          await CloudSync.saveRecord(target).catch(() => { });
+          try {
+            const res = await CloudSync.saveRecord(target, { skipConflictCheck: true });
+            const savedMs = res?.saved?.updatedAtMs || Date.now();
+            target._loadedServerMs = savedMs;
+            target.updatedAtMs = savedMs;
+            if (record && record.recordId === target.recordId) {
+              record._loadedServerMs = savedMs;
+              record.updatedAtMs = savedMs;
+            }
+          } catch (err) {
+            console.warn("Child tab sync warning:", err);
+          }
         }
-        autoSaveSilently();
       });
-      renderDashboard();
-
       refreshFromIDB(false).then(() => {
         CloudSync.init(
+
           async ({ mode, user }) => {
             if (mode === "online" && typeof OfficeAdmin !== "undefined") {
               await OfficeAdmin.syncOfficeLetterheadOnLogin();
@@ -2654,6 +2685,10 @@ SessionManager.registerAndWatchSession(user, CloudSync.getUserProfile(), doCloud
               if (typeof PublicInbox !== "undefined") PublicInbox.watchOfficeInbox();
 
               await SarjaminSchedule.syncEmployeesFromCloud();
+            }
+            if (typeof NepaliDateTool !== "undefined" && typeof NepaliDateTool.syncFromCloud === "function") {
+              await NepaliDateTool.syncFromCloud();
+              updateHeaderTodayDate();
             }
             updateCloudHeaderUI(mode, user);
             await refreshFromIDB(true);
@@ -2730,6 +2765,8 @@ SessionManager.registerAndWatchSession(user, CloudSync.getUserProfile(), doCloud
 
 
     async function manualCloudSync() {
+            if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) return;
+
       showToast("🔄 अनलाइनबाट नयाँ फाइलहरू तानिँदैछ...");
       try {
         const count = await CloudSync.deltaSyncFromCloud(false);
@@ -4005,12 +4042,12 @@ SessionManager.registerAndWatchSession(user, CloudSync.getUserProfile(), doCloud
       record.darta.startNo = document.getElementById("startDartaNo").value.trim();
       record.darta.startDate = document.getElementById("startDartaDate").value.trim();
       record.darta.subjectDetail = document.getElementById("subjectDetail").value.trim();
-      const fgSel = document.getElementById("fileGroupSelect");
-   if (fgSel) {
-     record.groupId = fgSel.value;
-     record.groupName = fgSel.options[fgSel.selectedIndex]?.dataset?.name || "";
-   }
-      updateUniqueIdDisplay();
+const fgSel = document.getElementById("fileGroupSelect");
+      if (fgSel && fgSel.dataset.loaded === "1") {
+        record.groupId = fgSel.value;
+        record.groupName = fgSel.options[fgSel.selectedIndex]?.dataset?.name || "";
+      }
+            updateUniqueIdDisplay();
       
 
 
@@ -4575,11 +4612,12 @@ SessionManager.registerAndWatchSession(user, CloudSync.getUserProfile(), doCloud
 
     let lastRestoredSessionKey = "";
 
-    async function refreshFromIDB(allowAutoRestore = false) {
+async function refreshFromIDB(allowAutoRestore = false) {
       cachedRecords = await CloudSync.getAllLocal();
 
       const curEmail = (CloudSync?.getCurrentUser()?.email || "offline").trim().toLowerCase();
-      if (allowAutoRestore && lastRestoredSessionKey !== curEmail) {
+      const isGrp = (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer());
+      if (allowAutoRestore && !isGrp && lastRestoredSessionKey !== curEmail) {
         lastRestoredSessionKey = curEmail;
         const lastId = localStorage.getItem(getLastSelectedStorageKey());
         if (lastId) {
@@ -4645,12 +4683,19 @@ function updateCloudHeaderUI(mode, user) {
       const btnOfficeAdmin = document.getElementById("btnOfficeAdmin");
       const btnInbox = document.getElementById("btnOfficeInbox");
       const btnGroupMgr = document.getElementById("btnGroupManager");
+      const btnReports = document.getElementById("btnReports");
+      const btnSavedFiles = document.getElementById("btnSavedFiles");
+      const btnNepaliDate = document.getElementById("btnNepaliDateTool");
+      const btnSettings = document.getElementById("btnSettings");
+      const btnBackup = document.getElementById("btnBackup");
+      const btnRestore = document.getElementById("btnRestore");
       const loginBanner = document.getElementById("loginPromptBanner");
 
       const dataEntryEl = document.getElementById("module-data-entry");
       const placeholderEl = document.getElementById("module-placeholder");
       const groupPortalEl = document.getElementById("groupPortalRoot");
       const tabsBar = document.getElementById("moduleTabsBar");
+      const floatTipot = document.getElementById("floatingTipotBtn");
 
       if (mode === "online" && user) {
         const isGroupView = (typeof GroupPortal !== "undefined") && GroupPortal.isGroupViewer();
@@ -4662,15 +4707,20 @@ function updateCloudHeaderUI(mode, user) {
         if (loginBanner) loginBanner.classList.add("hidden");
 
         if (isGroupView) {
-          if (btnSync) btnSync.classList.remove("hidden");
-          if (btnUp) btnUp.classList.add("hidden");
-          if (btnTrash) btnTrash.classList.add("hidden");
-          if (btnOfficeAdmin) btnOfficeAdmin.classList.add("hidden");
-          if (btnInbox) btnInbox.classList.add("hidden");
-          if (btnGroupMgr) btnGroupMgr.classList.add("hidden");
-          if (tabsBar) tabsBar.classList.add("hidden");
-          if (dataEntryEl) dataEntryEl.classList.add("hidden");
-          if (placeholderEl) placeholderEl.classList.add("hidden");
+          // ग्रुप मोड: लगइन र पात्रो कन्भर्टर बाहेक अरू सबै बटन र डाटा इन्ट्री लुकाउने
+          [btnSync, btnUp, btnTrash, btnOfficeAdmin, btnInbox, btnGroupMgr,
+           btnReports, btnSavedFiles, btnSettings, btnBackup, btnRestore,
+           tabsBar, dataEntryEl, placeholderEl, floatTipot].forEach(el => {
+            if (el) el.classList.add("hidden");
+          });
+          if (btnNepaliDate) btnNepaliDate.classList.remove("hidden");
+          if (btnStatus) btnStatus.classList.remove("hidden");
+
+          // यदि कुनै स्टाफ मोडल वा विजार्ड खुलेको भए बन्द गर्ने
+          ["wizardModal", "savedFilesModal", "settingsModal", "fileTipotModal", "trashModal", "offlineUploadModal"]
+            .forEach(id => document.getElementById(id)?.classList.remove("open"));
+          document.body.classList.remove("modal-open");
+
           if (groupPortalEl) {
             groupPortalEl.classList.remove("hidden");
             GroupPortal.renderPortal();
@@ -4678,38 +4728,40 @@ function updateCloudHeaderUI(mode, user) {
           return;
         }
 
-        if (tabsBar) tabsBar.classList.remove("hidden");
+        // सामान्य कार्यालय स्टाफ / एडमिन / ओनर मोड
+        [btnReports, btnSavedFiles, btnNepaliDate, btnSettings, btnBackup, btnRestore, btnSync, btnInbox, tabsBar]
+          .forEach(el => { if (el) el.classList.remove("hidden"); });
+
         if (groupPortalEl) groupPortalEl.classList.add("hidden");
         if (currentModule === "डाटा इन्ट्री" && dataEntryEl) {
           dataEntryEl.classList.remove("hidden");
         }
-        if (btnSync) btnSync.classList.remove("hidden");
         if (btnTrash) btnTrash.classList.toggle("hidden", !isAdminOrOwnerUser());
         if (btnOfficeAdmin) btnOfficeAdmin.classList.toggle("hidden", !isAdminOrOwnerUser());
         if (btnGroupMgr) btnGroupMgr.classList.toggle("hidden", !isAdminOrOwnerUser());
-        if (btnInbox) btnInbox.classList.remove("hidden");
         if (typeof updateOfflinePendingBadge === "function") updateOfflinePendingBadge();
       } else {
+        // लगइन नभएको / अफलाइन मोड
         if (btnStatus) btnStatus.textContent = mode === "needs_login" ? "🔐 अनलाइन लगइन" : "🟡 अफलाइन मोड";
-        if (tabsBar) tabsBar.classList.remove("hidden");
-        if (groupPortalEl) groupPortalEl.classList.add("hidden");
+        [btnReports, btnSavedFiles, btnNepaliDate, btnSettings, btnBackup, btnRestore, tabsBar]
+          .forEach(el => { if (el) el.classList.remove("hidden"); });
+        [btnSync, btnUp, btnTrash, btnOfficeAdmin, btnGroupMgr, btnInbox, groupPortalEl]
+          .forEach(el => { if (el) el.classList.add("hidden"); });
+
         if (currentModule === "डाटा इन्ट्री" && dataEntryEl) {
           dataEntryEl.classList.remove("hidden");
         }
-        if (btnSync) btnSync.classList.add("hidden");
-        if (btnUp) btnUp.classList.add("hidden");
-        if (btnTrash) btnTrash.classList.add("hidden");
-        if (btnOfficeAdmin) btnOfficeAdmin.classList.add("hidden");
-        if (btnGroupMgr) btnGroupMgr.classList.add("hidden");
-        if (btnInbox) btnInbox.classList.add("hidden");
         if (loginBanner) loginBanner.classList.remove("hidden");
       }
 
       if (typeof renderDashboard === "function") renderDashboard();
+      if (typeof updateFloatingTipotButton === "function") updateFloatingTipotButton();
     }
     
     
     async function openOfflineUploadModal() {
+            if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) return;
+
       if (!CloudSync.getCurrentUser()) {
         alert("अफलाइन फाइल अनलाइनमा पठाउन पहिले लगइन गर्नुहोस्।");
         return;
@@ -5134,6 +5186,8 @@ function updateCloudHeaderUI(mode, user) {
 
     // सुरक्षा ३: सम्पूर्ण डाटा JSON फाइलमा डाउनलोड (Backup) र रिस्टोर (Restore)
     function exportFullBackup() {
+            if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) return;
+
       const backupObj = {
         exportedAt: new Date().toISOString(),
         records: getAllRecords(),
@@ -5286,6 +5340,9 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
 
       renderDashboardTable(all);
       if (typeof SarjaminSchedule !== "undefined") SarjaminSchedule.render();
+      if (typeof GroupPortal !== "undefined" && activeDashSubTab === "by_group") {
+        GroupPortal.renderStaffGroupStatusTab();
+      }
     }
 
     function filterByStage(stageKey) {
@@ -5544,7 +5601,8 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
       document.getElementById("fileTipotModal").classList.add("open");
 
       document.getElementById("tipotAuditInfo").textContent =
-        `कार्यालयः ${r.officeCode || "-"} | अन्तिम अपडेटः ${r.updatedBy || "लोकल"} | समयः ${r.updatedAt || "-"} ${r.isLocked ? " | 🔒 फाइल लक छ" : ""}`;
+        `कार्यालयः ${r.officeCode || "-"} | अन्तिम अपडेटः ${r.updatedBy || "लोकल"} | समयः ${r.updatedAt || "-"} ${r.isLocked ? " | 🔒 फाइल लक छ" : ""}      `;
+        
     }
 
     function closeFileTipotModal() {
@@ -5579,6 +5637,8 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
         }).join("");
       }
 
+const canDeleteTipot = !(typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer());
+
       const mList = r.missingDocs || [];
       const mCont = document.getElementById("tipotMissingDocsList");
       mCont.innerHTML = mList.length
@@ -5588,11 +5648,12 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
                 <input type="checkbox" ${d.received ? "checked" : ""} onchange="toggleTipotMissingDoc(${i}, this.checked)" />
                 <span><strong>${escapeHtml(d.name)}</strong> ${d.remark ? `— <span style="color:var(--muted);">${escapeHtml(d.remark)}</span>` : ""}</span>
               </label>
-              <span>
+              <div style="display:flex; align-items:center; gap:6px;">
                 ${d.received
             ? `<span class="status-pill st-darta-aadesh">✓ प्राप्त भएको (${escapeHtml(d.receivedBy || "कर्मचारी")})</span>`
             : `<span class="status-pill st-suchana">⏳ प्राप्त हुन बाँकी</span>`}
-              </span>
+                ${canDeleteTipot ? `<button type="button" class="btn btn-danger btn-sm" title="हटाउनुहोस्" onclick="deleteMissingDocFromTipot(${i})">🗑️</button>` : ""}
+              </div>
             </div>
           `).join("")
         : `<div style="color:var(--muted); font-size:13px;">थप्नुपर्ने कागजात तोकिएको छैन।</div>`;
@@ -5606,9 +5667,21 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
                 <strong>${toNepaliDigits(i + 1)}.</strong> ${escapeHtml(n.text)}
                 <div style="font-size:11px; color:var(--muted);">— ${escapeHtml(n.addedBy || "")} (${escapeHtml(n.addedAt || "")})</div>
               </div>
+              ${canDeleteTipot ? `<button type="button" class="btn btn-danger btn-sm" title="टिपोट डिलेट गर्नुहोस्" onclick="deleteOtherNoteFromTipot(${i})">🗑️</button>` : ""}
             </div>
           `).join("")
         : `<div style="color:var(--muted); font-size:13px;">कुनै अन्य टिपोट छैन।</div>`;
+                GroupPortal.loadOfficeGroupsForDropdown(r.groupId || "");
+    }
+
+    function changeFileGroupFromTipot(sel) {
+      const rec = getAllRecords().find(x => x.recordId === currentTipotRecId);
+      if (!rec) return;
+      rec.groupId = sel.value;
+      rec.groupName = sel.options[sel.selectedIndex]?.dataset?.name || "";
+      saveTipotRecordUpdate(rec);
+      renderDashboard();
+      showToast(rec.groupName ? `फाइल "${rec.groupName}" ग्रुपमा राखियो।` : "फाइल ग्रुप हटाइयो।");
     }
 
     function saveTipotRecordUpdate(rec) {
@@ -5618,8 +5691,12 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
         record = JSON.parse(JSON.stringify(rec));
       }
       setAllRecords(cachedRecords);
-      CloudSync.saveRecord(rec).catch(() => { });
-      renderTipotModalLists(rec);
+CloudSync.saveRecord(rec, { skipConflictCheck: true }).then(res => {
+        const ms = res?.saved?.updatedAtMs || Date.now();
+        rec._loadedServerMs = ms;
+        if (record && record.recordId === rec.recordId) record._loadedServerMs = ms;
+      }).catch(() => {});
+            renderTipotModalLists(rec);
     }
 
     function toggleTipotMissingDoc(docIdx, checked) {
@@ -5659,6 +5736,46 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
       });
       document.getElementById("tipotNewNoteText").value = "";
       saveTipotRecordUpdate(rec);
+    }
+
+    function saveTipotRecordUpdate(rec) {
+      const idx = cachedRecords.findIndex(x => x.recordId === rec.recordId);
+      if (idx >= 0) cachedRecords[idx] = rec;
+      if (record && record.recordId === rec.recordId) {
+        record = JSON.parse(JSON.stringify(rec));
+      }
+      setAllRecords(cachedRecords);
+      if (typeof updateFloatingTipotButton === "function") updateFloatingTipotButton();
+      if (document.getElementById("wizardModal")?.classList.contains("open")) {
+        renderMissingDocsWizard();
+        renderOtherNotesWizard();
+      }
+      CloudSync.saveRecord(rec, { skipConflictCheck: true }).then(res => {
+        const ms = res?.saved?.updatedAtMs || Date.now();
+        rec._loadedServerMs = ms;
+        if (record && record.recordId === rec.recordId) record._loadedServerMs = ms;
+      }).catch(() => {});
+      renderTipotModalLists(rec);
+    }
+
+    function deleteMissingDocFromTipot(docIdx) {
+      if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) return;
+      const rec = getAllRecords().find(x => x.recordId === currentTipotRecId);
+      if (!rec || !rec.missingDocs || !rec.missingDocs[docIdx]) return;
+      if (!confirm(`के तपाईं "${rec.missingDocs[docIdx].name}" सूचीबाट हटाउन चाहनुहुन्छ?`)) return;
+      rec.missingDocs.splice(docIdx, 1);
+      saveTipotRecordUpdate(rec);
+      showToast("🗑️ कागजात टिपोट हटाइयो।");
+    }
+
+    function deleteOtherNoteFromTipot(noteIdx) {
+      if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) return;
+      const rec = getAllRecords().find(x => x.recordId === currentTipotRecId);
+      if (!rec || !rec.otherNotes || !rec.otherNotes[noteIdx]) return;
+      if (!confirm("के तपाईं यो टिपोट सधैँका लागि डिलेट गर्न चाहनुहुन्छ?")) return;
+      rec.otherNotes.splice(noteIdx, 1);
+      saveTipotRecordUpdate(rec);
+      showToast("🗑️ टिपोट डिलेट गरियो।");
     }
 
 
@@ -5713,6 +5830,8 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
     }
 
     function createNewFileAndOpenWizard() {
+            if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) return;
+
       clearLastSelectedRecId();
       record = createEmptyRecord();
       visitedSteps = new Set([1]);
@@ -5724,6 +5843,8 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
     }
 
     function openWizardForEdit(recId) {
+            if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) return;
+
       const found = getAllRecords().find(r => r.recordId === recId);
       if (found && found.isLocked && !isAdminOrOwnerUser()) {
         alert(`🔒 यो फाइल (${found.uniqueId}) तिरोको लागि पत्र प्रिन्ट भइसकेकाले लक गरिएको छ।\n\nयसमा परिवर्तन गर्न Owner लगइन (वा Owner बाट अनलक) आवश्यक छ।`);
@@ -5747,6 +5868,8 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
     }
 
     function openWizardForCurrent() {
+            if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) return;
+
       if (!record || !record.uniqueId) return;
       resetFormFromRecord();
       goToStep(1);
@@ -5754,6 +5877,8 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
     }
 
     function openWizardAtPreview() {
+            if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) return;
+
       if (!record || !record.uniqueId) return;
       resetFormFromRecord();
       goToStep(STEP_NAMES.length);
@@ -5779,6 +5904,7 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
     }
 
     function openSavedFilesModal(filteredList = null) {
+      if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) return;
       const list = filteredList || getAllRecords();
       const container = document.getElementById("savedFilesList");
       if (list.length === 0) {
@@ -5810,6 +5936,7 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
     }
 
     function loadRecordById(recId) {
+      if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) return;
       const found = getAllRecords().find(r => r.recordId === recId);
       if (found) loadRecord(found);
     }
@@ -5835,13 +5962,12 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
       defaultDistrict: "सिन्धुपाल्चोक"
     };
 
-    function loadSettings() {
+function loadSettings() {
       try {
         const g = JSON.parse(localStorage.getItem(GLOBAL_OFFICE_SETTINGS_KEY) || "null");
-        if (g && g.office) {
+        if (g && typeof g === "object") {
           globalOfficeSettings = { ...globalOfficeSettings, ...g };
         } else {
-          // पुरानो सेटिङ भएमा माइग्रेट गर्ने
           const old = JSON.parse(localStorage.getItem(STORAGE_KEY_SETTINGS) || "null");
           if (old && old.officeName) {
             globalOfficeSettings.office = old.officeName;
@@ -5854,17 +5980,17 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
     }
 
     function applySettings() {
-      const fullOffice = globalOfficeSettings.addr
-        ? `${globalOfficeSettings.office}, ${globalOfficeSettings.addr}`
-        : globalOfficeSettings.office;
-      settings.officeName = fullOffice;
-      settings.defaultDistrict = globalOfficeSettings.def_dist || "सिन्धुपाल्चोक";
+      const fullOffice = [globalOfficeSettings.office, globalOfficeSettings.addr].filter(Boolean).join(", ");
+      settings.officeName = fullOffice || "कार्यालय";
+      settings.defaultDistrict = globalOfficeSettings.def_dist || "";
 
-      document.getElementById("headerOfficeTitle").textContent = fullOffice;
-      document.getElementById("centerOfficeName").textContent = fullOffice;
+      document.getElementById("headerOfficeTitle").textContent = settings.officeName;
+      document.getElementById("centerOfficeName").textContent = settings.officeName;
     }
 
     function openSettingsModal() {
+            if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) return;
+
       document.getElementById("settingGov").value = globalOfficeSettings.gov || "";
       document.getElementById("settingMinistry").value = globalOfficeSettings.ministry || "";
       document.getElementById("settingDept").value = globalOfficeSettings.dept || "";
@@ -5874,19 +6000,19 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
       document.getElementById("settingsModal").classList.add("open");
     }
 
-    function saveSettings() {
+function saveSettings() {
       globalOfficeSettings = {
-        gov: document.getElementById("settingGov").value.trim() || "नेपाल सरकार",
-        ministry: document.getElementById("settingMinistry").value.trim() || "भूमि व्यवस्था, सहकारी, संघीय मामिला तथा सामान्य प्रशासन मन्त्रालय",
-        dept: document.getElementById("settingDept").value.trim() || "भूमि व्यवस्थापन तथा अभिलेख विभाग",
-        office: document.getElementById("settingOffice").value.trim() || "भूमि प्रशासन कार्यालय",
-        addr: document.getElementById("settingAddr").value.trim() || "चौतारा, सिन्धुपाल्चोक",
-        def_dist: document.getElementById("settingDefaultDistrict").value.trim() || "सिन्धुपाल्चोक"
+        gov: document.getElementById("settingGov").value.trim(),
+        ministry: document.getElementById("settingMinistry").value.trim(),
+        dept: document.getElementById("settingDept").value.trim(),
+        office: document.getElementById("settingOffice").value.trim(),
+        addr: document.getElementById("settingAddr").value.trim(),
+        def_dist: document.getElementById("settingDefaultDistrict").value.trim()
       };
 
       localStorage.setItem(GLOBAL_OFFICE_SETTINGS_KEY, JSON.stringify(globalOfficeSettings));
       localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify({
-        officeName: `${globalOfficeSettings.office}, ${globalOfficeSettings.addr}`,
+        officeName: [globalOfficeSettings.office, globalOfficeSettings.addr].filter(Boolean).join(", "),
         defaultDistrict: globalOfficeSettings.def_dist
       }));
 
@@ -5904,6 +6030,8 @@ if (typeof GroupPortal !== "undefined" && GroupPortal.isGroupViewer()) { GroupPo
       closeSettingsModal();
       showToast("कार्यालय सेटिङ (global_office_settings) सेभ गरियो।");
     }
+
+
     function closeSettingsModal() {
       document.getElementById("settingsModal").classList.remove("open");
     }

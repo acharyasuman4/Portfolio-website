@@ -140,16 +140,16 @@ const CloudSync = (function () {
     return currentProfile;
   }
 
-  async function getActiveRecords() {
+async function getActiveRecords() {
     if (currentUser) {
       const all = await idbGetFromStore(CLOUD_STORE);
+      if (currentProfile && currentProfile.role === "group_viewer") {
+        return all.filter(r => r.officeCode === currentProfile.officeCode && r.groupId === currentProfile.groupId);
+      }
       if (currentProfile && currentProfile.role !== "owner") {
         const myCode = currentProfile.officeCode || "__NONE__";
         return all.filter(r => r.officeCode === myCode);
       }
-      if (currentProfile && currentProfile.role === "group_viewer") {
-      return all.filter(r => r.officeCode === currentProfile.officeCode && r.groupId === currentProfile.groupId);
-    }
       return all;
     }
     return idbGetFromStore(OFFLINE_STORE);
@@ -367,8 +367,30 @@ async function archiveConflictCopy(oldRec, reasonText = "कन्फ्लि�
     }
   }
 
-async function saveRecord(rec, options = {}) {
+// साँच्चै डाटा हराउने वा फरक फाइल अपलोड हुने कन्फ्लिक्ट हो कि होइन जाँच गर्ने
+  function isRealDataConflict(serverRec, localRec) {
+    const sApps = (serverRec.applicants || []).map(a => (a.name || "").trim()).filter(Boolean);
+    const lApps = (localRec.applicants || []).map(a => (a.name || "").trim()).filter(Boolean);
+    if (sApps.length > lApps.length) return true;
+    if (sApps.length > 0 && lApps.length > 0 && sApps.join("|") !== lApps.join("|")) return true;
+
+    const sLands = (serverRec.lands || []).map(l => (l.kitta || "").trim()).filter(Boolean);
+    const lLands = (localRec.lands || []).map(l => (l.kitta || "").trim()).filter(Boolean);
+    if (sLands.length > lLands.length) return true;
+    if (sLands.length > 0 && lLands.length > 0 && sLands.join("|") !== lLands.join("|")) return true;
+
+    if (serverRec.lagat?.lagatNo && !localRec.lagat?.lagatNo) return true;
+    if (serverRec.suchanaDate && !localRec.suchanaDate) return true;
+    if (serverRec.sarjaminDate && !localRec.sarjaminDate) return true;
+    if (serverRec.sarjaminPratibedanDate && !localRec.sarjaminPratibedanDate) return true;
+    if (serverRec.dartaAadeshDate && !localRec.dartaAadeshDate) return true;
+
+    return false;
+  }
+
+  async function saveRecord(rec, options = {}) {
     const forceOverwrite = !!options.forceOverwrite;
+    const skipConflictCheck = !!options.skipConflictCheck;
     const loadedMs = rec._loadedServerMs || 0;
 
     const clean = JSON.parse(JSON.stringify(rec));
@@ -378,30 +400,34 @@ async function saveRecord(rec, options = {}) {
     clean.updatedBy = currentUser ? currentUser.email : "offline";
     clean._deleted = false;
 
-if (currentProfile && currentProfile.role !== "owner" && currentProfile.officeCode) {
+    if (currentProfile && currentProfile.role !== "owner" && currentProfile.officeCode) {
       clean.officeCode = currentProfile.officeCode;
     } else if (!clean.officeCode && typeof OfficeAdmin !== "undefined") {
       clean.officeCode = OfficeAdmin.getCurrentOfficeCode();
     }
 
     if (db && currentUser) {
-      if (!forceOverwrite) {
+      if (!forceOverwrite && !skipConflictCheck) {
         if (loadedMs > 0) {
-          // पहिले नै सर्भरमा रहेको फाइल हो भने मात्र कन्फ्लिक्ट जाँच गर्ने
           try {
             const srvSnap = await db.collection("records").doc(clean.recordId).get();
             if (srvSnap.exists) {
               const sData = srvSnap.data();
               sData.recordId = srvSnap.id;
-              if (!sData._deleted && (sData.updatedAtMs || 0) > loadedMs) {
-                return { conflict: true, reason: "concurrent_edit", serverRecord: sData, localRecord: clean };
+              const isOtherUser = sData.updatedBy && sData.updatedBy !== currentUser.email;
+              if (!sData._deleted && isOtherUser && (sData.updatedAtMs || 0) > loadedMs) {
+                if (isRealDataConflict(sData, clean)) {
+                  return { conflict: true, reason: "concurrent_edit", serverRecord: sData, localRecord: clean };
+                }
+                // यदि सानो/प्रिन्ट अपडेट मात्र हो भने कन्फ्लिक्ट नदेखाई सर्भरका गतिविधि/मिति सुरक्षित मर्ज गर्ने
+                clean.docActivity = { ...(sData.docActivity || {}), ...(clean.docActivity || {}) };
+                if (sData.tiroPrinted) { clean.tiroPrinted = true; clean.isLocked = true; }
               }
             }
           } catch (chkErr) {
             console.warn("Concurrent check skipped:", chkErr.message);
           }
         } else if (clean.uniqueId) {
-          // नयाँ फाइल बनाउँदा सोही कार्यालयमा उही Unique ID छ कि जाँच गर्ने
           try {
             let dupQuery = db.collection("records").where("uniqueId", "==", clean.uniqueId);
             if (currentProfile && currentProfile.role !== "owner" && clean.officeCode) {
@@ -427,17 +453,16 @@ if (currentProfile && currentProfile.role !== "owner" && currentProfile.officeCo
         }
       }
 
-try {
+      try {
         await db.collection("records").doc(clean.recordId).set(clean);
         await idbPutManyInStore(CLOUD_STORE, [clean]);
         localStorage.setItem(LAST_SYNC_KEY, String(clean.updatedAtMs));
       } catch (cloudErr) {
         console.error("Permission Debug -> User:", currentProfile, "Record officeCode:", clean.officeCode, "DocId:", clean.recordId);
-        // यदि अनलाइन फेल भएमा सुरक्षित रूपमा OFFLINE_STORE मा राख्ने ताकि रिफ्रेस गर्दा पनि नहराओस्
         await idbPutManyInStore(OFFLINE_STORE, [clean]);
         throw cloudErr;
-        
-      }    } else {
+      }
+    } else {
       await idbPutManyInStore(OFFLINE_STORE, [clean]);
     }
     return { conflict: false, saved: clean };

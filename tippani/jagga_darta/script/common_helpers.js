@@ -563,6 +563,45 @@ if (!ta.dataset.customEditBound) {
 
   global.DocCustomEditHelper = DocCustomEditHelper;
 
+  // ग्रुप मोडमा प्रिन्ट पेजलाई Read-Only / Print-Only बनाउने साझा सुरक्षा
+  function enforceGroupPrintOnlyMode() {
+    if (document.getElementById("group-print-only-css")) return;
+    const st = document.createElement("style");
+    st.id = "group-print-only-css";
+    st.textContent = `
+      .form-pane, .left-pane, .control-pane, .controls-pane, .editor-pane,
+      .sync-box, .modal-backdrop, .btn-word, #btnBackMain, .no-print {
+        display: none !important;
+      }
+      .main-container { display: block !important; height: auto !important; overflow: visible !important; }
+      .preview-pane {
+        flex: none !important; width: 100% !important; min-height: 100vh !important;
+        padding: 16px !important; display: flex !important; justify-content: center !important; align-items: flex-start !important;
+      }
+      @media print {
+        .preview-pane { padding: 0 !important; display: block !important; background: #fff !important; }
+        #print-preview { margin: 0 !important; box-shadow: none !important; }
+      }
+    `;
+    document.head.appendChild(st);
+    global.openDatePopup = function () {};
+    document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+    document.querySelectorAll("[contenteditable]").forEach(el => el.removeAttribute("contenteditable"));
+  }
+
+  try {
+    if (new URLSearchParams(window.location.search).get("groupMode") === "1") {
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", enforceGroupPrintOnlyMode);
+      } else {
+        enforceGroupPrintOnlyMode();
+      }
+    }
+    window.addEventListener("message", function (ev) {
+      if (ev.data && ev.data.groupMode) enforceGroupPrintOnlyMode();
+    });
+  } catch {}
+
 
 })(window);
 

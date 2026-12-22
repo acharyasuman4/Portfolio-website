@@ -253,11 +253,11 @@
       </div>
 
       <div class="row-2 form-group">
-        <div>
+<div>
           <label for="panaInput">प्रतिवेदन पाना सङ्ख्याः</label>
-          <input type="text" id="panaInput" value="२" oninput="rebuildBody()" />
+          <input type="text" id="panaInput" value="२" oninput="savePanaCount(this.value); rebuildBody()" />
         </div>
-        <div>
+                <div>
           <label for="subjectInput">विषयः</label>
           <input type="text" id="subjectInput" value="स्थलगत सर्जमिन गरि पेश गरेको सम्बन्धमा ।" oninput="renderPreview()" />
         </div>
@@ -656,6 +656,29 @@ document.getElementById("bodyInput").value = buildPratibedanBody(currentRecord);
       if (id) onSelectRecord(id);
     }
 
+    function savePanaCount(val) {
+      const cleanVal = toNepaliDigits(String(val || "").trim()) || "२";
+      if (!currentRecord) return;
+      currentRecord.sarjaminPratibedanPana = cleanVal;
+      if (currentRecord.uniqueId) {
+        try {
+          const list = getMainRecords();
+          const idx = list.findIndex(r => r.recordId === currentRecord.recordId);
+          if (idx >= 0) {
+            list[idx].sarjaminPratibedanPana = cleanVal;
+            localStorage.setItem(MAIN_RECORDS_KEY, JSON.stringify(list));
+          }
+        } catch {}
+      }
+      try {
+        window.parent.postMessage({
+          type: "UPDATE_RECORD_META",
+          recordId: currentRecord.recordId,
+          patch: { sarjaminPratibedanPana: cleanVal }
+        }, "*");
+      } catch {}
+    }
+
 function saveReportDate(val, markActivity = false) {
       if (!currentRecord) return;
       currentRecord.sarjaminPratibedanDate = val;
@@ -694,6 +717,7 @@ const todayBs = (typeof NepaliDateTool !== "undefined") ? NepaliDateTool.getToda
       document.getElementById("reportDateInput").value = toNepaliDigits(
         rec.sarjaminPratibedanDate || (todayBs ? todayBs.formatted : "")
       );
+      document.getElementById("panaInput").value = toNepaliDigits(rec.sarjaminPratibedanPana || "२");
             document.getElementById("sarjaminLetterDateInput").value = toNepaliDigits(rec.sarjaminDate || "");
 const autoBody = buildPratibedanBody(rec);
 DocCustomEditHelper.apply(rec, "sarjamin_pratibedan", "bodyInput", autoBody, renderPreview);
