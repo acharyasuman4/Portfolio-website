@@ -367,7 +367,7 @@ async function archiveConflictCopy(oldRec, reasonText = "कन्फ्लि�
     }
   }
 
-  async function saveRecord(rec, options = {}) {
+async function saveRecord(rec, options = {}) {
     const forceOverwrite = !!options.forceOverwrite;
     const loadedMs = rec._loadedServerMs || 0;
 
@@ -386,35 +386,56 @@ async function archiveConflictCopy(oldRec, reasonText = "कन्फ्लि�
 
     if (db && currentUser) {
       if (!forceOverwrite) {
-        // जाँच १: यही recordId सर्भरमा अरू कसैले पछि अपडेट गरेको छ कि?
-        const srvSnap = await db.collection("records").doc(clean.recordId).get();
-        if (srvSnap.exists) {
-          const sData = srvSnap.data();
-          sData.recordId = srvSnap.id;
-          if (!sData._deleted && (sData.updatedAtMs || 0) > loadedMs && loadedMs > 0) {
-            return { conflict: true, reason: "concurrent_edit", serverRecord: sData, localRecord: clean };
-          }
-        } else if (loadedMs === 0 && clean.uniqueId) {
-          // जाँच २: नयाँ फाइल बनाउँदा सोही कार्यालयमा उही Unique ID अर्को कर्मचारीले पहिले नै सर्भरमा हालिसकेको छ कि?
-          const dupSnap = await db.collection("records").where("uniqueId", "==", clean.uniqueId).get();
-          let existingOther = null;
-          dupSnap.forEach(d => {
-            const x = d.data();
-            x.recordId = d.id;
-            if (!x._deleted && d.id !== clean.recordId && (!x.officeCode || !clean.officeCode || x.officeCode === clean.officeCode)) {
-              existingOther = x;
+        if (loadedMs > 0) {
+          // पहिले नै सर्भरमा रहेको फाइल हो भने मात्र कन्फ्लिक्ट जाँच गर्ने
+          try {
+            const srvSnap = await db.collection("records").doc(clean.recordId).get();
+            if (srvSnap.exists) {
+              const sData = srvSnap.data();
+              sData.recordId = srvSnap.id;
+              if (!sData._deleted && (sData.updatedAtMs || 0) > loadedMs) {
+                return { conflict: true, reason: "concurrent_edit", serverRecord: sData, localRecord: clean };
+              }
             }
-          });
-          if (existingOther) {
-            return { conflict: true, reason: "duplicate_uid", serverRecord: existingOther, localRecord: clean };
+          } catch (chkErr) {
+            console.warn("Concurrent check skipped:", chkErr.message);
+          }
+        } else if (clean.uniqueId) {
+          // नयाँ फाइल बनाउँदा सोही कार्यालयमा उही Unique ID छ कि जाँच गर्ने
+          try {
+            let dupQuery = db.collection("records").where("uniqueId", "==", clean.uniqueId);
+            if (currentProfile && currentProfile.role !== "owner" && clean.officeCode) {
+              dupQuery = db.collection("records")
+                .where("officeCode", "==", clean.officeCode)
+                .where("uniqueId", "==", clean.uniqueId);
+            }
+            const dupSnap = await dupQuery.get();
+            let existingOther = null;
+            dupSnap.forEach(d => {
+              const x = d.data();
+              x.recordId = d.id;
+              if (!x._deleted && d.id !== clean.recordId && (!x.officeCode || !clean.officeCode || x.officeCode === clean.officeCode)) {
+                existingOther = x;
+              }
+            });
+            if (existingOther) {
+              return { conflict: true, reason: "duplicate_uid", serverRecord: existingOther, localRecord: clean };
+            }
+          } catch (dupErr) {
+            console.warn("Duplicate check skipped:", dupErr.message);
           }
         }
       }
 
-      await db.collection("records").doc(clean.recordId).set(clean);
-      await idbPutManyInStore(CLOUD_STORE, [clean]);
-      localStorage.setItem(LAST_SYNC_KEY, String(clean.updatedAtMs));
-    } else {
+try {
+        await db.collection("records").doc(clean.recordId).set(clean);
+        await idbPutManyInStore(CLOUD_STORE, [clean]);
+        localStorage.setItem(LAST_SYNC_KEY, String(clean.updatedAtMs));
+      } catch (cloudErr) {
+        // यदि अनलाइन फेल भएमा सुरक्षित रूपमा OFFLINE_STORE मा राख्ने ताकि रिफ्रेस गर्दा पनि नहराओस्
+        await idbPutManyInStore(OFFLINE_STORE, [clean]);
+        throw cloudErr;
+      }    } else {
       await idbPutManyInStore(OFFLINE_STORE, [clean]);
     }
     return { conflict: false, saved: clean };

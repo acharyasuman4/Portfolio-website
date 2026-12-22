@@ -4836,11 +4836,11 @@ function updateCloudHeaderUI(mode, user) {
           saveLastSelectedRecId(saved.recordId);
           if (notify) showToast(`✓ फाइल (${record.uniqueId}) सुरक्षित सेभ भयो!`);
         })
-        .catch(err => {
-          console.error(err);
-          if (notify) showToast("⚠️ लोकलमा सेभ भयो, तर अनलाइन सिङ्क हुन सकेन।");
+.catch(err => {
+          console.error("Cloud save error:", err);
+          if (notify) showToast("⚠️ लोकलमा सेभ भयो, अनलाइन सिङ्क भएन: " + (err.code || err.message));
         });
-    }
+          }
 
     function formatConflictSummaryHtml(r) {
       const apps = (r.applicants || []).map(a => a.name).filter(Boolean).join(", ") || "नभरिएको";
