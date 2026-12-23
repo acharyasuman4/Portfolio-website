@@ -106,6 +106,25 @@ window.ReuseComponents.nivedak = {
       const info = store.getUniqueInfo ? store.getUniqueInfo() : { uidNep: '-', aaba: '' };
       $('comp_uid_preview').textContent = info.uidNep || '-';
       $('comp_aaba_preview').textContent = info.aaba ? NepaliUtils.toNepNum(info.aaba) : '-';
+      let warnEl = container.querySelector('#comp_dup_warn');
+      if (!warnEl) {
+        warnEl = document.createElement('div');
+        warnEl.id = 'comp_dup_warn';
+        warnEl.style.cssText = 'color:#dc2626; font-size:13px; font-weight:700; margin-top:4px;';
+        $('comp_uid_preview').parentElement.appendChild(warnEl);
+      }
+      const s = store.get();
+      if (info.uid && !s._isLoadedExisting && store.listSavedCases) {
+        const dup = store.listSavedCases().find(x => x.unique_id === info.uid);
+        if (dup) {
+          warnEl.innerHTML = `⚠️ द.नं. ${info.uidNep} (${dup.applicant_main || 'फाइल'}) पहिले नै दर्ता छ ! <button type="button" id="comp_open_dup_btn" class="btn btn-blue" style="width:auto; padding:2px 8px; margin:0 0 0 6px; font-size:12px;">📂 पुरानो फाइल खोल्नुहोस्</button>`;
+          warnEl.querySelector('#comp_open_dup_btn').onclick = () => {
+            if (store.loadCaseByUniqueId(info.uid)) DataEntryModal.open('nivedak');
+          };
+          return;
+        }
+      }
+      warnEl.innerHTML = '';
     };
 
     $('comp_darta_no').value = s.meta.darta_no || '';

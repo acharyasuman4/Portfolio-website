@@ -20,20 +20,25 @@ function commitActiveComponentPending() {
     }
   }
 
-  function autoSaveSilent() {
+function autoSaveSilent() {
     commitActiveComponentPending();
-    if (typeof CaseStore !== 'undefined' && CaseStore.getUniqueInfo().uid) {
-      CaseStore.saveCurrentCase(true);
+    if (typeof CaseStore !== 'undefined') {
+      const s = CaseStore.get();
+      if (CaseStore.getUniqueInfo().uid || s.apps.length || s.lands.length || s.mrtks.length) {
+        CaseStore.saveCurrentCase(true);
+      }
     }
   }
-  function refreshHeaderMeta() {
+
+
+function refreshHeaderMeta() {
     const s = CaseStore.get();
     const { uidNep, aaba } = CaseStore.getUniqueInfo();
     const uidEl = document.getElementById('de_hdr_uid');
     const misEl = document.getElementById('de_hdr_misil');
     const appEl = document.getElementById('de_hdr_app');
 
-    if (uidEl) uidEl.textContent = uidNep || '-';
+    if (uidEl) uidEl.textContent = uidNep || (s._localDraftId ? NepaliUtils.toNepNum(s._localDraftId) : '-');
     if (misEl) {
       misEl.textContent = (s.meta.misil_generated && s.meta.misil_no)
         ? `मि.नं. ${s.meta.misil_no}/${aaba ? NepaliUtils.toNepNum(aaba) : ''}`
@@ -42,11 +47,13 @@ function commitActiveComponentPending() {
     if (appEl) appEl.textContent = s.apps[0]?.name || '-';
   }
 
-  function populateOldCasesDropdown() {
+function populateOldCasesDropdown() {
     const sel = document.getElementById('de_old_case_select');
     if (!sel) return;
+    const isGV = !!(typeof DualCloudSync !== 'undefined' && DualCloudSync.isGroupViewer && DualCloudSync.isGroupViewer());
     const list = CaseStore.listSavedCases();
-    sel.innerHTML = `<option value="">-- पुरानो फाइल छान्नुहोस् (${NepaliUtils.toNepNum(list.length)}) --</option>` +
+    const lbl = isGV ? '-- स्थानीय ड्राफ्ट छान्नुहोस्' : '-- पुरानो फाइल छान्नुहोस्';
+    sel.innerHTML = `<option value="">${lbl} (${NepaliUtils.toNepNum(list.length)}) --</option>` +
       list.map(c => `<option value="${c.unique_id}">${NepaliUtils.toNepNum(c.unique_id)} | ${c.applicant_main || '-'} (${c.landowner_main || '-'})</option>`).join('');
   }
 
@@ -72,16 +79,17 @@ function commitActiveComponentPending() {
     const smartBtn = document.getElementById('de_smart_action_btn');
     if (smartBtn) {
       if (idx === SUBTABS.length - 1) {
-        const isOnline = !!(typeof DualCloudSync !== 'undefined' && DualCloudSync.getCurrentUser());
+
+const isOnline = !!(typeof DualCloudSync !== 'undefined' && DualCloudSync.getCurrentUser());
+        const isGV = !!(typeof DualCloudSync !== 'undefined' && DualCloudSync.isGroupViewer && DualCloudSync.isGroupViewer());
         const s = CaseStore.get();
         let label = '', actionType = 'tippani';
 
-        if (!isOnline) {
+        if (!isOnline || isGV) {
           label = '📤 कार्यालयमा पेश गर्नुहोस्';
           actionType = 'public_submit';
           smartBtn.className = 'btn btn-amber';
-        } else {
-          const suchanaDone = !!(s.meta?.suchana_issued || (s.suchanaMeta?.cn || '').trim());
+        } else {          const suchanaDone = !!(s.meta?.suchana_issued || (s.suchanaMeta?.cn || '').trim());
           const sarjaminDone = !!(s.meta?.sarjamin_issued || (s.tabMeta?.sarj_cn || '').trim());
           if (s.flags?.issue_suchana && !suchanaDone) {
             label = '📢 सुचना आदेशमा जानुहोस्';

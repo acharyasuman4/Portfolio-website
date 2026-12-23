@@ -39,8 +39,7 @@ const MISIL_COUNTERS_V2_KEY = 'namsari_misil_counters_v2';
     };
   }
 
-  // कार्यालय एडमिनले सुरुको एकपटक वा आवश्यकता अनुसार मि.नं. कतिबाट सुरु गर्ने सेट गर्न
-  function setAdminStartingMisil(startNum) {
+function setAdminStartingMisil(startNum) {
     const num = Math.max(1, parseInt(NepaliUtils.n2e(startNum), 10) || 1);
     const officeCode = getCurrentOfficeCode();
     const aaba = getCurrentFiscalAaba();
@@ -49,47 +48,43 @@ const MISIL_COUNTERS_V2_KEY = 'namsari_misil_counters_v2';
     map[officeCode][aaba] = { nextNo: num, initialized: true, updatedAt: new Date().toISOString() };
     localStorage.setItem(getCountersKey(), JSON.stringify(map));
     return num;
-    if (global.DualCloudSync && DualCloudSync.getCurrentUser()) {
-  DualCloudSync.saveMisilCounter(info.officeCode, info.aaba, issuedNum + 1, true).catch(() => {});
-}
   }
 
-  // टिप्पणी Print / Word पपअपबाट Continue थिच्दा मि.नं. र मिति सेभ हुने
-  function commitMisilNumber(misilNoStr, misilDateStr) {
+  async function commitMisilNumber(misilNoStr, misilDateStr) {
     const cleanNo = String(misilNoStr || '').trim();
     const cleanDt = String(misilDateStr || '').trim();
     if (!cleanNo) return false;
 
-    currentCase.meta.misil_no = NepaliUtils.toNepNum(cleanNo);
+    const info = getNextMisilInfo();
+    let finalNum = parseInt(NepaliUtils.n2e(cleanNo), 10) || info.nextNo;
+
+    if (isInternalCloudStaff() && typeof DualCloudSync.allocateNextMisilTransaction === 'function') {
+      try {
+        const pref = currentCase.meta.misil_generated ? finalNum : (finalNum === info.nextNo ? null : finalNum);
+        if (!currentCase.meta.misil_generated) {
+          finalNum = await DualCloudSync.allocateNextMisilTransaction(info.officeCode, info.aaba, pref);
+        }
+      } catch (e) { console.warn('Misil Tx warn:', e); }
+    }
+
+    currentCase.meta.misil_no = NepaliUtils.toNepNum(finalNum);
     currentCase.meta.misil_date = cleanDt;
     currentCase.meta.misil_generated = true;
 
-    if (currentCase._pendingSubmissionId && global.DualCloudSync?.getCurrentUser()) {
-      DualCloudSync.updatePublicSubmissionStatus(currentCase._pendingSubmissionId, "accepted").catch(() => {});
-      delete currentCase._pendingSubmissionId;
-    }
-
-    const info = getNextMisilInfo();
-    const issuedNum = parseInt(NepaliUtils.n2e(cleanNo), 10);
-    if (!isNaN(issuedNum) && issuedNum >= info.nextNo) {
+    if (finalNum >= info.nextNo) {
       const map = getMisilCountersMap();
       map[info.officeCode] = map[info.officeCode] || {};
-      map[info.officeCode][info.aaba] = {
-        nextNo: issuedNum + 1,
-        initialized: true,
-        updatedAt: new Date().toISOString()
-      };
+      map[info.officeCode][info.aaba] = { nextNo: finalNum + 1, initialized: true, updatedAt: new Date().toISOString() };
       localStorage.setItem(getCountersKey(), JSON.stringify(map));
     }
-    if (global.DualCloudSync && DualCloudSync.getCurrentUser()) {
-        DualCloudSync.saveMisilCounter(info.officeCode, info.aaba, issuedNum + 1, true).catch(() => {});
-      }
 
-    if (getUniqueInfo().uid) saveCurrentCase();
+    currentCase._isLoadedExisting = true;
+    if (getUniqueInfo().uid) saveCurrentCase(true);
     refreshAll();
     return true;
   }
-
+  
+  
   let landRevenueMaster = null;
   let valuationDb = null;
 
@@ -611,14 +606,20 @@ if (!currentCase.extra.fee_l_manual) {
     }
   }
 
-  function isCloudLoggedIn() {
+function isCloudLoggedIn() {
     return !!(global.DualCloudSync && typeof DualCloudSync.getCurrentUser === 'function' && DualCloudSync.getCurrentUser());
   }
+  function isGroupViewer() {
+    return !!(global.DualCloudSync?.getUserProfile && DualCloudSync.getUserProfile()?.role === 'group_viewer');
+  }
+  function isInternalCloudStaff() {
+    return isCloudLoggedIn() && !isGroupViewer();
+  }
   function getCasesKey() {
-    return isCloudLoggedIn() ? 'namsari_saved_cases_v1' : 'namsari_offline_cases_v1';
+    return isInternalCloudStaff() ? 'namsari_saved_cases_v1' : 'namsari_offline_cases_v1';
   }
   function getCountersKey() {
-    return isCloudLoggedIn() ? 'namsari_misil_counters_v2' : 'namsari_offline_misil_counters_v1';
+    return isInternalCloudStaff() ? 'namsari_misil_counters_v2' : 'namsari_offline_misil_counters_v1';
   }
 
   function getUniqueInfo() {
@@ -629,21 +630,30 @@ if (!currentCase.extra.fee_l_manual) {
   }
 
 function saveCurrentCase(silent = false) {
-    const { uid } = getUniqueInfo();
-    if (!uid) {
-      if (!silent) alert('फाइल सेभ गर्न द.नं. र दर्ता मिति अनिवार्य छ ।');
-      return false;
-    }
-    currentCase.isSelected = true;
+    let { uid } = getUniqueInfo();
+    const internalStaff = isInternalCloudStaff();
 
+    if (!uid) {
+      if (!internalStaff && (currentCase.apps.length || currentCase.lands.length || currentCase.mrtks.length)) {
+        if (!currentCase._localDraftId) currentCase._localDraftId = `DRAFT-${Date.now().toString().slice(-6)}`;
+        uid = currentCase._localDraftId;
+      } else {
+        if (!silent) alert('फाइल सेभ गर्न द.नं. र दर्ता मिति अनिवार्य छ ।');
+        return false;
+      }
+    } else if (currentCase._localDraftId && !internalStaff) {
+      const oldDraftId = currentCase._localDraftId;
+      const cleaned = listSavedCases().filter(x => x.unique_id !== oldDraftId);
+      localStorage.setItem(getCasesKey(), JSON.stringify(cleaned));
+      delete currentCase._localDraftId;
+    }
+
+    currentCase.isSelected = true;
     const finSnap = computeFinancials();
-    const sewAmt = finSnap.perDeceased?.length > 1
-      ? finSnap.totalMultiSewa
-      : NepaliUtils.n2e(currentCase.extra.fee_s || 0);
-const lateAmt = finSnap.perDeceased?.length > 1
+    const sewAmt = finSnap.perDeceased?.length > 1 ? finSnap.totalMultiSewa : NepaliUtils.n2e(currentCase.extra.fee_s || 0);
+    const lateAmt = finSnap.perDeceased?.length > 1
       ? (currentCase.extra.fee_l_manual ? NepaliUtils.n2e(currentCase.extra.fee_l || 0) : finSnap.totalMultiLate)
       : (currentCase.flags.late ? NepaliUtils.n2e(currentCase.extra.fee_l || 0) : 0);
-      
     const labhAmt = finSnap.labhakarAmount || 0;
 
     const list = listSavedCases();
@@ -665,29 +675,50 @@ const lateAmt = finSnap.perDeceased?.length > 1
     };
 
     const idx = list.findIndex(x => x.unique_id === uid && (!x.officeCode || x.officeCode === officeCode));
-    if (idx >= 0) list[idx] = record; else list.unshift(record);
+    if (idx >= 0 && !currentCase._isLoadedExisting) {
+      if (silent) return false;
+      const ok = confirm(`⚠️ सावधान! द.नं. ${currentCase.meta.darta_no || uid} (Unique ID: ${NepaliUtils.toNepNum(uid)}) को फाइल पहिले नै दर्ता छ !\n\nOK थिचेमा पुरानो फाइल सुरक्षित Trash मा जानेछ र यो नयाँ फाइल सेभ हुनेछ ।`);
+      if (!ok) return false;
+      const oldRec = list[idx];
+      const archivedId = `TRASH_${Date.now()}_${oldRec.recordId || oldRec.unique_id}`;
+      if (internalStaff) {
+        DualCloudSync.deleteNamsariRecord({ ...oldRec, recordId: archivedId }).catch(() => {});
+      } else {
+        const trash = JSON.parse(localStorage.getItem('namsari_local_trash_v1') || '[]');
+        trash.unshift({ ...oldRec, recordId: archivedId, _deleted: true, deletedAt: new Date().toLocaleString(), deletedBy: 'duplicate-replaced' });
+        localStorage.setItem('namsari_local_trash_v1', JSON.stringify(trash));
+      }
+      list[idx] = record;
+    } else if (idx >= 0) {
+      list[idx] = record;
+    } else {
+      list.unshift(record);
+    }
+
+    currentCase._isLoadedExisting = true;
     localStorage.setItem(getCasesKey(), JSON.stringify(list));
     NepaliUtils.FloatingTipot.saveSessionCase(currentCase);
 
-    if (currentCase._pendingSubmissionId && global.DualCloudSync?.getCurrentUser()) {
-      DualCloudSync.updatePublicSubmissionStatus(currentCase._pendingSubmissionId, "accepted").catch(() => {});
+    if (internalStaff && currentCase._pendingSubmissionId) {
+      DualCloudSync.updatePublicSubmissionStatus(currentCase._pendingSubmissionId, 'accepted').catch(() => {});
       delete currentCase._pendingSubmissionId;
     }
-    if (global.DualCloudSync && DualCloudSync.getCurrentUser()) {
-      DualCloudSync.saveNamsariRecord(record).catch(e => console.warn("Cloud save warn:", e));
+    if (internalStaff) {
+      DualCloudSync.saveNamsariRecord(record).catch(e => console.warn('Cloud save warn:', e));
     }
     return uid;
   }
 
   function loadCaseByUniqueId(uid) {
-    const norm = NepaliUtils.toEngStr(uid).trim();
-    const found = listSavedCases().find(x => x.unique_id === norm);
+    const raw = String(uid || '').trim();
+    const norm = NepaliUtils.toEngStr(raw).trim();
+    const found = listSavedCases().find(x => x.unique_id === norm || x.unique_id === raw);
     if (!found) return false;
     const base = createEmptyCase();
-    currentCase._isLoadedExisting = true;
     currentCase = Object.assign(base, found.payload);
     currentCase.suchanaMeta = Object.assign(base.suchanaMeta, found.payload.suchanaMeta || {});
     currentCase.tipot = Object.assign(base.tipot, found.payload.tipot || {});
+    currentCase._isLoadedExisting = true;
     currentCase.isSelected = true;
     NepaliUtils.FloatingTipot.saveSessionCase(currentCase);
     notifyChange();
@@ -831,7 +862,7 @@ const lateAmt = finSnap.perDeceased?.length > 1
     if (idx < 0) return false;
     const target = list[idx];
 
-    if (global.DualCloudSync && DualCloudSync.getCurrentUser()) {
+if (isInternalCloudStaff()) {
       await DualCloudSync.deleteNamsariRecord(target);
     } else {
       const trash = JSON.parse(localStorage.getItem('namsari_local_trash_v1') || '[]');
@@ -852,7 +883,7 @@ const lateAmt = finSnap.perDeceased?.length > 1
 
   async function recoverCaseFromTrash(rec) {
     if (!rec) return false;
-    if (global.DualCloudSync && DualCloudSync.getCurrentUser()) {
+    if (isInternalCloudStaff()) {
       await DualCloudSync.recoverNamsariRecord(rec.recordId);
     } else {
       const trash = JSON.parse(localStorage.getItem('namsari_local_trash_v1') || '[]')
@@ -896,7 +927,6 @@ const lateAmt = finSnap.perDeceased?.length > 1
     resetActiveToBlank,
     getValuationDb: () => valuationDb,
 
-refreshAll: () => { recomputeDerived(); listeners.forEach(fn => fn(currentCase, true)); },
 
     restoreFromSession: () => {
       const saved = NepaliUtils.FloatingTipot.loadSessionCase();

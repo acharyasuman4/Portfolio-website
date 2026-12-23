@@ -549,7 +549,88 @@ const dt = p.meta?.misil_date || NepaliDateTool.getTodayBS()?.formatted || '';
     modal.style.display = 'block';
   }
 
+  function renderGroupViewerWorkspace(off, profile) {
+    const todayBS = NepaliDateTool.getTodayBS();
+    const todayStr = todayBS ? todayBS.formatted : '';
+    const ns = (todayBS && typeof NepaliDateTool.getNepalSambatFromBS === 'function')
+      ? NepaliDateTool.getNepalSambatFromBS(todayStr) : null;
+
+    const drafts = CaseStore.listSavedCases();
+    const activeUid = CaseStore.getUniqueInfo().uid || CaseStore.get()._localDraftId || '';
+    const preview = document.getElementById('preview');
+
+    preview.innerHTML = `
+      <div class="dash-hero dash-no-print" style="background:linear-gradient(135deg,#3b0764,#1e1b4b);">
+        <div>
+          <h2 style="margin:0; font-size:21px;">✍️ लेखापढी / सार्वजनिक डाटा प्रविष्टि कार्यस्थान</h2>
+          <div style="font-size:14px; color:#e9d5ff; margin-top:4px;">
+            प्रयोगकर्ता: <b>${profile.name || '-'}</b> | तोकिएको कार्यालय: <b style="color:#fef08a;">${off.office} (${profile.officeCode || off.addr})</b>
+            &nbsp;|&nbsp; आज: <b>${todayStr} ${todayBS ? todayBS.weekday : ''}</b>
+            ${ns ? `<span> (${ns.formatted.replace('ने.सं.', 'नेपाल संवत्')})</span>` : ''}
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="gvNewBtn" class="btn btn-blue" style="width:auto; margin:0; padding:9px 18px; font-size:14px;">➕ नयाँ निवेदन प्रविष्टि (Data Entry)</button>
+          <button type="button" id="gvEditBtn" class="btn btn-green" style="width:auto; margin:0; padding:9px 16px; font-size:14px;">✏️ सक्रिय फाइल सच्याउनुहोस्</button>
+          <button type="button" id="gvSubmitBtn" class="btn btn-amber" style="width:auto; margin:0; padding:9px 18px; font-size:14px;">📤 कार्यालयमा पेश गर्नुहोस्</button>
+        </div>
+      </div>
+
+      <div class="dash-panel dash-no-print" style="background:#eff6ff; border:1px solid #93c5fd;">
+        <div style="font-size:14px; color:#1e3a8a; line-height:1.6;">
+          <b>ℹ️ जानकारी:</b> भू-सेवा प्रयोगकर्ता (<code>group_viewer</code>) लगइनबाट तपाईंले <b>Data Entry</b> भरी सिधै आफ्नो तोकिएको कार्यालय (<b>${profile.officeCode || off.addr}</b>) मा पेश गर्न सक्नुहुन्छ।
+        </div>
+      </div>
+
+      <div class="dash-panel dash-no-print">
+        <div class="dash-panel-title">📝 तपाईंको उपकरणमा सेभ भएका स्थानीय ड्राफ्टहरू (${NepaliUtils.toNepNum(drafts.length)})</div>
+        <div style="overflow-x:auto;">
+          <table class="doc-table" style="font-size:14px;">
+            <thead><tr style="background:#f1f5f9;"><th>ड्राफ्ट / ID</th><th>द.नं. / मिति</th><th>निवेदक</th><th>जग्गाधनी</th><th>कार्य</th></tr></thead>
+            <tbody>
+              ${drafts.map(c => {
+                const isAct = activeUid && activeUid === c.unique_id;
+                return `
+                  <tr style="${isAct ? 'background:#eff6ff;' : ''}">
+                    <td><b>${NepaliUtils.toNepNum(c.unique_id)}</b></td>
+                    <td>${c.darta_no || '-'} / ${c.darta_date || '-'}</td>
+                    <td>${c.applicant_main || '-'}</td>
+                    <td>${c.landowner_main || '-'}</td>
+                    <td style="white-space:nowrap;">
+                      <button type="button" class="btn ${isAct ? 'btn-green' : 'btn-dark'} gv-select-btn" data-uid="${c.unique_id}" style="width:auto; margin:0; padding:4px 9px;">${isAct ? '✔ सक्रिय' : '✅ छान्नुहोस्'}</button>
+                      <button type="button" class="btn btn-blue gv-edit-btn" data-uid="${c.unique_id}" style="width:auto; margin:0 0 0 4px; padding:4px 9px;">✏️ Edit</button>
+                      <button type="button" class="btn btn-amber gv-sub-btn" data-uid="${c.unique_id}" style="width:auto; margin:0 0 0 4px; padding:4px 9px;">📤 पेश</button>
+                      <button type="button" class="btn btn-red gv-del-btn" data-uid="${c.unique_id}" style="width:auto; margin:0 0 0 4px; padding:4px 8px;">🗑️</button>
+                    </td>
+                  </tr>`;
+              }).join('') || '<tr><td colspan="5">कुनै स्थानीय ड्राफ्ट सेभ छैन ।</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('gvNewBtn').onclick = () => { CaseStore.startNewCase(); DataEntryModal.open('nivedak'); };
+    document.getElementById('gvEditBtn').onclick = () => DataEntryModal.open('nivedak');
+    document.getElementById('gvSubmitBtn').onclick = () => { if (typeof global.openPublicSubmitModal === 'function') global.openPublicSubmitModal(); };
+    preview.querySelectorAll('.gv-select-btn').forEach(b => { b.onclick = () => CaseStore.loadCaseByUniqueId(b.dataset.uid); });
+    preview.querySelectorAll('.gv-edit-btn').forEach(b => { b.onclick = () => { if (CaseStore.loadCaseByUniqueId(b.dataset.uid)) DataEntryModal.open('nivedak'); }; });
+    preview.querySelectorAll('.gv-sub-btn').forEach(b => {
+      b.onclick = () => { if (CaseStore.loadCaseByUniqueId(b.dataset.uid) && typeof global.openPublicSubmitModal === 'function') global.openPublicSubmitModal(); };
+    });
+    preview.querySelectorAll('.gv-del-btn').forEach(b => {
+      b.onclick = async () => {
+        if (confirm(`ड्राफ्ट (${NepaliUtils.toNepNum(b.dataset.uid)}) मेटाउने?`)) await CaseStore.deleteCaseByUniqueId(b.dataset.uid);
+      };
+    });
+  }
+
   global.NamsariTabRenderers.darta = function (s, off) {
+    const profile = (typeof DualCloudSync !== 'undefined' && DualCloudSync.getUserProfile) ? DualCloudSync.getUserProfile() : null;
+    if (profile && profile.role === 'group_viewer') {
+      renderGroupViewerWorkspace(off, profile);
+      return;
+    }
     initDefaultReportPeriod();
     const isOwner = typeof DualOfficeAdmin !== 'undefined' && DualOfficeAdmin.isOwner();
     const isAdminOrOwner = typeof DualOfficeAdmin !== 'undefined' && DualOfficeAdmin.isAdmin();

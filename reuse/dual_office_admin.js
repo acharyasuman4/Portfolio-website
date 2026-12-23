@@ -126,7 +126,7 @@
       modal.innerHTML = `
         <div style="background:#fff; width:96vw; max-width:1020px; max-height:92vh; margin:3vh auto; border-radius:10px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 15px 50px rgba(0,0,0,0.45);">
           <div style="background:#0f172a; color:#fff; padding:10px 16px; display:flex; justify-content:space-between; align-items:center;">
-            <b>🏢 कार्यालय, एडमिन/स्टाफ, लेटरहेड र मि.नं. व्यवस्थापन (Dual Sync)</b>
+            <b>🏢 कार्यालय, एडमिन/स्टाफ/लेखापढी, लेटरहेड र मि.नं. व्यवस्थापन (Dual Sync)</b>
             <button type="button" onclick="document.getElementById('dualOfficeAdminModal').style.display='none'" style="background:#ef4444; color:#fff; border:none; border-radius:4px; padding:4px 10px; cursor:pointer; font-weight:bold;">✕</button>
           </div>
           <div id="dualOfficeAdminBody" style="padding:16px; overflow-y:auto;">लोड हुँदैछ...</div>
@@ -155,6 +155,13 @@
     const misilInfo = typeof CaseStore !== "undefined" ? CaseStore.getNextMisilInfo() : { aaba: "8384", nextNo: 1 };
     const gs = typeof CaseStore !== "undefined" ? CaseStore.getOfficeSettings() : {};
 
+    const roleBadge = (r) => {
+      if (r === "owner") return "👑 Owner";
+      if (r === "admin") return "🛡️ Admin";
+      if (r === "group_viewer") return "✍️ लेखापढी (group_viewer)";
+      return "👤 Staff";
+    };
+
     body.innerHTML = `
       <div style="background:#eff6ff; border:1px solid #93c5fd; padding:8px 12px; border-radius:6px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div><b>रोल:</b> ${ownerMode ? "👑 Owner" : "🛡️ Office Admin"} | <b>कार्यालय कोड:</b> <code>${esc(ownerMode ? "सबै" : myCode)}</code></div>
@@ -169,7 +176,6 @@
         </div>
       </div>
 
-      <!-- पूरा ६-फिल्ड लेटरहेड सेटिङ (दुवै सर्भरमा सिङ्क हुने) -->
       <div class="input-group" style="background:#f0fdf4; border-color:#86efac;">
         <div class="comp-title">२. कार्यालय लेटरहेड विवरण ${ownerMode ? "(नयाँ कार्यालय थप्न वा सच्याउन — दुवै सर्भरमा सेभ हुने)" : `(${esc(myCode)} — दुवै सर्भरमा सेभ हुने)`}</div>
         <div class="row-3">
@@ -186,18 +192,19 @@
       </div>
 
       <div class="input-group">
-        <div class="comp-title">३. ${ownerMode ? "एडमिन वा कर्मचारी (Staff) आईडी बनाउनुहोस्" : "आफ्नो कार्यालयको कर्मचारी (Staff) आईडी बनाउनुहोस्"}</div>
+        <div class="comp-title">३. ${ownerMode ? "एडमिन, कर्मचारी वा लेखापढी (group_viewer) आईडी बनाउनुहोस्" : "आफ्नो कार्यालयको कर्मचारी वा लेखापढी (group_viewer) आईडी बनाउनुहोस्"}</div>
         <div class="row-3">
           <input type="text" id="doa_u_name" class="input-box" placeholder="पूरा नाम">
-          <input type="text" id="doa_u_pad" class="input-box" placeholder="पद (ना.सु./खरिदार)">
+          <input type="text" id="doa_u_pad" class="input-box" placeholder="पद (ना.सु. / लेखापढी)">
           <select id="doa_u_role" class="input-box">
             <option value="staff">Staff (कर्मचारी)</option>
+            <option value="group_viewer">लेखापढी / समूह (group_viewer)</option>
             ${ownerMode ? `<option value="admin">Office Admin (कार्यालय एडमिन)</option>` : ""}
           </select>
         </div>
         <div class="row-3">
           ${ownerMode ? `
-            <select id="doa_u_off" class="input-box">
+            <select id="doa_u_off" class="input-box no-nepali">
               ${offices.map(o => `<option value="${esc(o.officeCode)}">${esc(o.officeCode)}</option>`).join("") || `<option value="${esc(myCode)}">${esc(myCode)}</option>`}
             </select>` : `<input type="text" id="doa_u_off" class="input-box no-nepali" value="${esc(myCode)}" readonly>`}
           <input type="email" id="doa_u_email" data-no-nepali="true" class="input-box no-nepali" placeholder="Email (Login ID)">
@@ -212,9 +219,9 @@
               <tr>
                 <td><b>${esc(u.name)}</b> (${esc(u.pad || "-")})</td>
                 <td>${esc(u.email)}</td>
-                <td>${u.role === "owner" ? "👑 Owner" : u.role === "admin" ? "🛡️ Admin" : "👤 Staff"}</td>
+                <td>${roleBadge(u.role)}</td>
                 <td>${esc(u.officeCode || "-")}</td>
-                <td>${u.role !== "owner" && (ownerMode || u.role === "staff") ? `<button type="button" class="btn btn-red" style="width:auto; margin:0; padding:2px 8px;" onclick='DualOfficeAdmin.disableUserUI("${esc(u.email)}")'>🗑️</button>` : "-"}</td>
+                <td>${u.role !== "owner" && (ownerMode || u.role === "staff" || u.role === "group_viewer") ? `<button type="button" class="btn btn-red" style="width:auto; margin:0; padding:2px 8px;" onclick='DualOfficeAdmin.disableUserUI("${esc(u.email)}")'>🗑️</button>` : "-"}</td>
               </tr>`).join("")}
           </tbody>
         </table>

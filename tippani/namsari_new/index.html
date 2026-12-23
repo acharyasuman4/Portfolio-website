@@ -23,7 +23,7 @@
       <a href="/" class="top-btn" style="background:#334155; text-decoration:none;">🏠 गृहपृष्ठ</a>
       <a href="/tippani/" class="top-btn" style="background:#1e40af; text-decoration:none;">📂 टिप्पणी मेनु</a>
       <span style="font-weight:bold; font-size:15px;">🏛️ <span id="hdr_office_name">भूमि प्रशासन कार्यालय</span></span>
-      <label class="badge" style="cursor:pointer; display:flex; align-items:center; gap:5px; color:#fef08a; margin:0;">
+      <label class="badge" id="lbl_keep_lh" style="cursor:pointer; display:flex; align-items:center; gap:5px; color:#fef08a; margin:0;">
         <input type="checkbox" id="chk_keep_letterhead"> लेटरहेड राख्ने
       </label>
             <span class="badge badge-uid" id="hdr_active_file_badge" style="display:none; font-size:18px; color:#fef08a;">📌 सक्रिय: -</span>
@@ -31,19 +31,19 @@
     </div>
     <div class="top-bar-group">
       <input type="search" id="search_uid_input" name="uid_search_box" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" class="no-nepali" placeholder="ID खोज्नुहोस् (105-8384)" style="padding:4px 8px; border-radius:4px; border:1px solid #475569; width:155px; font-size:13px;">
-      <button type="button" onclick="searchCaseById()" class="top-btn" style="background:#0284c7;">🔍 खोज्नुहोस्</button>
+      <button type="button" onclick="searchCaseById()" id="btn_search_uid" class="top-btn" style="background:#0284c7;">🔍 खोज्नुहोस्</button>
       <button type="button" onclick="DataEntryModal.open('nivedak')" class="top-btn" style="background:#7c3aed;">📝 Data Entry (नयाँ / पुरानो)</button>
       <button type="button" onclick="saveCurrentQuick()" class="top-btn" style="background:#16a34a;">💾 Save</button>
-      <button type="button" onclick="printActiveDocument()" class="top-btn" style="background:#2563eb;">🖨️ Print</button>
-      <button type="button" onclick="exportWord()" class="top-btn" style="background:#d97706;">📄 Word</button>
+      <button type="button" onclick="printActiveDocument()" id="btn_print_doc" class="top-btn" style="background:#2563eb;">🖨️ Print</button>
+      <button type="button" onclick="exportWord()" class="top-btn" id="btn_export_word" style="background:#d97706;">📄 Word</button>
       <button type="button" id="btn_public_submit" onclick="openPublicSubmitModal()" class="top-btn" style="background:#9333ea;">📤 कार्यालयमा पेश</button>
 
       <span class="badge" id="hdr_auth_badge" style="background:#334155;">👤 Offline</span>
       <button type="button" id="btn_open_login" onclick="openCloudLogin()" class="top-btn" style="background:#0ea5e9;">🔐 Login</button>
       <button type="button" id="btn_open_admin" onclick="DualOfficeAdmin.openModal()" class="top-btn" style="background:#be123c; display:none;">🏢 Admin/Office</button>
       <button type="button" id="btn_do_logout" onclick="doCloudLogout()" class="top-btn" style="background:#64748b; display:none;">🚪 Logout</button>
-      <button type="button" onclick="window.open('/tippani/namsari_tippani/')">पुरानो वेवसाइट टिप्पणी </button>
-      <button type="button" onclick="window.open('/tippani/namsari suchana aades/')">पुरानो वेवसाइट सुचना आदेश </button>
+      <button type="button" id="btn_old_tippani" onclick="window.open('/tippani/namsari_tippani/')">पुरानो वेवसाइट टिप्पणी </button>
+      <button type="button" id="btn_old_suchana" onclick="window.open('/tippani/namsari suchana aades/')">पुरानो वेवसाइट सुचना आदेश </button>
     </div>
   </div>
 
@@ -159,8 +159,9 @@
       <button type="button" onclick="closePublicSubmitModal()" style="background:#ef4444; color:#fff; border:none; border-radius:4px; padding:2px 8px; cursor:pointer;">✕</button>
     </div>
     <div style="padding:14px;">
-      <label>कुन कार्यालयमा पठाउने? (छान्नुहोस्):</label>
+      <label>कुन कार्यालयमा पठाउने?:</label>
       <select id="ps_office_sel" class="input-box no-nepali"></select>
+      <div id="ps_office_hint" style="font-size:12px; color:#15803d; margin:-4px 0 8px 0;"></div>
       <label>पठाउनेको नाम:</label>
       <input type="text" id="ps_sender_name" class="input-box" placeholder="तपाईंको नाम">
       <label>सम्पर्क फोन नं.:</label>
@@ -196,7 +197,17 @@
 
     const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
 
-    function syncTabVisibility(s) {
+function syncTabVisibility(s) {
+      const isGV = !!(typeof DualCloudSync !== 'undefined' && DualCloudSync.isGroupViewer && DualCloudSync.isGroupViewer());
+      const tipBtn = document.querySelector('#mainTabsList .tab-btn[data-tab="tippani"]');
+      if (isGV) {
+        document.querySelectorAll('.suchana-tab, .sarjamin-tab').forEach(b => b.style.display = 'none');
+        if (tipBtn) tipBtn.style.display = 'none';
+        activeMainTab = 'darta';
+        document.querySelectorAll('#mainTabsList .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'darta'));
+        return;
+      }
+      if (tipBtn) tipBtn.style.display = 'inline-block';
       const showSuchana = !!s.flags?.issue_suchana;
       const showSarjamin = !!s.flags?.issue_sarjamin;
       document.querySelectorAll('.suchana-tab').forEach(b => b.style.display = showSuchana ? 'inline-block' : 'none');
@@ -320,16 +331,26 @@ function updateAuthHeaderUI(info) {
       const btnAdm = document.getElementById('btn_open_admin');
       const btnOut = document.getElementById('btn_do_logout');
       const btnPub = document.getElementById('btn_public_submit');
+      const internalIds = ['lbl_keep_lh', 'search_uid_input', 'btn_search_uid', 'btn_print_doc', 'btn_export_word', 'btn_old_tippani', 'btn_old_suchana'];
+      const toggleInternal = (show) => internalIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = show ? (id === 'lbl_keep_lh' ? 'flex' : 'inline-block') : 'none';
+      });
       if (!badge) return;
 
       if (info && info.mode === 'online' && info.profile) {
-        const icon = info.profile.role === 'owner' ? '👑' : (info.profile.role === 'admin' ? '🛡️' : '👤');
-        badge.textContent = `${icon} ${info.profile.name} (${info.profile.officeCode || 'सबै'})`;
-        badge.style.background = '#065f46';
+        const role = info.profile.role;
+        const isGV = role === 'group_viewer';
+        const icon = role === 'owner' ? '👑' : (role === 'admin' ? '🛡️' : (isGV ? '✍️' : '👤'));
+        badge.textContent = isGV
+          ? `${icon} ${info.profile.name} (लेखापढी: ${info.profile.officeCode || '-'})`
+          : `${icon} ${info.profile.name} (${info.profile.officeCode || 'सबै'})`;
+        badge.style.background = isGV ? '#581c87' : '#065f46';
         if (btnIn) btnIn.style.display = 'none';
         if (btnOut) btnOut.style.display = 'inline-block';
-        if (btnAdm) btnAdm.style.display = (info.profile.role === 'owner' || info.profile.role === 'admin') ? 'inline-block' : 'none';
-        if (btnPub) btnPub.style.display = 'none';
+        if (btnAdm) btnAdm.style.display = (role === 'owner' || role === 'admin') ? 'inline-block' : 'none';
+        if (btnPub) btnPub.style.display = isGV ? 'inline-block' : 'none';
+        toggleInternal(!isGV);
       } else {
         badge.textContent = '👤 Offline';
         badge.style.background = '#334155';
@@ -337,8 +358,11 @@ function updateAuthHeaderUI(info) {
         if (btnOut) btnOut.style.display = 'none';
         if (btnAdm) btnAdm.style.display = 'none';
         if (btnPub) btnPub.style.display = 'inline-block';
+        toggleInternal(true);
       }
     }
+
+
 let pendingSuchanaCallback = null;
 
     function printActiveDocument() {
@@ -413,7 +437,7 @@ let pendingSuchanaCallback = null;
       else window.print();
     }
 
-    function confirmMisilAndOutput() {
+    async function confirmMisilAndOutput() {
       try {
         const mno = (document.getElementById('mp_misil_no')?.value || '').trim();
         const mdt = (document.getElementById('mp_misil_date')?.value || '').trim();
@@ -421,7 +445,7 @@ let pendingSuchanaCallback = null;
         const mode = pendingOutputMode, cb = pendingSuchanaCallback;
         pendingSuchanaCallback = null;
         try {
-          if (typeof CaseStore.commitMisilNumber === 'function') CaseStore.commitMisilNumber(mno, mdt);
+          await CaseStore.commitMisilNumber(mno, mdt);
           markProcessIssuedIfApplicable();
         } catch (e) { console.error(e); }
         closeMisilPrompt();
@@ -438,10 +462,18 @@ let pendingSuchanaCallback = null;
 
 
 
-    async function openPublicSubmitModal() {
+async function openPublicSubmitModal() {
       document.getElementById('ps_status_msg').textContent = '';
+      const hint = document.getElementById('ps_office_hint');
+      if (hint) hint.textContent = '';
       document.getElementById('publicSubmitOverlay').style.display = 'block';
       document.getElementById('publicSubmitModal').style.display = 'block';
+
+      const prof = (typeof DualCloudSync !== 'undefined' && DualCloudSync.getUserProfile) ? DualCloudSync.getUserProfile() : null;
+      const isGV = !!(prof && prof.role === 'group_viewer');
+      const nameInp = document.getElementById('ps_sender_name');
+      if (isGV && prof.name && nameInp && !nameInp.value.trim()) nameInp.value = prof.name;
+
       const sel = document.getElementById('ps_office_sel');
       sel.innerHTML = '<option value="">कार्यालय लोड हुँदैछ...</option>';
       let offs = [];
@@ -450,9 +482,17 @@ let pendingSuchanaCallback = null;
         const g = CaseStore.getOfficeSettings();
         offs = [{ officeCode: NepaliUtils.buildOfficeCodeFromAddress(g.addr), office: g.office, addr: g.addr }];
       }
-      sel.innerHTML = offs.map(o => `<option value="${o.officeCode}">${o.office} — ${o.addr}</option>`).join('');
-    }
+      if (isGV && prof.officeCode && !offs.some(o => o.officeCode === prof.officeCode)) {
+        offs.unshift({ officeCode: prof.officeCode, office: 'भूमि प्रशासन कार्यालय', addr: prof.officeCode });
+      }
+      sel.innerHTML = (!isGV ? '<option value="">-- कार्यालय छान्नुहोस् --</option>' : '') +
+        offs.map(o => `<option value="${o.officeCode}">${o.office} — ${o.addr}</option>`).join('');
 
+      if (isGV && prof.officeCode) {
+        sel.value = prof.officeCode;
+        if (hint) hint.textContent = `✅ तपाईंको कार्यालय (${prof.officeCode}) स्वतः छानिएको छ ।`;
+      }
+    }
     function closePublicSubmitModal() {
       document.getElementById('publicSubmitOverlay').style.display = 'none';
       document.getElementById('publicSubmitModal').style.display = 'none';
@@ -579,8 +619,7 @@ if (typeof DualCloudSync !== 'undefined') {
         DualCloudSync.init(
           (authInfo) => {
             updateAuthHeaderUI(authInfo);
-                if (authInfo?.mode === 'online' && typeof RajaswoBridge !== 'undefined') RajaswoBridge.startSync();
-
+if (authInfo?.mode === 'online' && authInfo?.profile?.role !== 'group_viewer' && typeof RajaswoBridge !== 'undefined') RajaswoBridge.startSync();
             CaseStore.refreshAll();
           },
           (kind) => {

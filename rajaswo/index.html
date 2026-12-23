@@ -6,6 +6,32 @@
   <title>राजस्व पोर्टल - मालपोत / भूमि प्रशासन</title>
   <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@300;400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/style.css?v=1.0">
+
+  <style>
+    .modal-card.modal-fullscreen {
+      width: 98vw !important; max-width: 1380px !important;
+      height: 94vh !important; max-height: 94vh !important;
+    }
+    .modal-card.modal-fullscreen .modal-body {
+      max-height: calc(94vh - 54px) !important; overflow-y: auto;
+    }
+    .r-combo-wrap { position: relative; }
+    .r-combo-arrow {
+      position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+      background: #e2e8f0; border: none; border-radius: 4px; width: 24px; height: 24px;
+      cursor: pointer; font-size: 11px; color: #334155;
+    }
+    .r-combo-list {
+      position: absolute; left: 0; right: 0; top: 100%; z-index: 9999;
+      background: #fff; border: 1px solid #94a3b8; border-radius: 6px;
+      max-height: 210px; overflow-y: auto; box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      display: none;
+    }
+    .r-combo-item {
+      padding: 6px 10px; cursor: pointer; font-size: 13.5px; border-bottom: 1px solid #f1f5f9;
+    }
+    .r-combo-item:hover, .r-combo-item.active { background: #dbeafe; color: #1e3a8a; font-weight: 600; }
+  </style>
 </head>
 <body>
 
@@ -76,7 +102,7 @@
   </div>
 
   <!-- Hidden Excel File Input -->
-  <input type="file" id="rExcelFileInput" accept=".xlsx,.xls,.csv" style="display:none;">
+  <input type="file" id="rExcelFileInput" accept=".xlsx,.xls,.csv,.xlsm" style="display:none;">
 
   <!-- Libraries: Firebase, Chart.js, SheetJS -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -140,6 +166,17 @@
       document.getElementById('r_hdr_office').textContent = `${gs.office} (${gs.addr})`;
 
       if (info && info.mode === 'online' && info.profile) {
+        const tabsList = document.getElementById('r_tabs_list');
+        if (info.profile.role === 'group_viewer') {
+          badge.textContent = `✍️ ${info.profile.name} (लेखापढी)`;
+          badge.style.background = '#581c87';
+          btnIn.style.display = 'none'; btnOut.style.display = 'inline-block';
+          fantBadge.style.display = 'none'; tabSet.style.display = 'none';
+          if (tabsList) tabsList.style.display = 'none';
+          RajaswoApp.render();
+          return;
+        }
+        if (tabsList) tabsList.style.display = 'flex';
         const icon = info.profile.role === 'owner' ? '👑' : (info.profile.role === 'admin' ? '🛡️' : '👤');
         badge.textContent = `${icon} ${info.profile.name} (${info.profile.officeCode || 'सबै'})`;
         badge.style.background = '#065f46';
@@ -178,7 +215,7 @@ RajaswoBridge.subscribe(() => {
       });
             DualCloudSync.init(
         (authInfo) => {
-          if (authInfo?.mode === 'online') RajaswoBridge.startSync();
+if (authInfo?.mode === 'online' && authInfo?.profile?.role !== 'group_viewer') RajaswoBridge.startSync();
           refreshAuthUI(authInfo);
         },
         () => {}

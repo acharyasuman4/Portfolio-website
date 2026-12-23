@@ -26,6 +26,8 @@
   let unsubRecords = null, unsubCounters = null, unsubSubmissions = null;
   let _onAuthReady = null, _onDataSync = null;
 
+  const ALLOWED_ROLES = ["owner", "admin", "staff", "group_viewer"];
+
   function ensureApps() {
     if (typeof firebase === "undefined") return false;
     tApp = firebase.apps.find(a => a.name === "[DEFAULT]") || firebase.initializeApp(TIPPANI_CONFIG);
@@ -52,24 +54,31 @@
       try {
         const jSnap = await jDb.collection("app_users").doc(email).get();
         if (jSnap.exists) {
-          docData = jSnap.data();
-          await tDb.collection("app_users").doc(email).set(docData, { merge: true });
+          const jd = jSnap.data();
+          if (ALLOWED_ROLES.includes(jd?.role) && jd?.disabled !== true) {
+            docData = jd;
+            await tDb.collection("app_users").doc(email).set(docData, { merge: true });
+          }
         }
       } catch {}
     }
 
-    if (docData && docData.disabled === true && email !== OWNER_EMAIL) {
-      alert("तपाईंको आईडी Owner/Admin द्वारा हटाइएको छ।");
-      await logout();
-      return null;
+    if (email !== OWNER_EMAIL) {
+      if (!docData || docData.disabled === true || !ALLOWED_ROLES.includes(docData.role)) {
+        alert("⛔ Access Denied: तपाईंलाई यो प्रणाली चलाउने अनुमति छैन।");
+        await logout();
+        return null;
+      }
     }
 
     currentProfile = {
       email,
       name: docData?.name || email.split("@")[0],
       pad: docData?.pad || "",
-      role: (email === OWNER_EMAIL) ? "owner" : (docData?.role || "staff"),
-      officeCode: docData?.officeCode || ""
+      role: (email === OWNER_EMAIL) ? "owner" : docData.role,
+      officeCode: docData?.officeCode || "",
+      fantName: docData?.fantName || "",
+      allowBulkEntry: !!docData?.allowBulkEntry
     };
 
     if (email === OWNER_EMAIL && (!docData || docData.role !== "owner")) {
@@ -89,6 +98,8 @@
   function startListeners() {
     stopListeners();
     if (!tDb || !currentUser || !currentProfile) return;
+    if (currentProfile.role === "group_viewer") return;
+
     const isOwner = currentProfile.role === "owner";
     const offCode = currentProfile.officeCode;
     if (!isOwner && !offCode) return;
@@ -150,19 +161,25 @@
       currentUser = user;
       stopListeners();
       if (user) {
-        await loadProfile(user);
+        const prof = await loadProfile(user);
+        if (!prof) return;
         if (typeof DualOfficeAdmin !== "undefined") {
           await DualOfficeAdmin.syncOfficeLetterheadOnLogin();
         }
-        startListeners();
-        if (typeof RajaswoBridge !== 'undefined') RajaswoBridge.startSync();
-} else {
+        if (prof.role === "group_viewer") {
+          clearInternalStaffCacheOnly();
+        } else {
+          startListeners();
+          if (typeof RajaswoBridge !== "undefined") RajaswoBridge.startSync();
+        }
+      } else {
         currentProfile = null;
         clearCloudLocalCache();
         if (typeof CaseStore !== "undefined" && typeof CaseStore.resetActiveToBlank === "function") {
           CaseStore.resetActiveToBlank();
         }
-      }      if (_onAuthReady) {
+      }
+      if (_onAuthReady) {
         _onAuthReady({ mode: currentUser ? "online" : "needs_login", user: currentUser, profile: currentProfile });
       }
     });
@@ -179,6 +196,13 @@
       if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential") {
         const jCred = await jAuth.signInWithEmailAndPassword(cleanEmail, password);
         const jSnap = await jDb.collection("app_users").doc(cleanEmail).get();
+
+        const jData = jSnap.exists ? jSnap.data() : null;
+        if (cleanEmail !== OWNER_EMAIL && (!jData || jData.disabled === true || !ALLOWED_ROLES.includes(jData.role))) {
+          await jAuth.signOut();
+          throw new Error("⛔ Access Denied: तपाईंलाई यो प्रणाली चलाउने अनुमति छैन।");
+        }
+
         if (jSnap.exists && jSnap.data()?.disabled === true && cleanEmail !== OWNER_EMAIL) {
           await jAuth.signOut();
           throw new Error("तपाईंको आईडी निष्क्रिय गरिएको छ।");
@@ -202,6 +226,7 @@
       throw err;
     }
   }
+
   async function logout() {
     stopListeners();
     currentUser = null;
@@ -214,17 +239,23 @@
     }
   }
 
-function clearCloudLocalCache() {
+  function clearInternalStaffCacheOnly() {
     localStorage.removeItem("namsari_saved_cases_v1");
     localStorage.removeItem("namsari_misil_counters_v2");
     localStorage.removeItem("namsari_public_submissions_v1");
     localStorage.removeItem("namsari_trashed_cases_v1");
+    if (typeof RajaswoBridge !== "undefined") RajaswoBridge.clearCacheOnLogout();
+  }
+
+  function clearCloudLocalCache() {
+    clearInternalStaffCacheOnly();
     localStorage.removeItem("global_office_settings");
     try { sessionStorage.removeItem("bhumi_active_session_case_v1"); } catch {}
-    if (typeof RajaswoBridge !== 'undefined') RajaswoBridge.clearCacheOnLogout();
   }
+
   async function saveNamsariRecord(record) {
     if (!tDb || !currentUser || !currentProfile) return;
+    if (currentProfile.role === "group_viewer") return;
     const officeCode = currentProfile.officeCode || (typeof DualOfficeAdmin !== "undefined" ? DualOfficeAdmin.getCurrentOfficeCode() : "DEFAULT");
     const docId = `${officeCode}__${record.unique_id}`;
     const payload = {
@@ -252,7 +283,7 @@ function clearCloudLocalCache() {
   }
 
   async function saveMisilCounter(officeCode, aaba, nextNo, initialized = true) {
-    if (!tDb || !currentUser) return;
+    if (!tDb || !currentUser || currentProfile?.role === "group_viewer") return;
     const docId = `${officeCode}__${aaba}`;
     await tDb.collection("misil_counters").doc(docId).set({
       officeCode,
@@ -265,7 +296,7 @@ function clearCloudLocalCache() {
   }
 
   async function allocateNextMisilTransaction(officeCode, aaba, preferredNo = null) {
-    if (!tDb || !currentUser) return preferredNo || 1;
+    if (!tDb || !currentUser || currentProfile?.role === "group_viewer") return preferredNo || 1;
     const docId = `${officeCode}__${aaba}`;
     const ref = tDb.collection("misil_counters").doc(docId);
     const assigned = await tDb.runTransaction(async (tx) => {
@@ -305,6 +336,8 @@ function clearCloudLocalCache() {
       officeCode,
       senderName: (senderName || "").trim(),
       senderPhone: (senderPhone || "").trim(),
+      submittedByEmail: currentUser ? currentUser.email : "",
+      submittedByRole: currentProfile ? currentProfile.role : "public",
       unique_id: uniqueId || "",
       applicant_main: casePayload?.apps?.[0]?.name || "",
       landowner_main: casePayload?.landowners?.[0]?.name || "",
@@ -318,7 +351,7 @@ function clearCloudLocalCache() {
   }
 
   async function updatePublicSubmissionStatus(subId, status) {
-    if (!tDb || !currentUser || !subId) return;
+    if (!tDb || !currentUser || !subId || currentProfile?.role === "group_viewer") return;
     await tDb.collection("public_submissions").doc(subId).update({
       status,
       handledBy: currentUser.email,
@@ -389,10 +422,13 @@ function clearCloudLocalCache() {
     saveMisilCounter,
     fetchPublicOffices,
     submitPublicApplication,
-    updatePublicSubmissionStatus, permanentDeleteNamsariRecord,
+    updatePublicSubmissionStatus,
+    permanentDeleteNamsariRecord,
     deleteNamsariRecord,
-    fetchTrashedRecords, allocateNextMisilTransaction,
+    fetchTrashedRecords,
+    allocateNextMisilTransaction,
     recoverNamsariRecord,
+    isGroupViewer: () => currentProfile?.role === "group_viewer",
     getCurrentUser: () => currentUser,
     getUserProfile: () => currentProfile,
     getTippaniDb: () => tDb,

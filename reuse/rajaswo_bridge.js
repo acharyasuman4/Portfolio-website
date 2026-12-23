@@ -4,8 +4,9 @@
   const LS_DEPOSITS_KEY = 'bhumi_rajaswo_deposits_v1';
   const LS_META_KEY = 'bhumi_rajaswo_meta_v1';
   const LS_NAMSARI_CHECK_KEY = 'namsari_saved_cases_v1';
+  const LS_RAJ_TRASH_KEY = 'bhumi_rajaswo_trash_v1';
 
-const DEFAULT_HEADS = [
+  const DEFAULT_HEADS = [
     { id: 'sewa', name: 'सेवा शुल्क', order: 1, active: true },
     { id: 'reg', name: 'रजिष्ट्रेशन दस्तुर', order: 2, active: true },
     { id: 'rokka', name: 'रोक्का दस्तुर', order: 3, active: true },
@@ -26,6 +27,14 @@ const DEFAULT_HEADS = [
   let unsubRec = null, unsubDep = null, unsubMeta = null;
   const listeners = new Set();
 
+  function getMyProfile() {
+    return (global.DualCloudSync && DualCloudSync.getUserProfile) ? DualCloudSync.getUserProfile() : null;
+  }
+
+  function isGroupViewer() {
+    return getMyProfile()?.role === 'group_viewer';
+  }
+
   function getOfficeCode() {
     if (global.DualOfficeAdmin && typeof DualOfficeAdmin.getCurrentOfficeCode === 'function') {
       return DualOfficeAdmin.getCurrentOfficeCode();
@@ -38,7 +47,7 @@ const DEFAULT_HEADS = [
   }
 
   function isCloud() {
-    return !!(global.DualCloudSync && DualCloudSync.getCurrentUser() && DualCloudSync.getTippaniDb());
+    return !!(global.DualCloudSync && DualCloudSync.getCurrentUser() && DualCloudSync.getTippaniDb() && !isGroupViewer());
   }
 
   function getMetaMap() {
@@ -58,11 +67,12 @@ const DEFAULT_HEADS = [
       openingBalances: cfg.openingBalances || {},
       userFantMap: cfg.userFantMap || {},
       userBulkMap: cfg.userBulkMap || {},
-      adminEmails: cfg.adminEmails || [],
+      adminEmails: cfg.adminEmails || []
     };
   }
 
   async function saveOfficeConfig(cfg, officeCodeOpt) {
+    if (isGroupViewer()) return;
     const code = officeCodeOpt || getOfficeCode();
     const adminFant = cfg.adminFant || '';
     const userFantMap = cfg.userFantMap || {};
@@ -81,7 +91,7 @@ const DEFAULT_HEADS = [
       adminEmails,
       updatedAtMs: Date.now(),
       updatedBy: isCloud() ? DualCloudSync.getCurrentUser().email : 'offline',
-      openingBalances: cfg.openingBalances || (getMetaMap()[code]?.openingBalances || {}),
+      openingBalances: cfg.openingBalances || (getMetaMap()[code]?.openingBalances || {})
     };
     const map = getMetaMap();
     map[code] = payload;
@@ -93,20 +103,17 @@ const DEFAULT_HEADS = [
     notify();
   }
 
-  function getMyProfile() {
-    return (global.DualCloudSync && DualCloudSync.getUserProfile) ? DualCloudSync.getUserProfile() : null;
-  }
-
   function getMyFant(officeCodeOpt) {
     const p = getMyProfile();
-    if (!p || !p.email) return '';
+    if (!p || !p.email || p.role === 'group_viewer') return '';
     const cfg = getOfficeConfig(officeCodeOpt || p.officeCode);
     return cfg.userFantMap[p.email.toLowerCase()] || '';
   }
 
-function isRajaswoAdmin(officeCodeOpt) {
+  function isRajaswoAdmin(officeCodeOpt) {
     const p = getMyProfile();
     if (!p) return true;
+    if (p.role === 'group_viewer') return false;
     if (p.role === 'owner' || p.role === 'admin') return true;
     const cfg = getOfficeConfig(officeCodeOpt || p.officeCode);
     const myFant = (getMyFant(officeCodeOpt || p.officeCode) || '').trim();
@@ -116,7 +123,9 @@ function isRajaswoAdmin(officeCodeOpt) {
     if (myFant.includes('प्रशासन')) return true;
     return false;
   }
+
   function canBulkEntry(officeCodeOpt) {
+    if (isGroupViewer()) return false;
     if (isRajaswoAdmin(officeCodeOpt)) return true;
     const p = getMyProfile();
     if (!p || !p.email) return true;
@@ -135,12 +144,13 @@ function isRajaswoAdmin(officeCodeOpt) {
     const list = [];
     snap.forEach(d => {
       const u = d.data();
-      if (u && !u.disabled) list.push(u);
+      if (u && !u.disabled && u.role !== 'group_viewer') list.push(u);
     });
     return list;
   }
 
   function listRecords(officeCodeOpt) {
+    if (isGroupViewer()) return [];
     try {
       const all = JSON.parse(localStorage.getItem(LS_RECORDS_KEY) || '[]').filter(r => r && !r._deleted);
       if (officeCodeOpt === 'ALL') return all;
@@ -150,6 +160,7 @@ function isRajaswoAdmin(officeCodeOpt) {
   }
 
   function listDeposits(officeCodeOpt) {
+    if (isGroupViewer()) return [];
     try {
       const all = JSON.parse(localStorage.getItem(LS_DEPOSITS_KEY) || '[]').filter(d => d && !d._deleted);
       if (officeCodeOpt === 'ALL') return all;
@@ -159,11 +170,13 @@ function isRajaswoAdmin(officeCodeOpt) {
   }
 
   function findRecordBySource(sourceType, sourceUid, officeCodeOpt) {
+    if (isGroupViewer()) return null;
     const code = officeCodeOpt || getOfficeCode();
     return listRecords(code).find(r => r.sourceType === sourceType && r.sourceUid === sourceUid) || null;
   }
 
   function listMissingNamsariVouchers(officeCodeOpt) {
+    if (isGroupViewer()) return [];
     const code = officeCodeOpt === 'ALL' ? 'ALL' : (officeCodeOpt || getOfficeCode());
     let namsariList = [];
     try { namsariList = JSON.parse(localStorage.getItem(LS_NAMSARI_CHECK_KEY) || '[]'); } catch {}
@@ -183,6 +196,7 @@ function isRajaswoAdmin(officeCodeOpt) {
   }
 
   async function saveRecord(rec) {
+    if (isGroupViewer()) return null;
     const code = rec.officeCode || getOfficeCode();
     const docId = rec.recordId || (
       rec.sourceType && rec.sourceUid
@@ -212,7 +226,7 @@ function isRajaswoAdmin(officeCodeOpt) {
   }
 
   async function deleteRecord(recordId) {
-    if (!recordId) return;
+    if (!recordId || isGroupViewer()) return;
     const all = JSON.parse(localStorage.getItem(LS_RECORDS_KEY) || '[]').filter(x => x.recordId !== recordId);
     localStorage.setItem(LS_RECORDS_KEY, JSON.stringify(all));
     if (isCloud()) {
@@ -223,11 +237,8 @@ function isRajaswoAdmin(officeCodeOpt) {
     notify();
   }
 
-  const LS_RAJ_TRASH_KEY = 'bhumi_rajaswo_trash_v1';
-
-  // पुन: Import गर्दा वा डिलिट गर्दा पुरानो रेकर्डलाई सुरक्षित Trash ID मा सार्ने (ताकि पछि Recover होस्)
   async function trashRecordObj(recObj, reason = 'deleted') {
-    if (!recObj || !recObj.recordId) return;
+    if (!recObj || !recObj.recordId || isGroupViewer()) return;
     const origId = recObj.recordId;
     const archivedId = reason === 're-import' ? `TRASH_${Date.now()}_${origId}` : origId;
     const trashed = {
@@ -259,6 +270,7 @@ function isRajaswoAdmin(officeCodeOpt) {
   }
 
   async function fetchTrashedRecords(officeCodeOpt) {
+    if (isGroupViewer()) return [];
     const code = officeCodeOpt || getOfficeCode();
     if (isCloud()) {
       const db = DualCloudSync.getTippaniDb();
@@ -276,7 +288,7 @@ function isRajaswoAdmin(officeCodeOpt) {
   }
 
   async function recoverRajaswoRecord(recObj) {
-    if (!recObj || !recObj.recordId) return;
+    if (!recObj || !recObj.recordId || isGroupViewer()) return;
     const targetId = recObj.originalRecordId || recObj.recordId;
     const clean = {
       ...JSON.parse(JSON.stringify(recObj)),
@@ -300,6 +312,7 @@ function isRajaswoAdmin(officeCodeOpt) {
   }
 
   async function saveDeposit(dep) {
+    if (isGroupViewer()) return null;
     const code = dep.officeCode || getOfficeCode();
     const docId = dep.depositId || `${code}__DEP__${Date.now()}_${Math.floor(Math.random() * 900 + 100)}`;
     const payload = {
@@ -324,7 +337,7 @@ function isRajaswoAdmin(officeCodeOpt) {
   }
 
   async function deleteDeposit(depositId) {
-    if (!depositId) return;
+    if (!depositId || isGroupViewer()) return;
     const all = JSON.parse(localStorage.getItem(LS_DEPOSITS_KEY) || '[]').filter(x => x.depositId !== depositId);
     localStorage.setItem(LS_DEPOSITS_KEY, JSON.stringify(all));
     if (isCloud()) {
@@ -429,10 +442,10 @@ function isRajaswoAdmin(officeCodeOpt) {
 
   function startSync() {
     stopSync();
-    if (!isCloud()) return;
+    if (!isCloud()) { clearCacheOnLogout(); return; }
     const db = DualCloudSync.getTippaniDb();
     const prof = getMyProfile();
-    if (!prof) return;
+    if (!prof || prof.role === 'group_viewer') { clearCacheOnLogout(); return; }
     const isOwner = prof.role === 'owner';
     const offCode = prof.officeCode || getOfficeCode();
 
@@ -484,7 +497,7 @@ function isRajaswoAdmin(officeCodeOpt) {
   global.RajaswoBridge = {
     DEFAULT_HEADS, DEFAULT_FANTS, DEFAULT_TOPICS,
     getOfficeCode, getOfficeConfig, saveOfficeConfig,
-    getMyProfile, getMyFant, isRajaswoAdmin, canBulkEntry, fetchOfficeUsers,
+    getMyProfile, getMyFant, isGroupViewer, isRajaswoAdmin, canBulkEntry, fetchOfficeUsers,
     listRecords, listDeposits, findRecordBySource, listMissingNamsariVouchers,
     saveRecord, deleteRecord, saveDeposit, deleteDeposit,
     computeMaxAreaLocalLevel, computeCashSummary,

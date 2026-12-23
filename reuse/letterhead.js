@@ -56,7 +56,7 @@ const CommonHeader = {
                 <div class="common-header-text">
                     <div class="common-gov">${settings.gov}</div>
                     <div class="common-ministry">${settings.ministry}</div>
-                    <div class="common-dept">${settings.dept}</div>
+${settings.dept ? `<div class="common-dept">${settings.dept}</div>` : ''}
                     <div class="common-office">${settings.office}</div>
                     <div class="common-addr">${settings.addr}</div>
                 </div>
