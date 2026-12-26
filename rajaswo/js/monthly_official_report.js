@@ -2,20 +2,26 @@
 (function (global) {
   const NEP_MONTHS = ["वैशाख", "जेठ", "असार", "साउन", "भदौ", "असोज", "कार्तिक", "मङ्सिर", "पुस", "माघ", "फागुन", "चैत"];
   const FISCAL_MONTH_ORDER = [4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3];
+  const NEP_MONTH_ALIASES = {
+    'वैशाख': 1, 'बैशाख': 1, 'जेठ': 2, 'जेष्ठ': 2, 'असार': 3, 'आषाढ': 3,
+    'साउन': 4, 'श्रावण': 4, 'भदौ': 5, 'भाद्र': 5, 'असोज': 6, 'आश्विन': 6,
+    'कार्तिक': 7, 'कात्तिक': 7, 'मङ्सिर': 8, 'मंसिर': 8, 'मार्ग': 8,
+    'पुस': 9, 'पौष': 9, 'माघ': 10, 'फागुन': 11, 'फाल्गुन': 11, 'चैत': 12, 'चैत्र': 12
+  };
 
   const OFFICIAL_ROWS = [
-    { key: 'रजिष्ट्रेशन',     kind: 'topic', aliases: ['रजिष्ट्रेशन'] },
-    { key: 'दृ.ब.',            kind: 'topic', aliases: ['दृ.ब.', 'दृष्टिबन्धक'] },
-    { key: 'प्रतिलिपी पुर्जा',   kind: 'topic', aliases: ['प्रतिलिपी पुर्जा', 'प्रतिलिपि पुर्जा', 'पुर्जा'] },
+    { key: 'रजिष्ट्रेशन',     kind: 'topic', aliases: ['रजिष्ट्रेशन', 'रजिस्ट्रेशन'] },
+    { key: 'दृ.ब.',            kind: 'topic', aliases: ['दृ.ब.', 'दृष्टिबन्धक', 'दृब'] },
+    { key: 'प्रतिलिपी पुर्जा',   kind: 'topic', aliases: ['प्रतिलिपी पुर्जा', 'प्रतिलिपि पुर्जा', 'पुर्जा', 'प्रतिलिपि'] },
     { key: 'रोक्का',            kind: 'topic', aliases: ['रोक्का', 'रोक्का / फुकुवा'] },
-    { key: 'संशोधन',           kind: 'topic', aliases: ['संशोधन'] },
-    { key: 'श्रेस्ता उतार',      kind: 'topic', aliases: ['श्रेस्ता उतार'] },
-    { key: 'घर कायम/ पाताल',    kind: 'topic', aliases: ['घर कायम/ पाताल', 'घर कायम'] },
+    { key: 'संशोधन',           kind: 'topic', aliases: ['संशोधन', 'शंसोधन'] },
+    { key: 'श्रेस्ता उतार',      kind: 'topic', aliases: ['श्रेस्ता उतार', 'स्रेस्ता उतार'] },
+    { key: 'घर कायम/ पाताल',    kind: 'topic', aliases: ['घर कायम/ पाताल', 'घर कायम', 'घर पाताल'] },
     { key: 'नामसारी',          kind: 'topic', aliases: ['नामसारी'] },
     { key: 'दाखिला खारेज',     kind: 'topic', aliases: ['दाखिला खारेज', 'दाखिल खारेज'] },
     { key: 'कित्ता एकिकरण',    kind: 'topic', aliases: ['कित्ता एकिकरण', 'कित्ता एकीकरण'] },
-    { key: 'अदालती दस्तुर',    kind: 'head',  headId: 'adalati', aliases: ['अदालती दस्तुर'] },
-    { key: 'पुँजिगत लाभकर',    kind: 'head',  headId: 'labh',    aliases: ['पुँजिगत लाभकर', 'लाभकर'] },
+    { key: 'अदालती दस्तुर',    kind: 'head',  headId: 'adalati', aliases: ['अदालती दस्तुर', 'न्यायिक दस्तुर'] },
+    { key: 'पुँजिगत लाभकर',    kind: 'head',  headId: 'labh',    aliases: ['पुँजिगत लाभकर', 'पूँजिगत लाभकर', 'पुँजीगत लाभकर', 'लाभकर'] },
     { key: 'डोर दस्तुर',        kind: 'head',  headId: 'dor',     aliases: ['डोर दस्तुर'] },
     { key: 'जरिवाना/विलम्ब',    kind: 'head',  headId: 'late_other', aliases: ['जरिवाना/विलम्ब', 'विलम्ब शुल्क', 'जरिवाना'] },
     { key: 'जग्गा दर्ता',       kind: 'topic', aliases: ['जग्गा दर्ता'] }
@@ -28,6 +34,42 @@
   ];
 
   let viewState = { initialized: false, year: 2083, month: 7, aaba: '8384' };
+
+  function normKey(s) {
+    return NepaliUtils.toEngStr(String(s || ''))
+      .replace(/[\s\-_./\\:।()]/g, '')
+      .replace(/ष्ट्र/g, 'स्ट')
+      .replace(/शं/g, 'सं')
+      .replace(/पूँ|पुँ|पू|पूं/g, 'पु')
+      .replace(/ी/g, 'ि')
+      .replace(/ू/g, 'ु')
+      .replace(/ई/g, 'इ')
+      .replace(/ङ्/g, 'ं')
+      .replace(/स्रे/g, 'श्रे')
+      .toLowerCase();
+  }
+
+  function canonicalFant(name) {
+    return normKey(String(name || '').replace(/फाँट|शाखा|विभाग/g, ''));
+  }
+
+  function resolveFantDisplay(rawFant, fantList) {
+    const cf = canonicalFant(rawFant);
+    if (!cf) return fantList[0] || '';
+    const exact = fantList.find(f => canonicalFant(f) === cf);
+    if (exact) return exact;
+    return fantList.find(f => canonicalFant(f).includes(cf) || cf.includes(canonicalFant(f))) || String(rawFant).trim();
+  }
+
+  function findOfficialRowDef(title) {
+    const nt = normKey(title);
+    if (!nt) return null;
+    return OFFICIAL_ROWS.find(r =>
+      normKey(r.key) === nt || r.aliases.some(a => normKey(a) === nt)
+    ) || OFFICIAL_ROWS.find(r =>
+      r.aliases.some(a => nt.includes(normKey(a)) || normKey(a).includes(nt))
+    ) || null;
+  }
 
   function initViewDefaults() {
     if (viewState.initialized) return;
@@ -48,9 +90,8 @@
     return { year: p[0], month: p[1], aaba: NepaliUtils.computeAaba(eng) };
   }
 
-  function matchTopicRow(topicName) {
-    const t = String(topicName || '').trim();
-    return OFFICIAL_ROWS.find(r => r.kind === 'topic' && (r.key === t || r.aliases.some(a => t.includes(a))))?.key || 'संशोधन';
+  function getDocCountVal(r) {
+    return (r.docCount !== undefined && r.docCount !== null && r.docCount !== '') ? Number(r.docCount) : 1;
   }
 
   function computeMonthFantMatrix(records, fantsList, targetYear, targetMonth) {
@@ -61,20 +102,14 @@
       mat[r.key]._total = { cnt: 0, rev: 0 };
     });
 
-    const matchFant = (fn) => {
-      const s = String(fn || '').trim();
-      if (fantsList.includes(s)) return s;
-      if (s.includes('नामसारी') || s.includes('मुद्दा')) return fantsList.find(f => f.includes('मुद्दा') || f.includes('नामसारी')) || fantsList[0];
-      if (s.includes('रजिष्ट्रेशन')) return fantsList.find(f => f.includes('रजिष्ट्रेशन')) || fantsList[0];
-      if (s.includes('गुठी')) return fantsList.find(f => f.includes('गुठी')) || fantsList[0];
-      if (s.includes('मोठ')) return fantsList.find(f => f.includes('मोठ')) || fantsList[0];
-      return fantsList[0];
-    };
-
     records.forEach(r => {
-      const fant = matchFant(r.fantName);
-      const topicRow = matchTopicRow(r.topic);
-      let topicCountAdded = false;
+      const fant = resolveFantDisplay(r.fantName, fantsList);
+      if (!mat['रजिष्ट्रेशन'][fant]) {
+        OFFICIAL_ROWS.forEach(row => { mat[row.key][fant] = { cnt: 0, rev: 0 }; });
+      }
+      const matchedDef = findOfficialRowDef(r.topic);
+      const fallbackTopicKey = matchedDef ? matchedDef.key : 'संशोधन';
+      let countAssigned = false;
 
       (r.lines || []).forEach(ln => {
         const effDt = ln.reportDateBS || ln.dateBS || r.dateBS || '';
@@ -94,14 +129,18 @@
           else primaryAmt += n;
         });
 
-        if (primaryAmt > 0 || !topicCountAdded) {
-          mat[topicRow][fant].rev += primaryAmt;
-          if (!topicCountAdded && (primaryAmt > 0 || Number(r.docCount || 0) > 0)) {
-            if (primaryAmt > 0 || r.entryType === 'bulk') {
-              mat[topicRow][fant].cnt += Number(r.docCount || 1);
-              topicCountAdded = true;
-            }
+        if (primaryAmt > 0 && matchedDef?.kind === 'topic') {
+          mat[matchedDef.key][fant].rev += primaryAmt;
+        } else if (primaryAmt > 0) {
+          mat[fallbackTopicKey][fant].rev += primaryAmt;
+        }
+
+        if (!countAssigned) {
+          const dc = getDocCountVal(r);
+          if (dc > 0) {
+            mat[fallbackTopicKey][fant].cnt += dc;
           }
+          countAssigned = true;
         }
       });
     });
@@ -183,10 +222,25 @@
     initViewDefaults();
     const cfg = RajaswoBridge.getOfficeConfig();
     const records = RajaswoBridge.listRecords(RajaswoBridge.getOfficeCode());
-    // रेकर्डमा भएका वास्तविक फाँट + सेटिङका फाँट मिलाउने (प्रशासन फाँटमा डाटा नभए स्तम्भमा नदेखाउने)
-    const recFants = records.map(r => (r.fantName || '').trim()).filter(Boolean);
-    const fants = Array.from(new Set([...cfg.fants, ...recFants]))
-      .filter(f => f !== cfg.adminFant || recFants.includes(f));
+    const isAdmin = RajaswoBridge.isRajaswoAdmin();
+
+    // Canonical नामबाट फाँट सूची एकरूप बनाउने (मोठ १ र मोठ फाँट १ दोहोरिन नदिन)
+    const fants = [];
+    const seenCanon = new Set();
+    const addFant = (f, allowAdminFant = false) => {
+      const s = String(f || '').trim();
+      if (!s) return;
+      if (!allowAdminFant && s === cfg.adminFant) return;
+      const cf = canonicalFant(s);
+      if (!seenCanon.has(cf)) { seenCanon.add(cf); fants.push(s); }
+    };
+    cfg.fants.forEach(f => addFant(f, false));
+    records.forEach(r => {
+      const dp = parseDate(r.lines?.[0]?.reportDateBS || r.lines?.[0]?.dateBS || r.dateBS || '');
+      if (dp && dp.year === Number(viewState.year) && dp.month === Number(viewState.month)) {
+        addFant(r.fantName, true);
+      }
+    });
 
     const curMat = computeMonthFantMatrix(records, fants, viewState.year, viewState.month);
     const aly = computeAly(records, cfg, fants, viewState.aaba, viewState.month);
@@ -232,6 +286,7 @@
     }).join('');
 
     const curY = NepaliDateTool.getTodayBS()?.year || 2083;
+    const gs = JSON.parse(localStorage.getItem('global_office_settings') || 'null') || { office: 'भूमि प्रशासन कार्यालय', addr: '' };
 
     cont.innerHTML = `
       <div class="panel no-print">
@@ -252,14 +307,20 @@
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" id="mor_edit_aly" class="btn btn-amber">✏️ अ.ल्या. मिलाउनुहोस्</button>
             <button type="button" id="mor_import_xls" class="btn btn-dark">📥 मासिक Excel Import</button>
+            ${isAdmin ? `<button type="button" id="mor_del_month" class="btn btn-red">🗑️ यो महिनाको डाटा मेटाउनुहोस्</button>` : ''}
             <button type="button" id="mor_export_xls" class="btn btn-green">📊 २-सिट Excel Export</button>
             <button type="button" onclick="window.print()" class="btn btn-blue">🖨️ Print</button>
           </div>
         </div>
       </div>
 
+      <div class="print-only-hdr" style="display:none; text-align:center; margin-bottom:10px;">
+        <h2 style="margin:0;">${gs.office}${gs.addr ? ` — ${gs.addr}` : ''}</h2>
+        <h3 style="margin:2px 0;">${NepaliUtils.toNepNum(viewState.year)} साल ${curMonthName} महिनाको मासिक राजस्व विवरण</h3>
+      </div>
+
       <div class="panel">
-        <div class="panel-title"><span>१. मासिक विवरण (${NepaliUtils.toNepNum(viewState.year)} ${curMonthName})</span></div>
+        <div class="panel-title"><span>मासिक विवरण (${NepaliUtils.toNepNum(viewState.year)} ${curMonthName})</span></div>
         <div style="overflow-x:auto;">
           <table class="doc-table">
             <thead>
@@ -293,7 +354,7 @@
       </div>
 
       <div class="panel">
-        <div class="panel-title"><span>२. फाँटगत मासिक विवरण (${curMonthName})</span></div>
+        <div class="panel-title"><span>फाँटगत मासिक विवरण (${curMonthName})</span></div>
         <div style="overflow-x:auto;">
           <table class="doc-table">
             <thead>
@@ -316,7 +377,7 @@
           </table>
         </div>
       </div>
-      <input type="file" id="mor_file_input" accept=".xlsx,.xls" style="display:none;">
+      <input type="file" id="mor_file_input" accept=".xlsx,.xlsm,.xls" style="display:none;">
     `;
 
     cont.querySelector('#mor_year').onchange = e => {
@@ -332,6 +393,65 @@
     cont.querySelector('#mor_export_xls').onclick = () => exportTwoSheetExcel(curMat, aly, fants, curMonthName, sixHeads);
     cont.querySelector('#mor_import_xls').onclick = () => triggerTwoSheetImport(cont);
     cont.querySelector('#mor_edit_aly').onclick = () => openAlyEditorModal(cfg, aly, cont);
+
+    const delBtn = cont.querySelector('#mor_del_month');
+    if (delBtn) {
+      delBtn.onclick = async () => {
+        const offCode = RajaswoBridge.getOfficeCode();
+        const inMonth = RajaswoBridge.listRecords(offCode).filter(rec => {
+          const dp = parseDate(rec.lines?.[0]?.reportDateBS || rec.lines?.[0]?.dateBS || rec.dateBS || '');
+          return dp && dp.year === Number(viewState.year) && dp.month === Number(viewState.month);
+        });
+        const hasOb = !!cfg.openingBalances?.[`${viewState.aaba}_${viewState.month}`];
+        if (!inMonth.length && !hasOb) return alert('यस महिनामा मेटाउन मिल्ने कुनै डाटा छैन ।');
+        if (!confirm(`⚠️ ${NepaliUtils.toNepNum(viewState.year)} ${curMonthName} महिनाको ${NepaliUtils.toNepNum(inMonth.length)} वटा राजस्व विवरण (र अ.ल्या. भए सो समेत) Trash मा सार्दै मेटाउने?`)) return;
+        for (const rec of inMonth) await RajaswoBridge.trashRecordObj(rec, 'month-delete');
+        if (hasOb) {
+          delete cfg.openingBalances[`${viewState.aaba}_${viewState.month}`];
+          await RajaswoBridge.saveOfficeConfig(cfg);
+        }
+        alert('✅ यस महिनाको डाटा सुरक्षित रूपमा मेटियो !');
+        render(cont);
+      };
+    }
+  }
+
+  function styleWorksheet(ws, aoa, headerRowCount, totalRows = []) {
+    const border = {
+      top: { style: 'thin', color: { rgb: '334155' } },
+      bottom: { style: 'thin', color: { rgb: '334155' } },
+      left: { style: 'thin', color: { rgb: '334155' } },
+      right: { style: 'thin', color: { rgb: '334155' } }
+    };
+    const maxC = Math.max(...aoa.map(r => r.length), 1);
+    const colWidths = Array(maxC).fill(10);
+
+    for (let r = 0; r < aoa.length; r++) {
+      const row = aoa[r] || [];
+      if (!row.length) continue;
+      for (let c = 0; c < maxC; c++) {
+        const ref = XLSX.utils.encode_cell({ r, c });
+        if (!ws[ref]) ws[ref] = { t: 's', v: '' };
+        const cell = ws[ref];
+        const isHdr = r < headerRowCount;
+        const isTot = totalRows.includes(r);
+        const isNum = (cell.t === 'n' || !!cell.f);
+        if (isNum) cell.z = '[$-ne-NP]0';
+        cell.s = {
+          font: { name: 'Kalimati', sz: 11, bold: isHdr || isTot },
+          border,
+          alignment: {
+            horizontal: isHdr ? 'center' : (isNum ? 'right' : (c === 0 ? 'left' : 'center')),
+            vertical: 'center',
+            wrapText: true
+          },
+          fill: isHdr ? { fgColor: { rgb: 'E2E8F0' } } : (isTot ? { fgColor: { rgb: 'FEF9C3' } } : undefined)
+        };
+        const len = String(cell.v ?? '').length;
+        if (len + 3 > colWidths[c]) colWidths[c] = Math.min(26, len + 3);
+      }
+    }
+    ws['!cols'] = colWidths.map(w => ({ wch: w }));
   }
 
   function exportTwoSheetExcel(curMat, aly, fants, curMonthName, sixHeads) {
@@ -341,17 +461,21 @@
       ['शिर्षक', 'राजस्वको विवरण', '', '', 'कारोबार सङ्ख्या', '', '', 'कैफियत'],
       ['', 'अ.ल्या.', curMonthName, 'जम्मा', 'अ.ल्या.', curMonthName, 'जम्मा', '']
     ];
-    let arT = 0, crT = 0, acT = 0, ccT = 0;
-    OFFICIAL_ROWS.forEach(r => {
+    OFFICIAL_ROWS.forEach((r, i) => {
+      const rowNum = i + 3;
       const ar = aly[r.key].rev, cr = curMat[r.key]._total.rev, ac = aly[r.key].cnt, cc = curMat[r.key]._total.cnt;
-      arT += ar; crT += cr; acT += ac; ccT += cc;
-      s1.push([r.key, ar, cr, ar + cr, ac, cc, ac + cc, '']);
+      s1.push([r.key, ar, cr, { f: `B${rowNum}+C${rowNum}`, v: ar + cr }, ac, cc, { f: `E${rowNum}+F${rowNum}`, v: ac + cc }, '']);
     });
-    s1.push(['जम्मा', arT, crT, arT + crT, acT, ccT, acT + ccT, '']);
-    s1.push([]); s1.push(['शिर्षक', 'चालु महिनाको']);
+    const totIdx1 = s1.length;
+    const lastR1 = totIdx1;
+    s1.push(['जम्मा', { f: `SUM(B3:B${lastR1})` }, { f: `SUM(C3:C${lastR1})` }, { f: `SUM(D3:D${lastR1})` }, { f: `SUM(E3:E${lastR1})` }, { f: `SUM(F3:F${lastR1})` }, { f: `SUM(G3:G${lastR1})` }, '']);
+    s1.push([]);
+    const sixHdrIdx = s1.length;
+    s1.push(['शिर्षक', 'चालु महिनाको']);
     sixHeads.forEach(h => s1.push([h.label, h.val]));
     const ws1 = XLSX.utils.aoa_to_sheet(s1);
     ws1['!merges'] = [{ s:{r:0,c:0},e:{r:1,c:0} },{ s:{r:0,c:1},e:{r:0,c:3} },{ s:{r:0,c:4},e:{r:0,c:6} },{ s:{r:0,c:7},e:{r:1,c:7} }];
+    styleWorksheet(ws1, s1, 2, [totIdx1, sixHdrIdx, s1.length - 1]);
     XLSX.utils.book_append_sheet(wb, ws1, 'मासिक विवरण');
 
     const h1 = ['शिर्षक'], h2 = [''], merges2 = [{ s:{r:0,c:0},e:{r:1,c:0} }];
@@ -362,23 +486,41 @@
     });
     const s2 = [h1, h2];
     const ft = {}; fants.forEach(f => ft[f] = { c:0, r:0 });
-    SHEET2_ORDER.forEach(k => {
+    SHEET2_ORDER.forEach((k, idx) => {
       const row = [k];
-      fants.forEach(f => { ft[f].c += curMat[k][f].cnt; ft[f].r += curMat[k][f].rev; row.push(curMat[k][f].cnt, curMat[k][f].rev); });
-      row.push(curMat[k]._total.cnt, curMat[k]._total.rev);
+      const cntCols = [], revCols = [];
+      fants.forEach((f, fi) => {
+        ft[f].c += curMat[k][f].cnt; ft[f].r += curMat[k][f].rev;
+        row.push(curMat[k][f].cnt, curMat[k][f].rev);
+        cntCols.push(XLSX.utils.encode_col(1 + fi * 2) + (idx + 3));
+        revCols.push(XLSX.utils.encode_col(2 + fi * 2) + (idx + 3));
+      });
+      row.push({ f: cntCols.join('+'), v: curMat[k]._total.cnt }, { f: revCols.join('+'), v: curMat[k]._total.rev });
       s2.push(row);
     });
+    const totIdx2 = s2.length;
     const totRow = ['जम्मा'];
-    fants.forEach(f => totRow.push(ft[f].c, ft[f].r));
-    totRow.push(ccT, crT);
+    for (let c = 1; c <= fants.length * 2 + 2; c++) {
+      const colL = XLSX.utils.encode_col(c);
+      totRow.push({ f: `SUM(${colL}3:${colL}${totIdx2})` });
+    }
     s2.push(totRow);
-    const ws2 = XLSX.utils.aoa_to_sheet(s2); ws2['!merges'] = merges2;
+    const ws2 = XLSX.utils.aoa_to_sheet(s2);
+    ws2['!merges'] = merges2;
+    styleWorksheet(ws2, s2, 2, [totIdx2]);
     XLSX.utils.book_append_sheet(wb, ws2, 'फाँटगत मासिक विवरण');
 
     XLSX.writeFile(wb, `मासिक_राजस्व_विवरण_${viewState.year}_${curMonthName}.xlsx`);
   }
 
-  // स्मार्ट सिट र हेडर पङ्क्ति पत्ता लगाउने Import (सबै फाँट + पुराना फाइल Trash सुरक्षा)
+  function parseCellNum(v) {
+    if (typeof v === 'number') return isNaN(v) ? 0 : v;
+    const s = String(v ?? '').trim().replace(/,/g, '');
+    if (!s || s === '-' || s === '—') return 0;
+    const n = NepaliUtils.n2e(s);
+    return isNaN(n) ? 0 : n;
+  }
+
   function triggerTwoSheetImport(cont) {
     const inp = cont.querySelector('#mor_file_input');
     inp.value = '';
@@ -393,50 +535,50 @@
 
       const findSheetAoa = (keywords) => {
         for (const name of wb.SheetNames) {
-          if (keywords.some(kw => name.includes(kw))) return XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1 });
+          const nn = normKey(name);
+          if (keywords.some(kw => nn.includes(normKey(kw)))) return XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '' });
         }
         return null;
       };
 
-      const aoa1 = findSheetAoa(['मासिक विवरण']) || (wb.SheetNames[0] ? XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }) : null);
-      const aoa2 = findSheetAoa(['फाँटगत', 'फाँट']) || (wb.SheetNames[1] ? XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[1]], { header: 1 }) : null);
+      const aoa1 = findSheetAoa(['मासिक विवरण']) || (wb.SheetNames[0] ? XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' }) : null);
+      const aoa2 = findSheetAoa(['फाँटगत', 'फाँट']) || (wb.SheetNames[1] ? XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[1]], { header: 1, defval: '' }) : null);
 
       let targetMonth = viewState.month;
       let obObj = null;
 
       if (aoa1) {
-        const hdrIdx = aoa1.findIndex(rw => rw && String(rw[0] || '').includes('शिर्षक'));
+        const hdrIdx = aoa1.findIndex(rw => rw && normKey(rw[0]).includes('शिर्षक'));
         if (hdrIdx >= 0) {
           const subHdr = aoa1[hdrIdx + 1] || [];
-          const mLabel = String(subHdr[2] || '').trim();
-          const foundM = NEP_MONTHS.findIndex(m => m === mLabel);
-          if (foundM >= 0) targetMonth = foundM + 1;
-
+          for (const cell of subHdr) {
+            const mKey = String(cell || '').trim();
+            if (NEP_MONTH_ALIASES[mKey]) { targetMonth = NEP_MONTH_ALIASES[mKey]; break; }
+          }
           obObj = {};
           for (let r = hdrIdx + 2; r < aoa1.length; r++) {
             const title = String(aoa1[r]?.[0] || '').trim();
             if (!title) continue;
-            if (title === 'जम्मा') break;
-            const matched = OFFICIAL_ROWS.find(x => x.key === title || x.aliases.includes(title));
+            if (normKey(title) === 'जम्मा') break;
+            const matched = findOfficialRowDef(title);
             if (matched) {
-              obObj[matched.key] = { rev: NepaliUtils.n2e(aoa1[r][1]), cnt: NepaliUtils.n2e(aoa1[r][4]) };
+              obObj[matched.key] = { rev: parseCellNum(aoa1[r][1]), cnt: parseCellNum(aoa1[r][4]) };
             }
           }
         }
       }
 
-      // पहिले नै यस महिनाको डाटा भए अलर्ट र Trash सुरक्षा
       const existingInMonth = RajaswoBridge.listRecords(offCode).filter(rec => {
         const dt = rec.lines?.[0]?.reportDateBS || rec.lines?.[0]?.dateBS || rec.dateBS || '';
         const dp = parseDate(dt);
         if (!dp || dp.year !== Number(viewState.year) || dp.month !== Number(targetMonth)) return false;
-        return isAdmin ? true : (!myFant || rec.fantName === myFant);
+        return isAdmin ? true : (!myFant || canonicalFant(rec.fantName) === canonicalFant(myFant));
       });
 
       if (existingInMonth.length > 0) {
         const ok = confirm(
           `⚠️ चेतावनी: ${NepaliUtils.toNepNum(viewState.year)} ${NEP_MONTHS[targetMonth - 1]} महिनाको लागि पहिले नै ${NepaliUtils.toNepNum(existingInMonth.length)} वटा विवरण सिस्टममा छन् !\n\n` +
-          `अगाडि बढेमा पुराना विवरणहरू Trash मा सुरक्षित सर्नेछन् (पछि Recover गर्न मिल्ने) र Excel को नयाँ विवरण सेभ हुनेछ । अगाडि बढ्ने?`
+          `अगाडि बढेमा पुराना विवरणहरू Trash मा सुरक्षित सर्नेछन् र Excel को नयाँ विवरण सेभ हुनेछ । अगाडि बढ्ने?`
         );
         if (!ok) return;
         for (const oldRec of existingInMonth) await RajaswoBridge.trashRecordObj(oldRec, 're-import');
@@ -449,16 +591,25 @@
 
       let importedCount = 0;
       if (aoa2) {
-        const hdr2Idx = aoa2.findIndex(rw => rw && String(rw[0] || '').includes('शिर्षक'));
+        const hdr2Idx = aoa2.findIndex(rw => rw && normKey(rw[0]).includes('शिर्षक'));
         const row2Hdr = hdr2Idx >= 0 ? aoa2[hdr2Idx] : (aoa2[0] || []);
+        const row2Sub = hdr2Idx >= 0 ? (aoa2[hdr2Idx + 1] || []) : (aoa2[1] || []);
         const startRow = hdr2Idx >= 0 ? (hdr2Idx + 2) : 2;
 
+        // डाइनामिक फाँट कोलम पत्ता लगाउने (कुनै कोलम मर्ज वा ग्याप भए पनि नछुट्ने)
         const fantCols = [];
-        for (let c = 1; c < row2Hdr.length; c += 2) {
-          const fName = String(row2Hdr[c] || '').trim();
-          if (fName && fName !== 'जम्मा') {
-            fantCols.push({ fName, cIdx: c });
-            if (isAdmin && !cfg.fants.includes(fName)) cfg.fants.push(fName);
+        for (let c = 1; c < row2Hdr.length; c++) {
+          const rawF = String(row2Hdr[c] || '').trim();
+          if (!rawF) continue;
+          if (normKey(rawF) === 'जम्मा' || normKey(rawF).includes('कुल')) break;
+          const s0 = normKey(row2Sub[c]), s1 = normKey(row2Sub[c + 1]);
+          if (s0.includes('संख') || s1.includes('राजस्व') || c + 1 < row2Hdr.length) {
+            const dispName = resolveFantDisplay(rawF, cfg.fants);
+            if (isAdmin && !cfg.fants.some(f => canonicalFant(f) === canonicalFant(dispName))) {
+              cfg.fants.push(dispName);
+            }
+            fantCols.push({ fName: dispName, cntIdx: c, revIdx: c + 1 });
+            c++;
           }
         }
 
@@ -466,31 +617,30 @@
         for (let r = startRow; r < aoa2.length; r++) {
           const title = String(aoa2[r]?.[0] || '').trim();
           if (!title) continue;
-          if (title === 'जम्मा') break;
-          const rowDef = OFFICIAL_ROWS.find(x => x.key === title || x.aliases.includes(title));
+          if (normKey(title) === 'जम्मा' || normKey(title).startsWith('कुल')) break;
+          const rowDef = findOfficialRowDef(title);
           if (!rowDef) continue;
 
           for (const fc of fantCols) {
-            if (!isAdmin && myFant && fc.fName !== myFant) continue;
-            const cnt = NepaliUtils.n2e(aoa2[r][fc.cIdx]);
-            const rev = NepaliUtils.n2e(aoa2[r][fc.cIdx + 1]);
+            if (!isAdmin && myFant && canonicalFant(fc.fName) !== canonicalFant(myFant)) continue;
+            const cnt = parseCellNum(aoa2[r][fc.cntIdx]);
+            const rev = parseCellNum(aoa2[r][fc.revIdx]);
             if (cnt <= 0 && rev <= 0) continue;
 
             const headId = rowDef.kind === 'head'
               ? (rowDef.headId === 'late_other' ? 'late' : rowDef.headId)
               : (rowDef.key === 'रजिष्ट्रेशन' ? 'reg' : (rowDef.key === 'रोक्का' || rowDef.key === 'दृ.ब.' ? 'rokka' : 'sewa'));
-            const topicToUse = rowDef.kind === 'topic' ? rowDef.key : 'अन्य';
 
             await RajaswoBridge.saveRecord({
-              recordId: `${offCode}__IMP_${viewState.aaba}_${targetMonth}_${fc.fName}_${rowDef.key}`,
+              recordId: `${offCode}__IMP_${viewState.aaba}_${targetMonth}_${canonicalFant(fc.fName)}_${normKey(rowDef.key)}`,
               entryType: 'bulk',
               sourceType: 'excel_import',
               dateBS: dateStr,
               fantName: fc.fName,
-              topic: topicToUse,
+              topic: rowDef.key,
               localLevel: 'सबै स्थानीय तह',
               docCount: cnt,
-              lines: [{ payMode: 'voucher', refNo: 'Excel-Import', dateBS: dateStr, payerName: 'मासिक Import', amountsByHead: { [headId]: rev } }]
+              lines: [{ payMode: 'voucher', refNo: 'Excel-Import', dateBS: dateStr, payerName: 'मासिक Import', amountsByHead: rev > 0 ? { [headId]: rev } : {} }]
             });
             importedCount++;
           }

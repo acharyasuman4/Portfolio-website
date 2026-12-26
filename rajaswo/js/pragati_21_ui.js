@@ -1,6 +1,7 @@
 // File: rajaswo/js/pragati_21_ui.js
 (function (global) {
   let uiState = { initialized: false, year: 2083, month: 7, aaba: '8384', curRep: null, previewAll: false, showPrashasan: false };
+  let autoSaveTimer = null; let lastCloudCheckedKey = '';
 
   const MUDDA_LABELS = [
     { k: 'chhut', lbl: 'छुट जग्गा दर्ता' },
@@ -43,10 +44,15 @@
       .p21-all-sheet { margin-bottom:14px; page-break-inside:avoid; overflow-x:auto; }
       .p21-all-sheet h4 { margin:0 0 4px 0; font-size:11pt; color:#000; }
       .p21-continuous-wrap [contenteditable="true"]:hover { background:#fefce8; outline:1px dashed #eab308; }
+      .p21-continuous-wrap [contenteditable="true"]:focus { background:#fef9c3; outline:2px solid #2563eb; }
       @media print {
+        @page { size: A4 landscape; margin: 6mm; }
         body.printing-p21 .p21-editor-only { display:none !important; }
-        body.printing-p21 .p21-continuous-wrap { display:block !important; border:none !important; box-shadow:none !important; padding:0 !important; }
-        body.printing-p21 .doc-table th, body.printing-p21 .doc-table td { font-size:8.5pt !important; padding:2px 3px !important; }
+        body.printing-p21 .p21-continuous-wrap { display:block !important; border:none !important; box-shadow:none !important; padding:0 !important; width:100% !important; }
+        body.printing-p21 .p21-all-sheet { overflow:visible !important; width:100% !important; }
+        body.printing-p21 .p21-all-sheet .doc-table { width:100% !important; table-layout:auto !important; }
+        body.printing-p21 .doc-table th, body.printing-p21 .doc-table td { font-size:8pt !important; padding:2px 3px !important; word-break:break-word; }
+        body.printing-p21 .p21-wide-sheet .doc-table th, body.printing-p21 .p21-wide-sheet .doc-table td { font-size:6.5pt !important; padding:1.5px 2px !important; line-height:1.15 !important; }
       }
     `;
     document.head.appendChild(st);
@@ -73,7 +79,15 @@
   }
 
   const N = v => NepaliUtils.toNepNum(v ?? 0);
+  const NT = v => (v === undefined || v === null || v === '') ? '' : NepaliUtils.toNep(String(v));
   const E = v => NepaliUtils.n2e(v);
+
+  function scheduleCloudSave(rep) {
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => {
+      PragatiStore.saveReport(rep).catch(() => {});
+    }, 650);
+  }
 
   function getOfficeLabel() {
     const gs = JSON.parse(localStorage.getItem('global_office_settings') || 'null') || { office: 'भूमि प्रशासन कार्यालय', addr: 'सिन्धुपाल्चोक' };
@@ -87,7 +101,7 @@
   function buildContinuousAllHtml(rep) {
     const gs = getOfficeLabel();
     const mName = PragatiStore.NEP_MONTHS[rep.month - 1] || '';
-    const fMonths = PragatiStore.FISCAL_MONTHS.map(m => PragatiStore.NEP_MONTHS[m - 1]);
+    const fMonths = ['श्रावण','भाद्र','आश्विन','कार्तिक','मंसिर','पौष','माघ','फाल्गुन','चैत','वैशाख','जेष्ठ','असार'];
 
     const s4oTot = E(rep.s4.ownerPrev) + E(rep.s4.ownerAdd), s4oNet = s4oTot - E(rep.s4.ownerDel);
     const s4kTot = E(rep.s4.kittaPrev) + E(rep.s4.kittaAdd), s4kNet = s4kTot - E(rep.s4.kittaDel);
@@ -100,33 +114,35 @@
     const s16All = s16cT + s16jT, s16bT = E(rep.s16.bikriPrev)+E(rep.s16.bikriCur), s16Rem = s16All - s16bT;
     const s17Tot = E(rep.s17.rajaswo)+E(rep.s17.niyamit)+E(rep.s17.praman)+E(rep.s17.asul)+E(rep.s17.peshki);
 
-    const buildChhutTable = (num, title, obj) => {
+    const ed = (p, v, isNum = false) => `<td contenteditable="true" data-p="${p}" data-num="${isNum ? '1' : '0'}">${isNum ? N(v) : NT(v)}</td>`;
+
+    const buildChhutTable = (num, title, prefix, obj) => {
       let gT=0, sT=0;
       const h1 = CHHUT_LABELS.map(([,l])=>`<th colspan="3">${l}</th>`).join('');
       const h2 = CHHUT_LABELS.map(()=>`<th>ग्रामिण</th><th>शहरी</th><th>कूल</th>`).join('');
       const cells = CHHUT_LABELS.map(([k])=>{
         const g=E(obj[k]?.g), sh=E(obj[k]?.s); gT+=g; sT+=sh;
-        return `<td>${N(g)}</td><td>${N(sh)}</td><td><b>${N(g+sh)}</b></td>`;
+        return `${ed(`${prefix}.${k}.g`, g, true)}${ed(`${prefix}.${k}.s`, sh, true)}<td><b>${N(g+sh)}</b></td>`;
       }).join('');
       return `<div class="p21-all-sheet"><h4>${num}. ${N(rep.year)} ${mName} महिनाको ${title}</h4><table class="doc-table">
         <tr><th rowspan="2">कार्यालयको नाम</th>${h1}<th colspan="3">कुल जम्मा</th><th rowspan="2">कैफियत</th></tr>
         <tr>${h2}<th>ग्रामिण</th><th>शहरी</th><th>कूल</th></tr>
-        <tr><td>${gs.full}</td>${cells}<td>${N(gT)}</td><td>${N(sT)}</td><td><b>${N(gT+sT)}</b></td><td>${obj.rem||''}</td></tr>
+        <tr><td>${gs.full}</td>${cells}<td>${N(gT)}</td><td>${N(sT)}</td><td><b>${N(gT+sT)}</b></td>${ed(`${prefix}.rem`, obj.rem||'')}</tr>
       </table></div>`;
     };
 
-    const buildMohiTable = (num, title, obj, labels) => {
+    const buildMohiTable = (num, title, prefix, obj, labels) => {
       let pT=0, dT=0;
       const h1 = labels.map(([,l])=>`<th colspan="3">${l}</th>`).join('');
       const h2 = labels.map(()=>`<th>गत</th><th>फछ्र्यौट</th><th>बाँकी</th>`).join('');
       const cells = labels.map(([k])=>{
         const p=E(obj[k]?.prev), d=E(obj[k]?.disp); pT+=p; dT+=d;
-        return `<td>${N(p)}</td><td>${N(d)}</td><td><b>${N(p-d)}</b></td>`;
+        return `${ed(`${prefix}.${k}.prev`, p, true)}${ed(`${prefix}.${k}.disp`, d, true)}<td><b>${N(p-d)}</b></td>`;
       }).join('');
-      return `<div class="p21-all-sheet"><h4>${num}. ${title}</h4><table class="doc-table">
-        <tr><th rowspan="2">कार्यालयको नाम</th>${h1}<th colspan="3">कूल</th><th rowspan="2">कैफियत</th></tr>
+      return `<div class="p21-all-sheet p21-wide-sheet"><h4>${num}. ${title} — (${gs.full})</h4><table class="doc-table">
+        <tr>${h1}<th colspan="3">कूल</th><th rowspan="2">कैफियत</th></tr>
         <tr>${h2}<th>गत</th><th>फछ्र्यौट</th><th>बाँकी</th></tr>
-        <tr><td>${gs.full}</td>${cells}<td>${N(pT)}</td><td>${N(dT)}</td><td><b>${N(pT-dT)}</b></td><td>${obj.rem||''}</td></tr>
+        <tr>${cells}<td>${N(pT)}</td><td>${N(dT)}</td><td><b>${N(pT-dT)}</b></td>${ed(`${prefix}.rem`, obj.rem||'')}</tr>
       </table></div>`;
     };
 
@@ -136,120 +152,159 @@
 
     return `
       <div class="p21-editor-only" style="background:#eff6ff; border:1px solid #93c5fd; padding:6px 10px; border-radius:6px; margin-bottom:10px; font-size:13px; color:#1e3a8a;">
-        ✏️ <b>Continuous प्रिभ्यु तथा Direct Edit:</b> प्रिन्ट गर्नुअघि यहाँको जुनसुकै शब्द/शीर्षकमा क्लिक गरी सिधै सम्पादन गर्न पनि सक्नुहुन्छ। (स्थायी सेभका लागि एडिट फारम प्रयोग गर्नुहोस्।)
+        ✏️ <b>Continuous प्रिभ्यु तथा Direct Edit:</b> यहाँको कुनै पनि डेटा कोठामा क्लिक गरी सिधै सच्याउन सक्नुहुन्छ — सच्याएको डाटा स्वतः सर्भर र एक्सेल दुवैमा सेभ हुन्छ।
       </div>
-      <div contenteditable="true" style="outline:none;">
-        <div style="text-align:center; margin-bottom:10px;">
-          <h3 style="margin:0;">${gs.office} : ${gs.addr}</h3>
-          <div style="font-weight:bold; font-size:13pt;">${N(rep.year)} साल ${mName} महिनाको मासिक प्रगति विवरण (आ.व. ${N(rep.aaba)})</div>
-        </div>
 
-        <div class="p21-all-sheet"><h4>१. सरकारी तथा सार्वजनिक जग्गा सम्बन्धी विवरण</h4><table class="doc-table">
-          <tr><th rowspan="2">कार्यालयको नाम</th><th colspan="4">सरकारी जग्गा</th><th colspan="4">सार्वजनिक जग्गा</th><th colspan="4">सरकारी निकायका नाउमा रहेको जग्गा</th><th colspan="4">लिजमा दिएको जग्गा</th><th rowspan="2">कैफियत</th></tr>
-          <tr><th>कित्ता</th><th>बिगाहा</th><th>रोपनी</th><th>वर्ग मिटर</th><th>कित्ता</th><th>बिगाहा</th><th>रोपनी</th><th>वर्ग मिटर</th><th>कित्ता</th><th>बिगाहा</th><th>रोपनी</th><th>वर्ग मिटर</th><th>कित्ता</th><th>बिगाहा</th><th>रोपनी</th><th>वर्ग मिटर</th></tr>
-          <tr><td>${gs.full}</td><td>${rep.s1.gov.k}</td><td>${rep.s1.gov.b}</td><td>${rep.s1.gov.r}</td><td>${rep.s1.gov.s}</td><td>${rep.s1.pub.k}</td><td>${rep.s1.pub.b}</td><td>${rep.s1.pub.r}</td><td>${rep.s1.pub.s}</td><td>${rep.s1.body.k}</td><td>${rep.s1.body.b}</td><td>${rep.s1.body.r}</td><td>${rep.s1.body.s}</td><td>${rep.s1.lease.k}</td><td>${rep.s1.lease.b}</td><td>${rep.s1.lease.r}</td><td>${rep.s1.lease.s}</td><td>${rep.s1.rem||''}</td></tr>
-        </table></div>
-
-        <div class="p21-all-sheet"><h4>२. निजी जग्गा सम्बन्धी विवरण</h4><table class="doc-table">
-          <tr><th rowspan="2">कार्यालयको नाम</th><th colspan="4">खेत (क्षेत्रफल)</th><th colspan="4">पाखो (क्षेत्रफल)</th><th rowspan="2">पाचौं</th><th rowspan="2">अन्य</th><th rowspan="2">कैफियत</th></tr>
-          <tr><th>अब्बल</th><th>दोयम</th><th>सीम</th><th>चाहार</th><th>अब्बल</th><th>दोयम</th><th>सीम</th><th>चाहार</th></tr>
-          <tr><td>${gs.full}</td><td>${rep.s2.khet.a}</td><td>${rep.s2.khet.d}</td><td>${rep.s2.khet.s}</td><td>${rep.s2.khet.c}</td><td>${rep.s2.pakho.a}</td><td>${rep.s2.pakho.d}</td><td>${rep.s2.pakho.s}</td><td>${rep.s2.pakho.c}</td><td>${rep.s2.fifth}</td><td>${rep.s2.other}</td><td>${rep.s2.rem||''}</td></tr>
-        </table></div>
-
-        <div class="p21-all-sheet"><h4>३. गुठी जग्गा सम्बन्धी विवरण</h4><table class="doc-table">
-          <tr><th rowspan="2">कार्यालयको नाम</th><th colspan="4">राजगुठी</th><th colspan="4">निजी गुठी</th><th colspan="2">अन्य गुठी</th><th rowspan="2">कैफियत</th></tr>
-          <tr><th>कित्ता</th><th>रोपनी</th><th>विगाहा</th><th>वर्ग मिटर</th><th>कित्ता</th><th>रोपनी</th><th>विगाहा</th><th>वर्ग मिटर</th><th>कित्ता</th><th>रो/वि</th></tr>
-          <tr><td>${gs.full}</td><td>${rep.s3.raj.k}</td><td>${rep.s3.raj.r}</td><td>${rep.s3.raj.b}</td><td>${rep.s3.raj.s}</td><td>${rep.s3.niji.k}</td><td>${rep.s3.niji.r}</td><td>${rep.s3.niji.b}</td><td>${rep.s3.niji.s}</td><td>${rep.s3.anya.k}</td><td>${rep.s3.anya.rb}</td><td>${rep.s3.rem||''}</td></tr>
-        </table></div>
-
-        <div class="p21-all-sheet"><h4>४. जग्गाधनी तथा कित्ता सम्बन्धी विवरण</h4><table class="doc-table">
-          <tr><th rowspan="2">कार्यालयको नाम</th><th colspan="5">जग्गाधनी सङ्ख्या</th><th colspan="5">कित्ता संख्या</th><th rowspan="2">कैफियत</th></tr>
-          <tr><th>गत</th><th>थप</th><th>जम्मा</th><th>खारेज</th><th>कुल जम्मा</th><th>गत</th><th>थप</th><th>जम्मा</th><th>खारेज</th><th>कुल जम्मा</th></tr>
-          <tr><td>${gs.full}</td><td>${N(rep.s4.ownerPrev)}</td><td>${N(rep.s4.ownerAdd)}</td><td>${N(s4oTot)}</td><td>${N(rep.s4.ownerDel)}</td><td><b>${N(s4oNet)}</b></td><td>${N(rep.s4.kittaPrev)}</td><td>${N(rep.s4.kittaAdd)}</td><td>${N(s4kTot)}</td><td>${N(rep.s4.kittaDel)}</td><td><b>${N(s4kNet)}</b></td><td>${rep.s4.rem||''}</td></tr>
-        </table></div>
-
-        <div class="p21-all-sheet"><h4>५. मोठ ठेली सम्बन्धी विवरण</h4><table class="doc-table">
-          <tr><th>कार्यालयको नाम</th><th>असार महिना सम्म</th><th>यस महिना (लुज ठेली वाइन्डिङङ्ग)</th><th>वाइन्डिङङ्ग गर्न बांकी</th><th>जम्मा</th><th>मर्मत गर्नुपर्ने</th><th>कैफियत</th></tr>
-          <tr><td>${gs.full}</td><td>${N(rep.s5.asarEnd)}</td><td>${N(rep.s5.curBind)}</td><td>${N(rep.s5.remBind)}</td><td><b>${N(s5Tot)}</b></td><td>${N(rep.s5.repair)}</td><td>${rep.s5.rem||''}</td></tr>
-        </table></div>
-
-        <div class="p21-all-sheet"><h4>६. ${N(rep.year)} ${mName} महिनाको राजश्व असुलीको विवरण</h4><table class="doc-table">
-          <tr><th>कार्यालयको नाम</th><th>रजिष्ट्रेशन दस्तुर</th><th>फारम र पूर्जा विक्री</th><th>न्यायिक दस्तुर, दण्ड, जरिवाना</th><th>रोक्का</th><th>सेवा शुल्क</th><th>विविध</th><th>पुँजीगत लाभकर</th><th>अन्य जम्मा</th><th>कूल जम्मा</th><th>कैफियत</th></tr>
-          <tr><td>${gs.full}</td><td>${N(rep.s6.reg)}</td><td>${N(rep.s6.form)}</td><td>${N(rep.s6.nyayik)}</td><td>${N(rep.s6.rokka)}</td><td>${N(rep.s6.sewa)}</td><td>${N(rep.s6.vividh)}</td><td>${N(rep.s6.labh)}</td><td>${N(rep.s6.anya)}</td><td><b>${N(s6Tot)}</b></td><td>${rep.s6.rem||''}</td></tr>
-        </table></div>
-
-        ${buildChhutTable('७', 'रजिष्ट्रेशन दस्तुरमा छुट पाउनेको नाममा पारित लिखत संख्या सम्बन्धी विवरण', rep.s7)}
-        ${buildChhutTable('८', 'रजिष्ट्रेशन दस्तुरमा छुट पाएको राजश्वको विवरण', rep.s8)}
-
-        <div class="p21-all-sheet"><h4>९. पूँजिगत लाभकर बापत संकलित राजश्वको विवरण</h4><table class="doc-table">
-          <tr><th>कार्यालयको नाम</th>${fMonths.map(m=>`<th>${m}</th>`).join('')}<th>कूल</th><th>कैफियत</th></tr>
-          <tr><td>${gs.full}</td>${rep.s9.months.map(v=>`<td>${N(v)}</td>`).join('')}<td><b>${N(s9Tot)}</b></td><td>${rep.s9.rem||''}</td></tr>
-        </table></div>
-
-        <div class="p21-all-sheet"><h4>१०. ${N(rep.year)} ${mName} महिनाको कारोबार</h4><table class="doc-table">
-          <tr><th>कार्यालयको नाम</th>${S10_LABELS.map(([,l])=>`<th>${l}</th>`).join('')}<th>कूल</th></tr>
-          <tr><td>${gs.full}</td>${S10_LABELS.map(([k])=>`<td>${N(rep.s10[k])}</td>`).join('')}<td><b>${N(s10Tot)}</b></td></tr>
-        </table></div>
-
-        <div class="p21-all-sheet"><h4>११. ${N(rep.year)} ${mName} महिनाको मुद्दा शाखामा भएको कार्य सम्बन्धी विवरण</h4><table class="doc-table">
-          <tr><th rowspan="2">कार्यालयको नाम</th>${MUDDA_LABELS.map(m=>`<th colspan="5">${m.lbl}</th>`).join('')}<th rowspan="2">कैफियत</th></tr>
-          <tr>${MUDDA_LABELS.map(()=>`<th>गत</th><th>यस</th><th>कूल</th><th>फ.</th><th>बाँकी</th>`).join('')}</tr>
-          <tr><td>${gs.full}</td>${MUDDA_LABELS.map(m=>{
-            const d=rep.s11[m.k]||{}, c=E(d.prev)+E(d.cur), b=c-E(d.disp);
-            return `<td>${N(d.prev)}</td><td>${N(d.cur)}</td><td>${N(c)}</td><td>${N(d.disp)}</td><td><b>${N(b)}</b></td>`;
-          }).join('')}<td>${rep.s11.rem||''}</td></tr>
-        </table></div>
-
-        <div class="p21-all-sheet"><h4>१२. मासिक राजश्व असुली विवरण</h4><table class="doc-table">
-          <tr><th>कार्यालयको नाम</th>${fMonths.map(m=>`<th>${m}</th>`).join('')}<th>कूल</th><th>कैफियत</th></tr>
-          <tr><td>${gs.full}</td>${rep.s12.months.map(v=>`<td>${N(v)}</td>`).join('')}<td><b>${N(s12Tot)}</b></td><td>${rep.s12.rem||''}</td></tr>
-        </table></div>
-
-        <div class="p21-all-sheet"><h4>१३. ${N(rep.year)} ${mName} महिनाको रजिष्ट्रेशन दस्तुर, असुली तथा बाँडफाँड सम्बन्धी विवरण</h4><table class="doc-table">
-          <tr><th>कार्यालयको नाम</th><th>रजिष्ट्रेशन दस्तुर</th><th>प्रदेशमा पठाइएको</th><th>स्थानीयमा पठाइएको</th><th>मालपोत कार्यालयमा प्राप्त</th><th>बाँडफाँड हुन बाँकी</th></tr>
-          <tr><td>${gs.full}</td><td>${N(rep.s13.regFee)}</td><td>${N(rep.s13.province)}</td><td>${N(rep.s13.local)}</td><td>${N(rep.s13.malpot)}</td><td>${N(rep.s13.remaining)}</td></tr>
-        </table></div>
-
-        ${buildMohiTable('१४', 'मोही सम्बन्धी विवरण', rep.s14, S14_LABELS)}
-        ${buildMohiTable('१५', 'मोही लगत कट्टा सम्बन्धी विवरण', rep.s15, S15_LABELS)}
-
-        <div class="p21-all-sheet"><h4>१६. हदवन्दी छानविन सम्बन्धी विवरण</h4><table class="doc-table">
-          <tr><th rowspan="2">कार्यालयको नाम</th><th colspan="3">छानविनबाट प्राप्त</th><th colspan="3">जफत भई आएको</th><th rowspan="2">जम्मा क्षेत्रफल</th><th colspan="3">बिक्री वितरण भएको</th><th rowspan="2">बिक्री वितरण गर्न बाँकी</th><th rowspan="2">कैफियत</th></tr>
-          <tr><th>गत</th><th>थप</th><th>जम्मा</th><th>गत</th><th>थप</th><th>जम्मा</th><th>गत</th><th>थप</th><th>जम्मा</th></tr>
-          <tr><td>${gs.full}</td><td>${N(rep.s16.chhPrev)}</td><td>${N(rep.s16.chhCur)}</td><td>${N(s16cT)}</td><td>${N(rep.s16.jafPrev)}</td><td>${N(rep.s16.jafCur)}</td><td>${N(s16jT)}</td><td><b>${N(s16All)}</b></td><td>${N(rep.s16.bikriPrev)}</td><td>${N(rep.s16.bikriCur)}</td><td>${N(s16bT)}</td><td><b>${N(s16Rem)}</b></td><td>${rep.s16.rem||''}</td></tr>
-        </table></div>
-
-        <div class="p21-all-sheet"><h4>१७. वेरुजु विवरण</h4><table class="doc-table">
-          <tr><th>कार्यालयको नाम</th><th>राजश्व सम्बन्धि</th><th>नियमित गर्नुपर्ने</th><th>प्रमाण पेश गर्नुपर्ने</th><th>अन्य असुल उपर</th><th>पेश्की</th><th>जम्मा बेरुजु</th></tr>
-          <tr><td>${gs.full}</td><td>${N(rep.s17.rajaswo)}</td><td>${N(rep.s17.niyamit)}</td><td>${N(rep.s17.praman)}</td><td>${N(rep.s17.asul)}</td><td>${N(rep.s17.peshki)}</td><td><b>${N(s17Tot)}</b></td></tr>
-        </table></div>
-
-        <div class="p21-all-sheet"><h4>१८. सरकारी जग्गा दर्ता उपयोग तथा लिजमा उपलब्ध गराउने कार्यविधि २०७९ अनुसार लिजमा दिइएको जग्गाको विवरण</h4><table class="doc-table">
-          <tr><th rowspan="2">कार्यालयको नाम</th><th rowspan="2">लिजमा लिनेको नाम ठेगाना</th><th rowspan="2">लिजमा दिएको मिति</th><th rowspan="2">लिज अवधि</th><th rowspan="2">लिजको उद्देश्य</th><th colspan="5">जग्गाको विवरण</th></tr>
-          <tr><th>जिल्ला</th><th>गा.वि.स./न.पा. वडा नं.</th><th>सिट नं.</th><th>कित्ता नं.</th><th>क्षे.फ.</th></tr>
-          ${s18Rows.length ? s18Rows.map((r,i)=>`<tr><td>${i===0?gs.full:''}</td><td>${r.lessee}</td><td>${r.date}</td><td>${r.duration}</td><td>${r.purpose}</td><td>${r.dist}</td><td>${r.localWard}</td><td>${r.sheetNo}</td><td>${r.kittaNo}</td><td>${r.area}</td></tr>`).join('') : `<tr><td>${gs.full}</td><td colspan="9">विवरण छैन</td></tr>`}
-        </table></div>
-
-        <div class="p21-all-sheet"><h4>१९. सार्वजनिक प्रकृतिको जग्गा प्रयोग गर्न उपलब्ध गराउने सम्बन्धी मापदण्ड २०७७ अनुसार उपयोगमा दिइएको जग्गा विवरण</h4><table class="doc-table">
-          <tr><th rowspan="2">कार्यालयको नाम</th><th rowspan="2">क्र.स.</th><th rowspan="2">लिनेको नाम ठेगाना</th><th rowspan="2">दिएको मिति</th><th rowspan="2">अवधि</th><th rowspan="2">उद्देश्य</th><th colspan="5">जग्गाको विवरण</th></tr>
-          <tr><th>जिल्ला</th><th>गा.वि.स./न.पा. वडा नं.</th><th>सिट नं.</th><th>कित्ता नं.</th><th>क्षे.फ.</th></tr>
-          ${s19Rows.length ? s19Rows.map((r,i)=>`<tr><td>${i===0?gs.full:''}</td><td>${N(i+1)}</td><td>${r.user}</td><td>${r.date}</td><td>${r.duration}</td><td>${r.purpose}</td><td>${r.dist}</td><td>${r.localWard}</td><td>${r.sheetNo}</td><td>${r.kittaNo}</td><td>${r.area}</td></tr>`).join('') : `<tr><td>${gs.full}</td><td>१</td><td colspan="9">विवरण छैन</td></tr>`}
-        </table></div>
-
-        <div class="p21-all-sheet"><h4>२०. व्यक्तिको नाममा दर्ता भएको सार्वजनिक/सरकारी जग्गा नेपाल सरकारको नाममा फिर्ता आएको विवरण</h4><table class="doc-table">
-          <tr><th>कार्यालयको नाम</th><th>क्र.स.</th><th>विवरण</th><th>जग्गाको क्षेत्रफल</th><th>कैफियत</th></tr>
-          ${s20Rows.length ? s20Rows.map((r,i)=>`<tr><td>${i===0?gs.full:''}</td><td>${N(i+1)}</td><td>${r.desc}</td><td>${r.area}</td><td>${r.rem}</td></tr>`).join('') : `<tr><td>${gs.full}</td><td>१</td><td colspan="3">विवरण छैन</td></tr>`}
-        </table></div>
-
-        <div class="p21-all-sheet"><h4>२१. जिन्सी निरिक्षण प्रतिवेदन</h4><table class="doc-table">
-          <tr><th>कार्यालयको नाम</th><th>निरिक्षण भएको/नभएको</th><th>भएको मिति</th></tr>
-          <tr><td>${gs.full}</td><td>${rep.s21.inspected}</td><td>${rep.s21.date}</td></tr>
-        </table></div>
+      <div style="text-align:center; margin-bottom:10px;">
+        <h3 style="margin:0;">${gs.office} : ${gs.addr}</h3>
+        <div style="font-weight:bold; font-size:13pt;">${N(rep.year)} साल ${mName} महिनाको मासिक प्रगति विवरण (आ.व. ${N(rep.aaba)})</div>
       </div>
+
+      <div class="p21-all-sheet"><h4>१. सरकारी तथा सार्वजनिक जग्गा सम्बन्धी विवरण</h4><table class="doc-table">
+        <tr><th rowspan="2">कार्यालयको नाम</th><th colspan="4">सरकारी जग्गा</th><th colspan="4">सार्वजनिक जग्गा</th><th colspan="4">सरकारी निकायका नाउमा रहेको जग्गा</th><th colspan="4">लिजमा दिएको जग्गा</th><th rowspan="2">कैफियत</th></tr>
+        <tr><th>कित्ता</th><th>बिगाहा</th><th>रोपनी</th><th>वर्ग मिटर</th><th>कित्ता</th><th>बिगाहा</th><th>रोपनी</th><th>वर्ग मिटर</th><th>कित्ता</th><th>बिगाहा</th><th>रोपनी</th><th>वर्ग मिटर</th><th>कित्ता</th><th>बिगाहा</th><th>रोपनी</th><th>वर्ग मिटर</th></tr>
+        <tr><td>${gs.full}</td>${ed('s1.gov.k',rep.s1.gov.k)}${ed('s1.gov.b',rep.s1.gov.b)}${ed('s1.gov.r',rep.s1.gov.r)}${ed('s1.gov.s',rep.s1.gov.s)}${ed('s1.pub.k',rep.s1.pub.k)}${ed('s1.pub.b',rep.s1.pub.b)}${ed('s1.pub.r',rep.s1.pub.r)}${ed('s1.pub.s',rep.s1.pub.s)}${ed('s1.body.k',rep.s1.body.k)}${ed('s1.body.b',rep.s1.body.b)}${ed('s1.body.r',rep.s1.body.r)}${ed('s1.body.s',rep.s1.body.s)}${ed('s1.lease.k',rep.s1.lease.k)}${ed('s1.lease.b',rep.s1.lease.b)}${ed('s1.lease.r',rep.s1.lease.r)}${ed('s1.lease.s',rep.s1.lease.s)}${ed('s1.rem',rep.s1.rem)}</tr>
+      </table></div>
+
+      <div class="p21-all-sheet"><h4>२. निजी जग्गा सम्बन्धी विवरण</h4><table class="doc-table">
+        <tr><th rowspan="2">कार्यालयको नाम</th><th colspan="4">खेत (क्षेत्रफल)</th><th colspan="4">पाखो (क्षेत्रफल)</th><th rowspan="2">पाचौं</th><th rowspan="2">अन्य</th><th rowspan="2">कैफियत</th></tr>
+        <tr><th>अब्बल</th><th>दोयम</th><th>सीम</th><th>चाहार</th><th>अब्बल</th><th>दोयम</th><th>सीम</th><th>चाहार</th></tr>
+        <tr><td>${gs.full}</td>${ed('s2.khet.a',rep.s2.khet.a)}${ed('s2.khet.d',rep.s2.khet.d)}${ed('s2.khet.s',rep.s2.khet.s)}${ed('s2.khet.c',rep.s2.khet.c)}${ed('s2.pakho.a',rep.s2.pakho.a)}${ed('s2.pakho.d',rep.s2.pakho.d)}${ed('s2.pakho.s',rep.s2.pakho.s)}${ed('s2.pakho.c',rep.s2.pakho.c)}${ed('s2.fifth',rep.s2.fifth)}${ed('s2.other',rep.s2.other)}${ed('s2.rem',rep.s2.rem)}</tr>
+      </table></div>
+
+      <div class="p21-all-sheet"><h4>३. गुठी जग्गा सम्बन्धी विवरण</h4><table class="doc-table">
+        <tr><th rowspan="2">कार्यालयको नाम</th><th colspan="4">राजगुठी</th><th colspan="4">निजी गुठी</th><th colspan="2">अन्य गुठी</th><th rowspan="2">कैफियत</th></tr>
+        <tr><th>कित्ता</th><th>रोपनी</th><th>विगाहा</th><th>वर्ग मिटर</th><th>कित्ता</th><th>रोपनी</th><th>विगाहा</th><th>वर्ग मिटर</th><th>कित्ता</th><th>रो/बि</th></tr>
+        <tr><td>${gs.full}</td>${ed('s3.raj.k',rep.s3.raj.k)}${ed('s3.raj.r',rep.s3.raj.r)}${ed('s3.raj.b',rep.s3.raj.b)}${ed('s3.raj.s',rep.s3.raj.s)}${ed('s3.niji.k',rep.s3.niji.k)}${ed('s3.niji.r',rep.s3.niji.r)}${ed('s3.niji.b',rep.s3.niji.b)}${ed('s3.niji.s',rep.s3.niji.s)}${ed('s3.anya.k',rep.s3.anya.k)}${ed('s3.anya.rb',rep.s3.anya.rb)}${ed('s3.rem',rep.s3.rem)}</tr>
+      </table></div>
+
+      <div class="p21-all-sheet"><h4>४. जग्गाधनी तथा कित्ता सम्बन्धी विवरण</h4><table class="doc-table">
+        <tr><th rowspan="2">कार्यालयको नाम</th><th colspan="5">जग्गाधनी सङ्ख्या</th><th colspan="5">कित्ता संख्या</th><th rowspan="2">कैफियत</th></tr>
+        <tr><th>गत</th><th>थप</th><th>जम्मा</th><th>खारेज</th><th>कुल जम्मा</th><th>गत</th><th>थप</th><th>जम्मा</th><th>खारेज</th><th>कुल जम्मा</th></tr>
+        <tr><td>${gs.full}</td>${ed('s4.ownerPrev',rep.s4.ownerPrev,true)}${ed('s4.ownerAdd',rep.s4.ownerAdd,true)}<td>${N(s4oTot)}</td>${ed('s4.ownerDel',rep.s4.ownerDel,true)}<td><b>${N(s4oNet)}</b></td>${ed('s4.kittaPrev',rep.s4.kittaPrev,true)}${ed('s4.kittaAdd',rep.s4.kittaAdd,true)}<td>${N(s4kTot)}</td>${ed('s4.kittaDel',rep.s4.kittaDel,true)}<td><b>${N(s4kNet)}</b></td>${ed('s4.rem',rep.s4.rem)}</tr>
+      </table></div>
+
+      <div class="p21-all-sheet"><h4>५. मोठ ठेली सम्बन्धी विवरण</h4><table class="doc-table">
+        <tr><th>कार्यालयको नाम</th><th>असार महिना सम्म</th><th>यस महिना (लुज ठेली वाइन्डिङङ्ग)</th><th>वाइन्डिङङ्ग गर्न बांकी</th><th>जम्मा</th><th>मर्मत गर्नुपर्ने</th><th>कैफियत</th></tr>
+        <tr><td>${gs.full}</td>${ed('s5.asarEnd',rep.s5.asarEnd,true)}${ed('s5.curBind',rep.s5.curBind,true)}${ed('s5.remBind',rep.s5.remBind,true)}<td><b>${N(s5Tot)}</b></td>${ed('s5.repair',rep.s5.repair,true)}${ed('s5.rem',rep.s5.rem)}</tr>
+      </table></div>
+
+      <div class="p21-all-sheet"><h4>६. ${N(rep.year)} ${mName} महिनाको राजश्व असुलीको विवरण</h4><table class="doc-table">
+        <tr><th>कार्यालयको नाम</th><th>रजिष्ट्रेशन दस्तुर</th><th>फारम र पूर्जा विक्री</th><th>न्यायिक दस्तुर, दण्ड, जरिवाना</th><th>रोक्का</th><th>सेवा शुल्क</th><th>विविध</th><th>पुँजीगत लाभकर</th><th>अन्य जम्मा</th><th>कूल जम्मा</th><th>कैफियत</th></tr>
+        <tr><td>${gs.full}</td>${ed('s6.reg',rep.s6.reg,true)}${ed('s6.form',rep.s6.form,true)}${ed('s6.nyayik',rep.s6.nyayik,true)}${ed('s6.rokka',rep.s6.rokka,true)}${ed('s6.sewa',rep.s6.sewa,true)}${ed('s6.vividh',rep.s6.vividh,true)}${ed('s6.labh',rep.s6.labh,true)}${ed('s6.anya',rep.s6.anya,true)}<td><b>${N(s6Tot)}</b></td>${ed('s6.rem',rep.s6.rem)}</tr>
+      </table></div>
+
+      ${buildChhutTable('७', 'रजिष्ट्रेशन दस्तुरमा छुट पाउनेको नाममा पारित लिखत संख्या सम्बन्धी विवरण', 's7', rep.s7)}
+      ${buildChhutTable('८', 'रजिष्ट्रेशन दस्तुरमा छुट पाएको राजश्वको विवरण', 's8', rep.s8)}
+
+      <div class="p21-all-sheet"><h4>९. पूँजिगत लाभकर बापत संकलित राजश्वको विवरण</h4><table class="doc-table">
+        <tr><th>कार्यालयको नाम</th>${fMonths.map(m=>`<th>${m}</th>`).join('')}<th>कूल</th><th>कैफियत</th></tr>
+        <tr><td>${gs.full}</td>${rep.s9.months.map((v,i)=>ed(`s9.months.${i}`,v,true)).join('')}<td><b>${N(s9Tot)}</b></td>${ed('s9.rem',rep.s9.rem)}</tr>
+      </table></div>
+
+      <div class="p21-all-sheet p21-wide-sheet"><h4>१०. ${N(rep.year)} ${mName} महिनाको कारोबार — (${gs.full})</h4><table class="doc-table">
+        <tr>${S10_LABELS.map(([,l])=>`<th>${l}</th>`).join('')}<th>कूल</th></tr>
+        <tr>${S10_LABELS.map(([k])=>ed(`s10.${k}`,rep.s10[k],true)).join('')}<td><b>${N(s10Tot)}</b></td></tr>
+      </table></div>
+
+      <div class="p21-all-sheet p21-wide-sheet"><h4>११. ${N(rep.year)} ${mName} महिनाको मुद्दा शाखामा भएको कार्य सम्बन्धी विवरण — (${gs.full})</h4><table class="doc-table">
+        <tr>${MUDDA_LABELS.map(m=>`<th colspan="5">${m.lbl}</th>`).join('')}<th rowspan="2">कैफियत</th></tr>
+        <tr>${MUDDA_LABELS.map(()=>`<th>गत</th><th>यस</th><th>कूल</th><th>फ.</th><th>बाँकी</th>`).join('')}</tr>
+        <tr>${MUDDA_LABELS.map(m=>{
+          const d=rep.s11[m.k]||{}, c=E(d.prev)+E(d.cur), b=c-E(d.disp);
+          return `${ed(`s11.${m.k}.prev`,d.prev,true)}${ed(`s11.${m.k}.cur`,d.cur,true)}<td>${N(c)}</td>${ed(`s11.${m.k}.disp`,d.disp,true)}<td><b>${N(b)}</b></td>`;
+        }).join('')}${ed('s11.rem',rep.s11.rem)}</tr>
+      </table></div>
+
+      <div class="p21-all-sheet"><h4>१२. मासिक राजश्व असुली विवरण</h4><table class="doc-table">
+        <tr><th>कार्यालयको नाम</th>${fMonths.map(m=>`<th>${m}</th>`).join('')}<th>कूल</th><th>कैफियत</th></tr>
+        <tr><td>${gs.full}</td>${rep.s12.months.map((v,i)=>ed(`s12.months.${i}`,v,true)).join('')}<td><b>${N(s12Tot)}</b></td>${ed('s12.rem',rep.s12.rem)}</tr>
+      </table></div>
+
+      <div class="p21-all-sheet"><h4>१३. ${N(rep.year)} ${mName} महिनाको रजिष्ट्रेशन दस्तुर, असुली तथा बाँडफाँड सम्बन्धी विवरण</h4><table class="doc-table">
+        <tr><th>कार्यालयको नाम</th><th>रजिष्ट्रेशन दस्तुर</th><th>प्रदेशमा पठाइएको</th><th>स्थानीयमा पठाइएको</th><th>मालपोत कार्यालयमा प्राप्त</th><th>बाँडफाँड हुन बाँकी</th></tr>
+        <tr><td>${gs.full}</td>${ed('s13.regFee',rep.s13.regFee,true)}${ed('s13.province',rep.s13.province,true)}${ed('s13.local',rep.s13.local,true)}${ed('s13.malpot',rep.s13.malpot,true)}${ed('s13.remaining',rep.s13.remaining,true)}</tr>
+      </table></div>
+
+      ${buildMohiTable('१४', 'मोही सम्बन्धी विवरण', 's14', rep.s14, S14_LABELS)}
+      ${buildMohiTable('१५', 'मोही लगत कट्टा सम्बन्धी विवरण', 's15', rep.s15, S15_LABELS)}
+
+      <div class="p21-all-sheet"><h4>१६. हदवन्दी छानविन सम्बन्धी विवरण</h4><table class="doc-table">
+        <tr><th rowspan="2">कार्यालयको नाम</th><th colspan="3">छानविनबाट प्राप्त</th><th colspan="3">जफत भई आएको</th><th rowspan="2">जम्मा क्षेत्रफल</th><th colspan="3">बिक्री वितरण भएको</th><th rowspan="2">बिक्री वितरण गर्न बाँकी</th><th rowspan="2">कैफियत</th></tr>
+        <tr><th>गत</th><th>थप</th><th>जम्मा</th><th>गत</th><th>थप</th><th>जम्मा</th><th>गत</th><th>थप</th><th>जम्मा</th></tr>
+        <tr><td>${gs.full}</td>${ed('s16.chhPrev',rep.s16.chhPrev,true)}${ed('s16.chhCur',rep.s16.chhCur,true)}<td>${N(s16cT)}</td>${ed('s16.jafPrev',rep.s16.jafPrev,true)}${ed('s16.jafCur',rep.s16.jafCur,true)}<td>${N(s16jT)}</td><td><b>${N(s16All)}</b></td>${ed('s16.bikriPrev',rep.s16.bikriPrev,true)}${ed('s16.bikriCur',rep.s16.bikriCur,true)}<td>${N(s16bT)}</td><td><b>${N(s16Rem)}</b></td>${ed('s16.rem',rep.s16.rem)}</tr>
+      </table></div>
+
+      <div class="p21-all-sheet"><h4>१७. वेरुजु विवरण</h4><table class="doc-table">
+        <tr><th>कार्यालयको नाम</th><th>राजश्व सम्बन्धि</th><th>नियमित गर्नुपर्ने</th><th>प्रमाण पेश गर्नुपर्ने</th><th>अन्य असुल उपर</th><th>पेश्की</th><th>जम्मा बेरुजु</th></tr>
+        <tr><td>${gs.full}</td>${ed('s17.rajaswo',rep.s17.rajaswo,true)}${ed('s17.niyamit',rep.s17.niyamit,true)}${ed('s17.praman',rep.s17.praman,true)}${ed('s17.asul',rep.s17.asul,true)}${ed('s17.peshki',rep.s17.peshki,true)}<td><b>${N(s17Tot)}</b></td></tr>
+      </table></div>
+
+      <div class="p21-all-sheet"><h4>१८. सरकारी जग्गा दर्ता उपयोग तथा लिजमा उपलब्ध गराउने कार्यविधि २०७९ अनुसार लिजमा दिइएको जग्गाको विवरण</h4><table class="doc-table">
+        <tr><th rowspan="2">कार्यालयको नाम</th><th rowspan="2">लिजमा लिनेको नाम ठेगाना</th><th rowspan="2">लिजमा दिएको मिति</th><th rowspan="2">लिज अवधि</th><th rowspan="2">लिजको उद्देश्य</th><th colspan="5">जग्गाको विवरण</th></tr>
+        <tr><th>जिल्ला</th><th>गा.वि.स./न.पा. वडा नं.</th><th>सिट नं.</th><th>कित्ता नं.</th><th>क्षे.फ.</th></tr>
+        ${(s18Rows.length ? s18Rows : [{lessee:'',date:'',duration:'',purpose:'',dist:'',localWard:'',sheetNo:'',kittaNo:'',area:''}]).map((r,i)=>`<tr><td>${i===0?gs.full:''}</td><td>${NT(r.lessee)}</td><td>${NT(r.date)}</td><td>${NT(r.duration)}</td><td>${NT(r.purpose)}</td><td>${NT(r.dist)}</td><td>${NT(r.localWard)}</td><td>${NT(r.sheetNo)}</td><td>${NT(r.kittaNo)}</td><td>${NT(r.area)}</td></tr>`).join('')}
+      </table></div>
+
+      <div class="p21-all-sheet"><h4>१९. सार्वजनिक प्रकृतिको जग्गा प्रयोग गर्न उपलब्ध गराउने सम्बन्धी मापदण्ड २०७७ अनुसार उपयोगमा दिइएको जग्गा विवरण</h4><table class="doc-table">
+        <tr><th rowspan="2">कार्यालयको नाम</th><th rowspan="2">क्र.स.</th><th rowspan="2">लिनेको नाम ठेगाना</th><th rowspan="2">दिएको मिति</th><th rowspan="2">अवधि</th><th rowspan="2">उद्देश्य</th><th colspan="5">जग्गाको विवरण</th></tr>
+        <tr><th>जिल्ला</th><th>गा.वि.स./न.पा. वडा नं.</th><th>सिट नं.</th><th>कित्ता नं.</th><th>क्षे.फ.</th></tr>
+        ${(s19Rows.length ? s19Rows : [{user:'',date:'',duration:'',purpose:'',dist:'',localWard:'',sheetNo:'',kittaNo:'',area:''}]).map((r,i)=>`<tr><td>${i===0?gs.full:''}</td><td>${N(i+1)}</td><td>${NT(r.user)}</td><td>${NT(r.date)}</td><td>${NT(r.duration)}</td><td>${NT(r.purpose)}</td><td>${NT(r.dist)}</td><td>${NT(r.localWard)}</td><td>${NT(r.sheetNo)}</td><td>${NT(r.kittaNo)}</td><td>${NT(r.area)}</td></tr>`).join('')}
+      </table></div>
+
+      <div class="p21-all-sheet"><h4>२०. व्यक्तिको नाममा दर्ता भएको सार्वजनिक/सरकारी जग्गा नेपाल सरकारको नाममा फिर्ता आएको विवरण</h4><table class="doc-table">
+        <tr><th>कार्यालयको नाम</th><th>क्र.स.</th><th>विवरण</th><th>जग्गाको क्षेत्रफल</th><th>कैफियत</th></tr>
+        ${(s20Rows.length ? s20Rows : [{desc:'',area:'',rem:''}]).map((r,i)=>`<tr><td>${i===0?gs.full:''}</td><td>${N(i+1)}</td><td>${NT(r.desc)}</td><td>${NT(r.area)}</td><td>${NT(r.rem)}</td></tr>`).join('')}
+      </table></div>
+
+      <div class="p21-all-sheet"><h4>२१. जिन्सी निरिक्षण प्रतिवेदन</h4><table class="doc-table">
+        <tr><th>कार्यालयको नाम</th><th>निरिक्षण भएको/नभएको</th><th>भएको मिति</th></tr>
+        <tr><td>${gs.full}</td>${ed('s21.inspected',rep.s21.inspected)}${ed('s21.date',rep.s21.date)}</tr>
+      </table></div>
     `;
   }
 
-  // आधिकारिक Sheet1..Sheet21 संरचना, Header, Merge र Formula अनुसार Export
+  function applyExcelTableStyle(ws, aoa, tableStartRow, headerEndRow, maxCols, totalRows = []) {
+    const border = {
+      top: { style: 'thin', color: { rgb: '1E293B' } },
+      bottom: { style: 'thin', color: { rgb: '1E293B' } },
+      left: { style: 'thin', color: { rgb: '1E293B' } },
+      right: { style: 'thin', color: { rgb: '1E293B' } }
+    };
+    const colWidths = Array(maxCols).fill(10);
+
+    for (let r = 0; r < aoa.length; r++) {
+      for (let c = 0; c < maxCols; c++) {
+        const ref = XLSX.utils.encode_cell({ r, c });
+        if (r < tableStartRow) {
+          if (ws[ref]) {
+            ws[ref].s = { font: { name: 'Kalimati', sz: 12, bold: true }, alignment: { horizontal: 'center', vertical: 'center' } };
+          }
+          continue;
+        }
+        if (!ws[ref]) ws[ref] = { t: 's', v: '' };
+        const cell = ws[ref];
+        const isHdr = r <= headerEndRow;
+        const isTot = totalRows.includes(r);
+        const isNum = (cell.t === 'n' || !!cell.f);
+        if (isNum) cell.z = '[$-ne-NP]0';
+        cell.s = {
+          font: { name: 'Kalimati', sz: 10.5, bold: isHdr || isTot },
+          border,
+          alignment: {
+            horizontal: isHdr ? 'center' : (isNum ? 'right' : (c === 0 ? 'left' : 'center')),
+            vertical: 'center',
+            wrapText: true
+          },
+          fill: isHdr ? { fgColor: { rgb: 'E2E8F0' } } : (isTot ? { fgColor: { rgb: 'FEF9C3' } } : undefined)
+        };
+        const len = String(cell.v ?? '').length;
+        if (len + 3 > colWidths[c]) colWidths[c] = Math.min(28, len + 3);
+      }
+    }
+    ws['!cols'] = colWidths.map(w => ({ wch: w }));
+  }
+
   function export21SheetExcel(rep) {
     if (typeof XLSX === 'undefined') return alert('XLSX library लोड भएको छैन ।');
     const gs = getOfficeLabel();
@@ -257,91 +312,81 @@
     const hdr = [`${gs.office} : ${gs.addr}`];
     const sub = [`${rep.year} साल ${mName} महिनाको मासिक प्रगति विवरण`];
     const wb = XLSX.utils.book_new();
-    const addSh = (name, aoa, merges = []) => {
+    const addSh = (name, aoa, merges, tStart, hEnd, cols, tRows = []) => {
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       if (merges.length) ws['!merges'] = merges;
+      applyExcelTableStyle(ws, aoa, tStart, hEnd, cols, tRows);
       XLSX.utils.book_append_sheet(wb, ws, name);
     };
     const M = (r1,c1,r2,c2) => ({ s:{r:r1,c:c1}, e:{r:r2,c:c2} });
 
-    // Sheet1 (Row 8 = idx 7)
     addSh('Sheet1', [[], hdr, sub, [],
       ['कार्यालयको नाम','1. सरकारी तथा सार्वजनिक जग्गा सम्बन्धी विवरण'],
       ['','सरकारी जग्गा','','','','सार्वजनिक जग्गा','','','','सरकारी निकायका नाउमा रहेको जग्गा','','','','लिजमा दिएको जग्गा','','','','कैफियत'],
       ['','कित्ता संख्या','बिगाहा','रोपनी','वर्ग मिटर','कित्ता संख्या','बिगाहा','रोपनी','वर्ग मिटर','कित्ता संख्या','बिगाहा','रोपनी','वर्ग मिटर','कित्ता संख्या','बिगाहा','रोपनी','वर्ग मिटर',''],
       [gs.full, rep.s1.gov.k, rep.s1.gov.b, rep.s1.gov.r, rep.s1.gov.s, rep.s1.pub.k, rep.s1.pub.b, rep.s1.pub.r, rep.s1.pub.s, rep.s1.body.k, rep.s1.body.b, rep.s1.body.r, rep.s1.body.s, rep.s1.lease.k, rep.s1.lease.b, rep.s1.lease.r, rep.s1.lease.s, rep.s1.rem]
-    ], [M(1,0,1,17), M(2,0,2,17), M(4,0,6,0), M(4,1,4,17), M(5,1,5,4), M(5,5,5,8), M(5,9,5,12), M(5,13,5,16)]);
+    ], [M(1,0,1,17), M(2,0,2,17), M(4,0,6,0), M(4,1,4,17), M(5,1,5,4), M(5,5,5,8), M(5,9,5,12), M(5,13,5,16)], 4, 6, 18);
 
-    // Sheet2 (Row 6 = idx 5)
     addSh('Sheet2', [[],[],['२. निजी जग्गा सम्बन्धी विवरण'],
       ['कार्यालयको नाम','खेत (क्षेत्रफल)','','','','पाखो (क्षेत्रफल)','','','','पाचौं','अन्य','कैफियत'],
       ['','अब्बल','दोयम','सीम','चाहार','अब्बल','दोयम','सीम','चाहार','','',''],
       [gs.full, rep.s2.khet.a, rep.s2.khet.d, rep.s2.khet.s, rep.s2.khet.c, rep.s2.pakho.a, rep.s2.pakho.d, rep.s2.pakho.s, rep.s2.pakho.c, rep.s2.fifth, rep.s2.other, rep.s2.rem]
-    ], [M(2,0,2,11), M(3,0,4,0), M(3,1,3,4), M(3,5,3,8), M(3,9,4,9), M(3,10,4,10), M(3,11,4,11)]);
+    ], [M(2,0,2,11), M(3,0,4,0), M(3,1,3,4), M(3,5,3,8), M(3,9,4,9), M(3,10,4,10), M(3,11,4,11)], 3, 4, 12);
 
-    // Sheet3 (Row 6 = idx 5)
     addSh('Sheet3', [[],[],['३. गुठी जग्गा सम्बन्धी विवरण'],
       ['कार्यालयको नाम','राजगुठी','','','','निजी गुठी','','','','अन्य गुठी','','कैफियत'],
       ['','कित्ता संख्या','क्षेत्रफल (रोपनी)','क्षेत्रफल (विगाहा)','क्षेत्रफल (वर्ग मिटर)','कित्ता संख्या','क्षेत्रफल (रोपनी)','क्षेत्रफल (विगाहा)','क्षेत्रफल (वर्ग मिटर)','कित्ता संख्या','क्षेत्रफल (रोपनी/विगाहा)',''],
       [gs.full, rep.s3.raj.k, rep.s3.raj.r, rep.s3.raj.b, rep.s3.raj.s, rep.s3.niji.k, rep.s3.niji.r, rep.s3.niji.b, rep.s3.niji.s, rep.s3.anya.k, rep.s3.anya.rb, rep.s3.rem]
-    ], [M(2,0,2,11), M(3,0,4,0), M(3,1,3,4), M(3,5,3,8), M(3,9,3,10)]);
+    ], [M(2,0,2,11), M(3,0,4,0), M(3,1,3,4), M(3,5,3,8), M(3,9,3,10), M(3,11,4,11)], 3, 4, 12);
 
-    // Sheet4 (Row 6 = idx 5)
     addSh('Sheet4', [[],[],['कार्यालयको नाम','४. जग्गाधनी तथा कित्ता सम्बन्धी विवरण'],
       ['','जग्गाधनी सङ्ख्या','','','','','कित्ता संख्या','','','','','कैफियत'],
       ['','गत महिनासम्मको','यस महिना थप','जम्मा','यस महिना खारेज','कुल जम्मा','गत महिनासम्मको','यस महिना थप','जम्मा','यस महिना खारेज','कुल जम्मा',''],
       [gs.full, E(rep.s4.ownerPrev), E(rep.s4.ownerAdd), { f:'B6+C6' }, E(rep.s4.ownerDel), { f:'D6-E6' }, E(rep.s4.kittaPrev), E(rep.s4.kittaAdd), { f:'G6+H6' }, E(rep.s4.kittaDel), { f:'I6-J6' }, rep.s4.rem]
-    ], [M(2,0,4,0), M(2,1,2,11), M(3,1,3,5), M(3,6,3,10)]);
+    ], [M(2,0,4,0), M(2,1,2,11), M(3,1,3,5), M(3,6,3,10), M(3,11,4,11)], 2, 4, 12);
 
-    // Sheet5 (Row 7 = idx 6)
     addSh('Sheet5', [[],[],['कार्यालयको नाम','५.मोठ ठेली सम्बन्धी विवरण (गत वर्षको मोठ वाइन्डिङङ्ग भएपछी अन्य महिनाको विवरण एउटै हुन्छ)'],
       ['','वाइन्डिङङ्ग भएको मोठ ठेली संख्या'],
       ['','असार महिना सम्म','यस महिना','वाइन्डिङङ्ग गर्न बांकी','जम्मा','मर्मत गर्नुपर्ने','कैफियत'],
       ['','','(लुज ठेली वाइन्डिङङ्ग)','','','',''],
       [gs.full, E(rep.s5.asarEnd), E(rep.s5.curBind), E(rep.s5.remBind), { f:'SUM(B7:D7)' }, E(rep.s5.repair), rep.s5.rem]
-    ], [M(2,0,5,0), M(2,1,2,6), M(3,1,3,6), M(4,1,5,1), M(4,3,5,3), M(4,4,5,4), M(4,5,5,5), M(4,6,5,6)]);
+    ], [M(2,0,5,0), M(2,1,2,6), M(3,1,3,6), M(4,1,5,1), M(4,3,5,3), M(4,4,5,4), M(4,5,5,5), M(4,6,5,6)], 2, 5, 7);
 
-    // Sheet6 (Row 6 = idx 5)
     addSh('Sheet6', [[],[],['कार्यालयको नाम',`६. ${rep.year} ${mName} महिनाको राजश्व असुलीको विवरण`],
       ['','रजिष्ट्रेशन दस्तुर (पुँजीगत लाभकर बाहेक)','फारम र पूर्जा विक्री','न्यायिक दस्तुर, दण्ड, जरिवाना','रोक्का','सेवा शुल्क, अन्य प्रशासनिक दस्तुर','विविध','पुँजीगत लाभकर','अन्य जम्मा','कूल जम्मा','कैफियत'],
       ['','','','','','','','','(उल्लेखित शिर्षक बाहेक प्राप्त सबै प्रकारका राजश्व)','',''],
       [gs.full, E(rep.s6.reg), E(rep.s6.form), E(rep.s6.nyayik), E(rep.s6.rokka), E(rep.s6.sewa), E(rep.s6.vividh), E(rep.s6.labh), E(rep.s6.anya), { f:'SUM(B6:I6)' }, rep.s6.rem]
-    ], [M(2,0,4,0), M(2,1,2,10), M(3,1,4,1), M(3,2,4,2), M(3,3,4,3), M(3,4,4,4), M(3,5,4,5), M(3,6,4,6), M(3,7,4,7), M(3,9,4,9), M(3,10,4,10)]);
+    ], [M(2,0,4,0), M(2,1,2,10), M(3,1,4,1), M(3,2,4,2), M(3,3,4,3), M(3,4,4,4), M(3,5,4,5), M(3,6,4,6), M(3,7,4,7), M(3,9,4,9), M(3,10,4,10)], 2, 4, 11);
 
-    // Sheet7 & Sheet8 (Row 6 = idx 5)
     const mkChhutAoa = (t, obj) => {
       const r1 = ['','महिला','','','दलित तथा जनजाती','','','सहिद परिवार','','','अपाङ्ग','','','अन्य','','','कुल जम्मा','','','कैफियत'];
       const r2 = ['']; const r3 = [gs.full];
-      CHHUT_LABELS.forEach(([k]) => {
+      CHHUT_LABELS.forEach(([,], idx) => {
         r2.push('ग्रामिण','शहरी','कूल');
-        const g = E(obj[k]?.g), s = E(obj[k]?.s);
-        r3.push(g, s, g+s);
+        const g = E(obj[CHHUT_LABELS[idx][0]]?.g), s = E(obj[CHHUT_LABELS[idx][0]]?.s);
+        const c1 = XLSX.utils.encode_col(1 + idx*3), c2 = XLSX.utils.encode_col(2 + idx*3);
+        r3.push(g, s, { f: `${c1}6+${c2}6`, v: g+s });
       });
       r2.push('ग्रामिण','शहरी','कूल','');
-      const gSum = CHHUT_LABELS.reduce((a,[k])=>a+E(obj[k]?.g),0);
-      const sSum = CHHUT_LABELS.reduce((a,[k])=>a+E(obj[k]?.s),0);
-      r3.push(gSum, sSum, gSum+sSum, obj.rem);
+      r3.push({ f: 'B6+E6+H6+K6+N6' }, { f: 'C6+F6+I6+L6+O6' }, { f: 'Q6+R6' }, obj.rem || '');
       return [[],[],['कार्यालयको नाम', t], r1, r2, r3];
     };
-    const chhutM = [M(2,0,4,0), M(2,1,2,19), M(3,1,3,3), M(3,4,3,6), M(3,7,3,9), M(3,10,3,12), M(3,13,3,15), M(3,16,3,18)];
-    addSh('Sheet7', mkChhutAoa(`७. ${rep.year} ${mName} महिनाको रजिष्ट्रेशन दस्तुरमा छुट पाउनेको नाममा पारित लिखत संख्या सम्बन्धी विवरण`, rep.s7), chhutM);
-    addSh('Sheet8', mkChhutAoa(`8. ${rep.year} ${mName} महिनाको रजिष्ट्रेशन दस्तुरमा छुट पाएको राजश्वको विवरण`, rep.s8), chhutM);
+    const chhutM = [M(2,0,4,0), M(2,1,2,19), M(3,1,3,3), M(3,4,3,6), M(3,7,3,9), M(3,10,3,12), M(3,13,3,15), M(3,16,3,18), M(3,19,4,19)];
+    addSh('Sheet7', mkChhutAoa(`७. ${rep.year} ${mName} महिनाको रजिष्ट्रेशन दस्तुरमा छुट पाउनेको नाममा पारित लिखत संख्या सम्बन्धी विवरण`, rep.s7), chhutM, 2, 4, 20);
+    addSh('Sheet8', mkChhutAoa(`8. ${rep.year} ${mName} महिनाको रजिष्ट्रेशन दस्तुरमा छुट पाएको राजश्वको विवरण`, rep.s8), chhutM, 2, 4, 20);
 
-    // Sheet9 (Row 6 = idx 5)
     const fMs = ['श्रावण','भाद्र','आश्विन','कार्तिक','मंसिर','पौष','माघ','फाल्गुन','चैत','वैशाख','जेष्ठ','असार'];
     addSh('Sheet9', [[],[],['कार्यालयको नाम','9. पूँजिगत लाभकर बापत संकलित राजश्वको विवरण (सि.नं. 6 को पुँजिगत लाभकर बराबर यस खण्डको कुल जम्मा रकम हुन्छ)'],
       ['','महिना','','','','','','','','','','','','','कैफियत'],
       ['',...fMs,'कूल',''],
       [gs.full, ...rep.s9.months.map(E), { f:'SUM(B6:M6)' }, rep.s9.rem]
-    ], [M(2,0,4,0), M(2,1,2,14), M(3,1,3,13)]);
+    ], [M(2,0,4,0), M(2,1,2,14), M(3,1,3,13), M(3,14,4,14)], 2, 4, 15);
 
-    // Sheet10 (Row 4 = idx 3)
     addSh('Sheet10', [[],[`10. ${rep.year} ${mName} महिनाको कारोबार`],
       ['कार्यालयको नाम', ...S10_LABELS.map(([,l])=>l), 'कूल'],
       [gs.full, ...S10_LABELS.map(([k])=>E(rep.s10[k])), { f:'SUM(B4:V4)' }]
-    ], [M(1,0,1,22)]);
+    ], [M(1,0,1,22)], 2, 2, 23);
 
-    // Sheet11 (आधिकारिक 28-कोलम A..AB संरचना, Row 6 = idx 5)
     const s11r3 = ['कार्यालयको नाम','छुट जग्गा दर्ता','','','','','नामसारी','','','','','शंसोधन','','','','','दा.खा.','','','','','','हकसाफी','','','','','कैफियत'];
     const s11r4 = ['','परेको','','','फर्छ्यौट','बाँकी','परेको','','','फर्छ्यौट','बाँकी','परेको','','','फर्छ्यौट','बाँकी','परेको','','','फर्छ्यौट','बाँकी','परेको','','','','फर्छ्यौट','बाँकी',''];
     const s11r5 = ['','गत महिनो बाँकी','यस महिनो को','कूल','','','गत महिनो बाँकी','यस महिनो','कूल','','','गत महिनो बाँकी','यस महिनो को','कूल','','','गत महिनो बाँकी','यस महिनो','कूल','','','गत महिनो बाँकी','','यस महिनो','कूल','','',''];
@@ -356,94 +401,82 @@
       rep.s11.rem || ''
     ];
     addSh('Sheet11', [[],[`११. ${rep.year} ${mName} महिनाको मालपोत कार्यालयहरुको मुद्दा शाखामा भएको कार्य सम्बन्धी विवरण`], s11r3, s11r4, s11r5, s11r6], [
-      M(1,0,1,27), M(2,0,4,0), M(2,1,2,5), M(2,6,2,10), M(2,11,2,15), M(2,16,2,21), M(2,22,2,26),
+      M(1,0,1,27), M(2,0,4,0), M(2,1,2,5), M(2,6,2,10), M(2,11,2,15), M(2,16,2,21), M(2,22,2,26), M(2,27,4,27),
       M(3,1,3,3), M(3,4,4,4), M(3,5,4,5), M(3,6,3,8), M(3,9,4,9), M(3,10,4,10),
       M(3,11,3,13), M(3,14,4,14), M(3,15,4,15), M(3,16,3,18), M(3,19,4,19), M(3,20,4,20),
       M(3,21,3,24), M(3,25,4,25), M(3,26,4,26), M(4,21,4,22)
-    ]);
+    ], 2, 4, 28);
 
-    // Sheet12 (Row 6 = idx 5)
     addSh('Sheet12', [[],[],['१2. मासिक राजश्व असुली विवरण (रजिष्ट्रेशन दस्तुर, पुँजिगत लाभकर, सेवासुल्क समेत सबै राजश्वको एकिकृत विवरण)'],
       ['कार्यालयको नाम','महिना','','','','','','','','','','','','','कैफियत'],
       ['',...fMs,'कूल',''],
       [gs.full, ...rep.s12.months.map(E), { f:'SUM(B6:M6)' }, rep.s12.rem]
-    ], [M(2,0,2,14), M(3,0,4,0), M(3,1,3,13), M(3,14,4,14)]);
+    ], [M(2,0,2,14), M(3,0,4,0), M(3,1,3,13), M(3,14,4,14)], 3, 4, 15);
 
-    // Sheet13 (Row 4 = idx 3)
     addSh('Sheet13', [[],[`13. ${rep.year} ${mName} महिनाको रजिष्ट्रेशन दस्तुर, असुली तथा बाँडफाँड सम्बन्धी विवरण (पुँजिगत लाभकर बाहेकको राजश्व)`],
       ['कार्यालयको नाम','रजिष्ट्रेशन दस्तुर','प्रदेशमा पठाइएको','स्थानीयमा पठाइएको','मालपोत कार्यालयमा प्राप्त','वाँडफाँड हुन वाँकी'],
       [gs.full, E(rep.s13.regFee), E(rep.s13.province), E(rep.s13.local), E(rep.s13.malpot), E(rep.s13.remaining)]
-    ], [M(1,0,1,5)]);
+    ], [M(1,0,1,5)], 2, 2, 6);
 
-    // Sheet14 & Sheet15 (आधिकारिक Row 5 = idx 4)
-    const mkMohiAoa = (t, obj, labels, includeOfficeInRow5 = true) => {
-      const r1 = ['कार्यालयको नाम'];
-      const r2 = [''];
-      const r3 = [includeOfficeInRow5 ? gs.full : ''];
-      const merges = [M(1,0,1,34), M(2,0,3,0)];
+    const mkMohiAoa = (t, obj, labels) => {
+      const r1 = ['कार्यालयको नाम']; const r2 = ['']; const r3 = [gs.full];
+      const merges = [M(1,0,1,34), M(2,0,3,0), M(2,34,3,34)];
       let col = 1;
-      let pT = 0, dT = 0;
-      labels.forEach(([k, l]) => {
+      labels.forEach(([k, l], idx) => {
         r1.push(l, '', '');
         r2.push('गत महिना सम्मको', 'यस महिना को फछ्र्यौट', 'बाँकी');
         merges.push(M(2, col, 2, col + 2));
-        col += 3;
         const p = E(obj[k]?.prev), d = E(obj[k]?.disp);
-        pT += p; dT += d;
-        r3.push(p, d, p - d);
+        const c1 = XLSX.utils.encode_col(col), c2 = XLSX.utils.encode_col(col + 1);
+        r3.push(p, d, { f: `${c1}5-${c2}5`, v: p - d });
+        col += 3;
       });
       r1.push('कूल', '', '', 'कैफियत');
       r2.push('गत महिना सम्मको', 'यस महिना को फछ्र्यौट', 'बाँकी', '');
       merges.push(M(2, col, 2, col + 2));
-      r3.push(pT, dT, pT - dT, obj.rem || '');
+      r3.push({ f: 'B5+E5+H5+K5+N5+Q5+T5+W5+Z5+AC5' }, { f: 'C5+F5+I5+L5+O5+R5+U5+X5+AA5+AD5' }, { f: 'AF5-AG5' }, obj.rem || '');
       return { aoa: [[], [t], r1, r2, r3], merges };
     };
-    const sh14 = mkMohiAoa('14 मोही सम्बन्धी विवरण', rep.s14, S14_LABELS, true);
-    addSh('Sheet14', sh14.aoa, sh14.merges);
-    const sh15 = mkMohiAoa('15. मोही लगत कट्टा सम्बन्धी विवरण', rep.s15, S15_LABELS, true);
-    addSh('Sheet15', sh15.aoa, sh15.merges);
+    const sh14 = mkMohiAoa('14 मोही सम्बन्धी विवरण', rep.s14, S14_LABELS);
+    addSh('Sheet14', sh14.aoa, sh14.merges, 2, 3, 35);
+    const sh15 = mkMohiAoa('15. मोही लगत कट्टा सम्बन्धी विवरण', rep.s15, S15_LABELS);
+    addSh('Sheet15', sh15.aoa, sh15.merges, 2, 3, 35);
 
-    // Sheet16 (Row 5 = idx 4)
     addSh('Sheet16', [[],['16.हदवन्दी छानविन सम्बन्धी विवरण'],
       ['कार्यालयको नाम','छानविनबाट प्राप्त क्षेत्रफल','','','जफत भई आएको क्षेत्रफल','','','प्राप्त तथा जफत जग्गाको जम्मा क्षेत्रफल','प्राप्त तथा जफत भएको मध्ये बाट बिक्री वितरण भएको क्षेत्रफल','','','बिक्री वितरण गर्न बाँकी क्षेत्रफल','कैफियत'],
       ['','गत महिना सम्मको','यस महिना को','जम्मा','गत महिना सम्मको','यस महिना को (वर्ग मि.)','जम्मा','','गत महिना सम्मको','यस महिना को','जम्मा','',''],
       [gs.full, E(rep.s16.chhPrev), E(rep.s16.chhCur), {f:'B5+C5'}, E(rep.s16.jafPrev), E(rep.s16.jafCur), {f:'E5+F5'}, {f:'D5+G5'}, E(rep.s16.bikriPrev), E(rep.s16.bikriCur), {f:'I5+J5'}, {f:'H5-K5'}, rep.s16.rem]
-    ], [M(1,0,1,12), M(2,0,3,0), M(2,1,2,3), M(2,4,2,6), M(2,7,3,7), M(2,8,2,10), M(2,11,3,11), M(2,12,3,12)]);
+    ], [M(1,0,1,12), M(2,0,3,0), M(2,1,2,3), M(2,4,2,6), M(2,7,3,7), M(2,8,2,10), M(2,11,3,11), M(2,12,3,12)], 2, 3, 13);
 
-    // Sheet17 (Row 4 = idx 3)
     addSh('Sheet17', [[],['17. वेरुजु विवरण'],
       ['कार्यालयको नाम','राजश्व सम्बन्धि','नियमित गर्नुपर्ने','प्रमाण पेश गर्नुपर्ने','अन्य असुल उपर','पेश्की','जम्मा बेरुजु'],
       [gs.full, E(rep.s17.rajaswo), E(rep.s17.niyamit), E(rep.s17.praman), E(rep.s17.asul), E(rep.s17.peshki), {f:'SUM(B4:F4)'}]
-    ], [M(1,0,1,6)]);
+    ], [M(1,0,1,6)], 2, 2, 7);
 
-    // Sheet18 (Row 5+ = idx 4+, बिना क्र.स.)
     const s18Rows = rep.s18.filter(r => r.lessee || r.kittaNo || r.area);
     addSh('Sheet18', [[],['18. सरकारी जग्गा दर्ता उपयोग तथा लिजमा उपलब्ध गराउने कार्यविधि 2079 अनुसार लिजमा दिइएको जग्गाको विवरण'],
       ['कार्यालयको नाम','लिजमा लिनेको नाम ठेगाना','लिजमा दिएको मिति','लिज अवधि','लिजको उद्देश्य','जग्गाको विवरण','','','',''],
       ['','','','','','जिल्ला','गा.वि.स./न.पा. वडा नं.','सिट नं.','कित्ता नं.','क्षे.फ.'],
       ...(s18Rows.length ? s18Rows : [{lessee:'',date:'',duration:'',purpose:'',dist:'',localWard:'',sheetNo:'',kittaNo:'',area:''}]).map((r,i)=>[i===0?gs.full:'',r.lessee,r.date,r.duration,r.purpose,r.dist,r.localWard,r.sheetNo,r.kittaNo,r.area])
-    ], [M(1,0,1,9), M(2,0,3,0), M(2,1,3,1), M(2,2,3,2), M(2,3,3,3), M(2,4,3,4), M(2,5,2,9)]);
+    ], [M(1,0,1,9), M(2,0,3,0), M(2,1,3,1), M(2,2,3,2), M(2,3,3,3), M(2,4,3,4), M(2,5,2,9)], 2, 3, 10);
 
-    // Sheet19 (Row 5+ = idx 4+, क्र.स. कोलम B मा)
     const s19Rows = rep.s19.filter(r => r.user || r.kittaNo || r.area);
     addSh('Sheet19', [[],['19. सार्वजनिक प्रकृतिको जग्गा प्रयोग गर्न उपलब्ध गराउने सम्बन्धी मापदण्ड 2077 अनुसार उपयोगमा दिइएको जग्गा विवरण'],
       ['कार्यालयको नाम','क्र.स.','लिनेको नाम ठेगाना','दिएको मिति','अवधि','उद्देश्य','जग्गाको विवरण','','','',''],
       ['','','','','','','जिल्ला','गा.वि.स./न.पा. वडा नं.','सिट नं.','कित्ता नं.','क्षे.फ.'],
       ...(s19Rows.length ? s19Rows : [{user:'',date:'',duration:'',purpose:'',dist:'',localWard:'',sheetNo:'',kittaNo:'',area:''}]).map((r,i)=>[i===0?gs.full:'',i+1,r.user,r.date,r.duration,r.purpose,r.dist,r.localWard,r.sheetNo,r.kittaNo,r.area])
-    ], [M(1,0,1,10), M(2,0,3,0), M(2,1,3,1), M(2,2,3,2), M(2,3,3,3), M(2,4,3,4), M(2,5,3,5), M(2,6,2,10)]);
+    ], [M(1,0,1,10), M(2,0,3,0), M(2,1,3,1), M(2,2,3,2), M(2,3,3,3), M(2,4,3,4), M(2,5,3,5), M(2,6,2,10)], 2, 3, 11);
 
-    // Sheet20 (Row 4+ = idx 3+, क्र.स. कोलम B मा)
     const s20Rows = rep.s20.filter(r => r.desc || r.area);
     addSh('Sheet20', [[],['20. व्यक्तिको नाममा दर्ता भएको सार्वजनिक/सरकारी जग्गा नेपाल सरकारको नाममा फिर्ता आएको विवरण'],
       ['कार्यालयको नाम','क्र.स.','विवरण','जग्गाको क्षेत्रफल','कैफियत'],
       ...(s20Rows.length ? s20Rows : [{desc:'',area:'',rem:''}]).map((r,i)=>[i===0?gs.full:'',i+1,r.desc,r.area,r.rem])
-    ], [M(1,0,1,4)]);
+    ], [M(1,0,1,4)], 2, 2, 5);
 
-    // Sheet21 (Row 4 = idx 3)
     addSh('Sheet21', [[],['21. जिन्सी निरिक्षण प्रतिवेदन'],
       ['कार्यालयको नाम','निरिक्षण भएको/नभएको','भएको मिति'],
       [gs.full, rep.s21.inspected, rep.s21.date]
-    ], [M(1,0,1,2)]);
+    ], [M(1,0,1,2)], 2, 2, 3);
 
     XLSX.writeFile(wb, `मासिक_प्रगति_२१_सिट_${rep.year}_${mName}.xlsx`);
   }
@@ -477,12 +510,9 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           <button type="button" id="pr_save_off_btn" class="btn btn-green">💾 कार्यालय सेटिङ सेभ</button>
-          <button type="button" id="pr_imp_base_btn" class="btn btn-dark">📥 विद्यमान २१-सिट Excel बाट Base/मासिक Import</button>
+          <button type="button" id="pr_imp_base_btn" class="btn btn-dark">📥 विद्यमान २१-सिट Excel (.xlsx/.xlsm) Import</button>
           <button type="button" id="pr_carry_prev_btn" class="btn btn-amber">⏮️ अघिल्लो महिनाबाट स्थिर डाटा / बाँकी तान्नुहोस्</button>
           <button type="button" id="pr_cloud_pull_btn" class="btn btn-blue">☁️ क्लाउडबाट ताजा डाटा तान्नुहोस्</button>
-        </div>
-        <div style="font-size:12.5px; color:#475569; margin-top:6px;">
-          ℹ️ <b>नोट:</b> प्रशासन फाँटले अघिल्लो महिनाको <b>२१-सिट Excel Import</b> गरेपछि सोही आ.व. को अर्को महिनामा (भदौ–असार) स्थिर लगत र अघिल्लो बाँकी स्वतः Carry-Forward हुन्छ।
         </div>
       </div>
     `;
@@ -495,6 +525,20 @@
       loadCurrentReport(true);
     }
     const rep = uiState.curRep;
+
+const ck = `${rep.officeCode}__${uiState.aaba}_${uiState.month}`;
+    if (lastCloudCheckedKey !== ck && typeof DualCloudSync !== 'undefined' && DualCloudSync.getCurrentUser()) {
+      lastCloudCheckedKey = ck;
+      const localMs = Number(rep.updatedAtMs || 0);
+      PragatiStore.syncFromCloud(rep.officeCode, uiState.aaba, uiState.year, uiState.month).then(cloudRep => {
+        if (cloudRep && Number(cloudRep.updatedAtMs || 0) > localMs &&
+            uiState.year === cloudRep.year && uiState.month === cloudRep.month) {
+          uiState.curRep = PragatiStore.autoSyncFromPortals(cloudRep, false);
+          render(cont);
+        }
+      }).catch(() => {});
+    }
+
     const curY = NepaliDateTool.getTodayBS()?.year || 2083;
     const mName = PragatiStore.NEP_MONTHS[uiState.month - 1] || '';
 
@@ -510,12 +554,13 @@
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" id="p21_sync_btn" class="btn btn-amber">🔄 राजस्व/नामसारीबाट तान्ने</button>
-            <button type="button" id="p21_imp_btn" class="btn btn-dark">📥 २१-सिट Excel Import</button>
-            <button type="button" id="p21_prashasan_btn" class="btn btn-dark">⚙️ प्रशासन फाँट सेटिङ / Import</button>
+            <button type="button" id="p21_imp_btn" class="btn btn-dark">📥 २१-सिट Excel (.xlsx/.xlsm) Import</button>
+            <button type="button" id="p21_prashasan_btn" class="btn btn-dark">⚙️ प्रशासन फाँट</button>
             <button type="button" id="p21_save_btn" class="btn btn-green">💾 सेभ</button>
             <button type="button" id="p21_tog_prev" class="btn btn-blue">${uiState.previewAll ? '✏️ एडिट फारम' : '👁️ Continuous प्रिभ्यु'}</button>
             <button type="button" id="p21_pdf_btn" class="btn btn-blue">🖨️ Continuous PDF / Print</button>
             <button type="button" id="p21_exp_btn" class="btn btn-green">📊 २१-सिट Excel Export</button>
+            <button type="button" id="p21_del_btn" class="btn btn-red">🗑️ यो महिना मेटाउनुहोस्</button>
           </div>
         </div>
       </div>
@@ -619,7 +664,7 @@
           </table>
 
           <table class="doc-table" style="margin-top:6px;">
-            <tr><th>सिट १७ बेरुजु</th><th>राजश्व</th><th>नियमित</th><th>प्रमाण पेश</th><th>असुल उपर</th><th>पेश्की</th><th>सिट २१ जिन्सी</th><th>मिति</th></tr>
+            <tr><th>सिट १७ बेरुजु</th><th>राजश्व सम्बन्धी</th><th>नियमित गर्नुपर्ने</th><th>प्रमाण पेश गर्नुपर्ने</th><th>अन्य असुल उपर</th><th>पेश्की</th><th>जिन्सी निरीक्षण भएको ?</th><th>मिति</th></tr>
             <tr><td>रकम</td><td>${inp('s17.rajaswo',rep.s17.rajaswo)}</td><td>${inp('s17.niyamit',rep.s17.niyamit)}</td><td>${inp('s17.praman',rep.s17.praman)}</td><td>${inp('s17.asul',rep.s17.asul)}</td><td>${inp('s17.peshki',rep.s17.peshki)}</td><td>${inp('s21.inspected',rep.s21.inspected,false)}</td><td>${inp('s21.date',rep.s21.date,false)}</td></tr>
           </table>
 
@@ -642,21 +687,40 @@
           </table>
         </div>
       </div>
-      <input type="file" id="p21_import_inp" accept=".xlsx,.xls,.xlsm" style="display:none;">
+      <input type="file" id="p21_import_inp" accept=".xlsx,.xlsm,.xls" style="display:none;">
     `;
 
+    const updatePathValue = (pathStr, rawVal, isNumeric) => {
+      const parts = pathStr.split('.');
+      let obj = rep;
+      for (let i = 0; i < parts.length - 1; i++) obj = obj[parts[i]];
+      const last = parts[parts.length - 1];
+      obj[last] = isNumeric ? E(rawVal) : rawVal;
+      rep.manualLocks = rep.manualLocks || {};
+      if (parts[0] === 's6') { rep.s6.manualOverride = true; rep.manualLocks.s6 = true; }
+      if (['s9', 's10', 's11', 's12', 's13'].includes(parts[0])) rep.manualLocks[parts[0]] = true;
+      scheduleCloudSave(rep);
+    };
+
     cont.querySelectorAll('.p21-in').forEach(el => {
-      el.oninput = () => {
-        const parts = el.dataset.p.split('.');
-        let obj = rep;
-        for (let i = 0; i < parts.length - 1; i++) obj = obj[parts[i]];
-        const last = parts[parts.length - 1];
-        obj[last] = el.classList.contains('p21-num') ? E(el.value) : el.value;
-        rep.manualLocks = rep.manualLocks || {};
-        if (parts[0] === 's6') { rep.s6.manualOverride = true; rep.manualLocks.s6 = true; }
-        if (['s9', 's10', 's11', 's12'].includes(parts[0])) rep.manualLocks[parts[0]] = true;
-      };
+      el.oninput = () => updatePathValue(el.dataset.p, el.value, el.classList.contains('p21-num'));
     });
+
+    // Continuous प्रिभ्युभित्र Direct Edit गर्दा पनि rep + सर्भरमा सेभ हुने
+    const contHost = cont.querySelector('#p21_continuous_host');
+    if (contHost) {
+      const bindPreviewEdits = () => {
+        contHost.querySelectorAll('[contenteditable="true"][data-p]').forEach(td => {
+          td.oninput = () => updatePathValue(td.dataset.p, td.textContent.trim(), td.dataset.num === '1');
+          td.onblur = () => {
+            PragatiStore.saveReport(rep).catch(() => {});
+            contHost.innerHTML = buildContinuousAllHtml(rep);
+            bindPreviewEdits();
+          };
+        });
+      };
+      bindPreviewEdits();
+    }
 
     cont.querySelectorAll('.p21-add-row').forEach(btn => {
       btn.onclick = () => {
@@ -672,6 +736,7 @@
         const sec = btn.dataset.sec, idx = Number(btn.dataset.idx);
         if (Array.isArray(rep[sec]) && rep[sec].length > 1) rep[sec].splice(idx, 1);
         else if (Array.isArray(rep[sec])) Object.keys(rep[sec][0]).forEach(k => rep[sec][0][k] = '');
+        scheduleCloudSave(rep);
         render(cont);
       };
     });
@@ -690,15 +755,37 @@
       rep.manualLocks = {};
       rep.s6.manualOverride = false;
       uiState.curRep = PragatiStore.autoSyncFromPortals(rep, true);
+      scheduleCloudSave(uiState.curRep);
       render(cont);
     };
     cont.querySelector('#p21_save_btn').onclick = async () => {
       await PragatiStore.saveReport(rep);
-      alert(`✅ ${N(uiState.year)} ${mName} को २१-सिट प्रगति विवरण सुरक्षित सेभ भयो !`);
+      alert(`✅ ${N(uiState.year)} ${mName} को २१-सिट प्रगति विवरण सर्भर र उपकरणमा सेभ भयो !`);
     };
-    cont.querySelector('#p21_tog_prev').onclick = () => { uiState.previewAll = !uiState.previewAll; render(cont); };
-    cont.querySelector('#p21_pdf_btn').onclick = printContinuousPDF;
-    cont.querySelector('#p21_exp_btn').onclick = () => export21SheetExcel(rep);
+    cont.querySelector('#p21_tog_prev').onclick = async () => {
+      await PragatiStore.saveReport(rep);
+      uiState.previewAll = !uiState.previewAll;
+      render(cont);
+    };
+    cont.querySelector('#p21_pdf_btn').onclick = async () => {
+      await PragatiStore.saveReport(rep);
+      printContinuousPDF();
+    };
+    cont.querySelector('#p21_exp_btn').onclick = async () => {
+      await PragatiStore.saveReport(rep);
+      export21SheetExcel(rep);
+    };
+
+    const delMonthBtn = cont.querySelector('#p21_del_btn');
+    if (delMonthBtn) {
+      delMonthBtn.onclick = async () => {
+        if (!confirm(`⚠️ ${N(uiState.year)} ${mName} महिनाको सेभ/इम्पोर्ट भएको २१-सिट डाटा लोकल र सर्भर दुवैबाट मेटाउने?`)) return;
+        await PragatiStore.deleteReport(rep.officeCode, uiState.aaba, uiState.year, uiState.month);
+        uiState.curRep = loadCurrentReport(false);
+        alert('✅ यस महिनाको २१-सिट विवरण मेटियो !');
+        render(cont);
+      };
+    }
 
     const triggerExcelImport = () => {
       const inpF = cont.querySelector('#p21_import_inp');
@@ -738,6 +825,7 @@
       if (!pYM) return alert('ℹ️ श्रावण नयाँ आ.व. को पहिलो महिना भएकोले पुरानो आ.व. को असारबाट Carry-Forward हुँदैन ।');
       const prevRep = PragatiStore.getOrBuildReport(rep.officeCode, pYM.aaba, pYM.year, pYM.month);
       PragatiStore.applyCarryForward(rep, prevRep);
+      scheduleCloudSave(rep);
       alert(`✅ ${N(pYM.year)} ${PragatiStore.NEP_MONTHS[pYM.month - 1]} बाट स्थिर विवरण तथा अघिल्लो बाँकी तानियो !`);
       render(cont);
     };

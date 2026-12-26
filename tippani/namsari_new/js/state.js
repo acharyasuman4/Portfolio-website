@@ -767,16 +767,26 @@ function saveCurrentCase(silent = false) {
     listeners.forEach(fn => fn(currentCase));
   }
 
+function refreshVdcList() {
+    if (!valuationDb) return;
+    const defDist = (typeof getOfficeSettings === 'function' ? (getOfficeSettings().def_dist || '') : '').trim();
+    const s = new Set();
+    const matched = (valuationDb.districts || []).filter(d =>
+      !defDist || d.name === defDist || defDist.includes(d.name) || d.name.includes(defDist)
+    );
+    const listDists = matched.length ? matched : (valuationDb.districts || []);
+    listDists.forEach(d => (d.locals || []).forEach(l => (l.mapping || []).forEach(m => (m.links || []).forEach(lk => { if (lk.vdc) s.add(lk.vdc); }))));
+    const dl = document.getElementById('vdc_list');
+    if (dl) dl.innerHTML = Array.from(s).sort().map(v => `<option value="${v}">`).join('');
+  }
+
   async function initMasterData() {
     try { const r1 = await fetch('/tool/land_revenue_master_data.json'); if (r1.ok) landRevenueMaster = await r1.json(); } catch {}
     try {
       const r2 = await fetch('/registration/land_valuation_final.json');
       if (r2.ok) {
         valuationDb = await r2.json();
-        const s = new Set();
-        (valuationDb.districts || []).forEach(d => (d.locals || []).forEach(l => (l.mapping || []).forEach(m => (m.links || []).forEach(lk => { if (lk.vdc) s.add(lk.vdc); }))));
-        const dl = document.getElementById('vdc_list');
-        if (dl) dl.innerHTML = Array.from(s).sort().map(v => `<option value="${v}">`).join('');
+        refreshVdcList();
       }
     } catch {}
     notifyChange();
@@ -830,6 +840,7 @@ function saveCurrentCase(silent = false) {
     return null;
   }
   function refreshAll() {
+    refreshVdcList();
     recomputeDerived();
     if (currentCase.isSelected) NepaliUtils.FloatingTipot.saveSessionCase(currentCase);
     const { uid } = getUniqueInfo();

@@ -70,57 +70,121 @@
     return { year: prevY, month: prevM, aaba: NepaliUtils.computeAaba(`${prevY}।${String(prevM).padStart(2,'0')}।15`) };
   }
 
-  function applyCarryForward(rep, prev) {
+const _s = v => String(v ?? '').trim();
+  const hasS1 = r => !!r?.s1 && ['gov','pub','body','lease'].some(k => Object.values(r.s1[k]||{}).some(v => _s(v) !== ''));
+  const hasS2 = r => !!r?.s2 && (Object.values(r.s2.khet||{}).some(v=>_s(v)!=='') || Object.values(r.s2.pakho||{}).some(v=>_s(v)!=='') || _s(r.s2.fifth)!=='' || _s(r.s2.other)!=='');
+  const hasS3 = r => !!r?.s3 && (Object.values(r.s3.raj||{}).some(v=>_s(v)!=='') || Object.values(r.s3.niji||{}).some(v=>_s(v)!=='') || _s(r.s3.anya?.k)!=='');
+  const hasS4 = r => !!(Number(r?.s4?.ownerPrev||0) || Number(r?.s4?.ownerAdd||0) || Number(r?.s4?.ownerDel||0) || Number(r?.s4?.kittaPrev||0) || Number(r?.s4?.kittaAdd||0));
+  const hasS5 = r => !!(Number(r?.s5?.asarEnd||0) || Number(r?.s5?.curBind||0) || Number(r?.s5?.remBind||0) || Number(r?.s5?.repair||0));
+  const hasS16 = r => !!(Number(r?.s16?.chhPrev||0) || Number(r?.s16?.chhCur||0) || Number(r?.s16?.jafPrev||0) || Number(r?.s16?.bikriPrev||0));
+  const hasS17 = r => !!(Number(r?.s17?.rajaswo||0) || Number(r?.s17?.niyamit||0) || Number(r?.s17?.praman||0) || Number(r?.s17?.asul||0) || Number(r?.s17?.peshki||0));
+  const hasS18 = r => Array.isArray(r?.s18) && r.s18.some(x => _s(x.lessee) || _s(x.kittaNo) || _s(x.area));
+  const hasS19 = r => Array.isArray(r?.s19) && r.s19.some(x => _s(x.user) || _s(x.kittaNo) || _s(x.area));
+  const hasS20 = r => Array.isArray(r?.s20) && r.s20.some(x => _s(x.desc) || _s(x.area));
+  const hasS11 = r => !!r?.s11 && ['chhut','namsari','sansodhan','dakha','haksafi'].some(k => Number(r.s11[k]?.prev||0) || Number(r.s11[k]?.cur||0) || Number(r.s11[k]?.disp||0));
+  const hasS14 = r => !!r?.s14 && Object.keys(r.s14).some(k => k !== 'rem' && (Number(r.s14[k]?.prev||0) || Number(r.s14[k]?.disp||0)));
+  const hasS15 = r => !!r?.s15 && Object.keys(r.s15).some(k => k !== 'rem' && (Number(r.s15[k]?.prev||0) || Number(r.s15[k]?.disp||0)));
+
+  function buildPrevChain(map, officeCode, year, month) {
+    const chain = [];
+    let y = Number(year), m = Number(month), crossedFY = false;
+    for (let step = 0; step < 12; step++) {
+      const pYM = getPrevFiscalYearMonth(y, m);
+      if (!pYM) break;
+      if (pYM.isNewFiscalYear) crossedFY = true;
+      const found = map[docKey(officeCode, pYM.aaba, pYM.month)];
+      if (found) chain.push({ prev: found, isNewFiscalYear: crossedFY });
+      y = pYM.year; m = pYM.month;
+    }
+    return chain;
+  }
+
+  function applyCarryForward(rep, prev, isNewFiscalYear = false, onlyMissing = false) {
     if (!prev) return rep;
-    rep.s1 = JSON.parse(JSON.stringify(prev.s1 || rep.s1));
-    rep.s2 = JSON.parse(JSON.stringify(prev.s2 || rep.s2));
-    rep.s3 = JSON.parse(JSON.stringify(prev.s3 || rep.s3));
-    rep.s4.ownerPrev = Number(prev.s4?.ownerPrev || 0) + Number(prev.s4?.ownerAdd || 0) - Number(prev.s4?.ownerDel || 0);
-    rep.s4.kittaPrev = Number(prev.s4?.kittaPrev || 0) + Number(prev.s4?.kittaAdd || 0) - Number(prev.s4?.kittaDel || 0);
-    rep.s5 = JSON.parse(JSON.stringify(prev.s5 || rep.s5));
-    rep.s5.asarEnd = Number(prev.s5?.asarEnd || 0) + Number(prev.s5?.curBind || 0);
-    rep.s5.curBind = 0;
+    const cp = x => JSON.parse(JSON.stringify(x));
 
-    ['chhut','namsari','sansodhan','dakha','haksafi'].forEach(mk => {
-      const pm = prev.s11?.[mk] || {};
-      rep.s11[mk].prev = Math.max(0, Number(pm.prev || 0) + Number(pm.cur || 0) - Number(pm.disp || 0));
-    });
-    Object.keys(rep.s14).forEach(mk => {
-      if (mk === 'rem') return;
-      const pm = prev.s14?.[mk] || {};
-      rep.s14[mk].prev = Math.max(0, Number(pm.prev || 0) - Number(pm.disp || 0));
-    });
-    Object.keys(rep.s15).forEach(mk => {
-      if (mk === 'rem') return;
-      const pm = prev.s15?.[mk] || {};
-      rep.s15[mk].prev = Math.max(0, Number(pm.prev || 0) - Number(pm.disp || 0));
-    });
+    // १, २, ३, ४, ५, १६, १७, १८, १९, २० (आ.व. चेञ्ज हुँदा पनि सर्ने)
+    if (!onlyMissing || !hasS1(rep)) { if (hasS1(prev)) rep.s1 = cp(prev.s1); }
+    if (!onlyMissing || !hasS2(rep)) { if (hasS2(prev)) rep.s2 = cp(prev.s2); }
+    if (!onlyMissing || !hasS3(rep)) { if (hasS3(prev)) rep.s3 = cp(prev.s3); }
+    if (!onlyMissing || !hasS4(rep)) {
+      if (hasS4(prev)) {
+        rep.s4.ownerPrev = Number(prev.s4?.ownerPrev||0) + Number(prev.s4?.ownerAdd||0) - Number(prev.s4?.ownerDel||0);
+        rep.s4.kittaPrev = Number(prev.s4?.kittaPrev||0) + Number(prev.s4?.kittaAdd||0) - Number(prev.s4?.kittaDel||0);
+        rep.s4.rem = prev.s4?.rem || rep.s4.rem;
+      }
+    }
+    if (!onlyMissing || !hasS5(rep)) {
+      if (hasS5(prev)) {
+        rep.s5 = cp(prev.s5);
+        rep.s5.asarEnd = Number(prev.s5?.asarEnd||0) + Number(prev.s5?.curBind||0);
+        rep.s5.curBind = 0;
+      }
+    }
+    if (!onlyMissing || !hasS16(rep)) {
+      if (hasS16(prev)) {
+        rep.s16.chhPrev = Number(prev.s16?.chhPrev||0) + Number(prev.s16?.chhCur||0);
+        rep.s16.jafPrev = Number(prev.s16?.jafPrev||0) + Number(prev.s16?.jafCur||0);
+        rep.s16.bikriPrev = Number(prev.s16?.bikriPrev||0) + Number(prev.s16?.bikriCur||0);
+        rep.s16.rem = prev.s16?.rem || rep.s16.rem;
+      }
+    }
+    if (!onlyMissing || !hasS17(rep)) { if (hasS17(prev)) rep.s17 = cp(prev.s17); }
+    if (!onlyMissing || !hasS18(rep)) { if (hasS18(prev)) rep.s18 = cp(prev.s18); }
+    if (!onlyMissing || !hasS19(rep)) { if (hasS19(prev)) rep.s19 = cp(prev.s19); }
+    if (!onlyMissing || !hasS20(rep)) { if (hasS20(prev)) rep.s20 = cp(prev.s20); }
 
-    rep.s16.chhPrev = Number(prev.s16?.chhPrev || 0) + Number(prev.s16?.chhCur || 0);
-    rep.s16.jafPrev = Number(prev.s16?.jafPrev || 0) + Number(prev.s16?.jafCur || 0);
-    rep.s16.bikriPrev = Number(prev.s16?.bikriPrev || 0) + Number(prev.s16?.bikriCur || 0);
-    rep.s17 = JSON.parse(JSON.stringify(prev.s17 || rep.s17));
-    rep.s18 = JSON.parse(JSON.stringify(prev.s18 || rep.s18));
-    rep.s19 = JSON.parse(JSON.stringify(prev.s19 || rep.s19));
-    rep.s20 = JSON.parse(JSON.stringify(prev.s20 || rep.s20));
-    rep.s21 = JSON.parse(JSON.stringify(prev.s21 || rep.s21));
-    rep.s9.months = [...(prev.s9?.months || rep.s9.months)];
-    rep.s12.months = [...(prev.s12?.months || rep.s12.months)];
+    // ९, ११, १२, १४, १५, २१ (सोही आ.व. भित्र मात्र सर्ने)
+    if (!isNewFiscalYear) {
+      if (!onlyMissing || !hasS11(rep)) {
+        if (hasS11(prev)) {
+          ['chhut','namsari','sansodhan','dakha','haksafi'].forEach(mk => {
+            const pm = prev.s11?.[mk] || {};
+            rep.s11[mk].prev = Math.max(0, Number(pm.prev||0) + Number(pm.cur||0) - Number(pm.disp||0));
+          });
+          rep.s11.rem = prev.s11?.rem || rep.s11.rem;
+        }
+      }
+      if (!onlyMissing || !hasS14(rep)) {
+        if (hasS14(prev)) {
+          Object.keys(rep.s14).forEach(mk => {
+            if (mk === 'rem') return;
+            const pm = prev.s14?.[mk] || {};
+            rep.s14[mk].prev = Math.max(0, Number(pm.prev||0) - Number(pm.disp||0));
+          });
+          rep.s14.rem = prev.s14?.rem || rep.s14.rem;
+        }
+      }
+      if (!onlyMissing || !hasS15(rep)) {
+        if (hasS15(prev)) {
+          Object.keys(rep.s15).forEach(mk => {
+            if (mk === 'rem') return;
+            const pm = prev.s15?.[mk] || {};
+            rep.s15[mk].prev = Math.max(0, Number(pm.prev||0) - Number(pm.disp||0));
+          });
+          rep.s15.rem = prev.s15?.rem || rep.s15.rem;
+        }
+      }
+      if (!onlyMissing || !_s(rep.s21?.date)) { if (_s(prev.s21?.date)) rep.s21 = cp(prev.s21); }
+      if (Array.isArray(prev.s9?.months)) {
+        rep.s9.months = rep.s9.months.map((v, i) => Number(v || 0) > 0 ? v : Number(prev.s9.months[i] || 0));
+      }
+      if (Array.isArray(prev.s12?.months)) {
+        rep.s12.months = rep.s12.months.map((v, i) => Number(v || 0) > 0 ? v : Number(prev.s12.months[i] || 0));
+      }
+    }
     return rep;
   }
 
   function getOrBuildReport(officeCode, aaba, year, month) {
     const map = getAllMap();
     const k = docKey(officeCode, aaba, month);
-    if (map[k]) {
-      const base = createEmptyReport(officeCode, aaba, year, month);
-      return { ...base, ...map[k] };
-    }
-    const rep = createEmptyReport(officeCode, aaba, year, month);
-    const prevYM = getPrevFiscalYearMonth(year, month);
-    if (prevYM) {
-      const prev = map[docKey(officeCode, prevYM.aaba, prevYM.month)];
-      if (prev) applyCarryForward(rep, prev);
+    const base = createEmptyReport(officeCode, aaba, year, month);
+    const rep = map[k] ? { ...base, ...map[k] } : base;
+
+    const chain = buildPrevChain(map, officeCode, year, month);
+    for (const item of chain) {
+      applyCarryForward(rep, item.prev, item.isNewFiscalYear, true);
     }
     return rep;
   }
@@ -141,7 +205,8 @@ function autoSyncFromPortals(rep, force = false) {
       likhat: 0, namsari: 0, sansodhan: 0, halsabik: 0, rokka: 0, fukuwa: 0,
       jaggadarta: 0, dakhil: 0, mohikayam: 0, mohinamsari: 0, mohikatta: 0,
       bandfad: 0, pratilipi: 0, srestaeki: 0,
-      guthilikhat: 0, guthinamsari: 0, guthidakhil: 0
+      guthilikhat: 0, guthinamsari: 0, guthidakhil: 0, dakhaAll: 0,
+
     };
     const muddaFallback = { chhut: 0, namsari: 0, sansodhan: 0, dakha: 0 };
     const monthLabh = Array(12).fill(0), monthTotal = Array(12).fill(0);
@@ -197,6 +262,8 @@ function autoSyncFromPortals(rep, force = false) {
             else if (tp.includes('दाखिला') || tp.includes('दाखिल')) {
               if (isGuthi) cnts.guthidakhil += dc; else cnts.dakhil += dc;
               if (isMuddaFant) muddaFallback.dakha += dc;
+              muddaFallback.dakhaAll += dc;
+
             }
             else if (tp.includes('मोही') && tp.includes('कायम')) cnts.mohikayam += dc;
             else if (tp.includes('मोही') && tp.includes('नामसारी')) cnts.mohinamsari += dc;
@@ -239,7 +306,7 @@ function autoSyncFromPortals(rep, force = false) {
     }
 
     // सिट ११ (नामसारी पोर्टल + मुद्दा फाँट फलब्याक)
-    if (!locks.s11) {
+if (!locks.s11) {
       let namParedo = 0, namFarchaut = 0;
       try {
         const nList = JSON.parse(localStorage.getItem('namsari_saved_cases_v1') || '[]');
@@ -252,10 +319,21 @@ function autoSyncFromPortals(rep, force = false) {
         });
       } catch {}
       if (namParedo > 0) rep.s11.namsari.cur = namParedo;
-      else if (muddaFallback.namsari > 0) rep.s11.namsari.disp = muddaFallback.namsari;
+      else if (muddaFallback.namsari > 0 && !rep.s11.namsari.cur) {
+        rep.s11.namsari.cur = muddaFallback.namsari;
+        rep.s11.namsari.disp = muddaFallback.namsari;
+      }
       if (namFarchaut > 0) rep.s11.namsari.disp = namFarchaut;
-      if (muddaFallback.sansodhan > 0 && !rep.s11.sansodhan.disp) rep.s11.sansodhan.disp = muddaFallback.sansodhan;
-      if (muddaFallback.dakha > 0 && !rep.s11.dakha.disp) rep.s11.dakha.disp = muddaFallback.dakha;
+
+      if (muddaFallback.sansodhan > 0) {
+        rep.s11.sansodhan.disp = muddaFallback.sansodhan;
+        if (!rep.s11.sansodhan.cur) rep.s11.sansodhan.cur = muddaFallback.sansodhan;
+      }
+      const dakhaVal = muddaFallback.dakha > 0 ? muddaFallback.dakha : muddaFallback.dakhaAll;
+      if (dakhaVal > 0) {
+        rep.s11.dakha.disp = dakhaVal;
+        if (!rep.s11.dakha.cur) rep.s11.dakha.cur = dakhaVal;
+      }
     }
 
     return rep;
@@ -450,6 +528,17 @@ function autoSyncFromPortals(rep, force = false) {
     return payload;
   }
 
+  async function deleteReport(officeCode, aaba, year, month) {
+    const k = docKey(officeCode, aaba, month);
+    const map = getAllMap();
+    delete map[k];
+    localStorage.setItem(LS_PRAGATI_KEY, JSON.stringify(map));
+    if (global.DualCloudSync && DualCloudSync.getCurrentUser() && DualCloudSync.getTippaniDb()) {
+      await DualCloudSync.getTippaniDb().collection('pragati_reports').doc(k).delete().catch(() => {});
+    }
+    return true;
+  }
+
   async function syncFromCloud(officeCode, aaba, year, month) {
     if (!global.DualCloudSync || !DualCloudSync.getCurrentUser() || !DualCloudSync.getTippaniDb()) {
       return getOrBuildReport(officeCode, aaba, year, month);
@@ -475,9 +564,9 @@ function autoSyncFromPortals(rep, force = false) {
 
 
 
-  global.PragatiStore = {
+global.PragatiStore = {
     NEP_MONTHS, FISCAL_MONTHS,
     createEmptyReport, getOrBuildReport, applyCarryForward, autoSyncFromPortals,
-    saveReport, syncFromCloud, parse21SheetWorkbook, getPrevFiscalYearMonth
+    saveReport, deleteReport, syncFromCloud, parse21SheetWorkbook, getPrevFiscalYearMonth
   };
 })(window);

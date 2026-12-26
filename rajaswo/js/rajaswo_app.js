@@ -439,6 +439,7 @@
           <button type="button" id="r_btn_deposit" class="btn btn-green">🏦 बैङ्क दाखिला (बाँकी: रू. ${NepaliUtils.toNepNum(cashSummary.totalRemaining)})</button>
           <button type="button" onclick="RajaswoApp.triggerExcelImport()" class="btn btn-dark">📤 Excel Import</button>
           <button type="button" onclick="RajaswoApp.downloadSampleExcel()" class="btn btn-dark">📄 नमुना Excel</button>
+          ${isAdmin ? `<button type="button" onclick="RajaswoApp.openDeleteMonthModal()" class="btn btn-red">🗑️ महिनाको डाटा मेटाउने</button>` : ''}
           ${isAdmin ? `<button type="button" onclick="RajaswoApp.openTrashModal()" class="btn btn-red">🗑️ Trash / Recover</button>` : ''}
         </div>
       </div>
@@ -672,9 +673,12 @@
       return `<tr style="background:#fefce8; font-weight:700;"><td colspan="${colCountBefore}" style="text-align:right;">${label}</td>${cells}<td style="text-align:right;">${NepaliUtils.toNepNum(grand)}</td></tr>`;
     };
 
+const hasAnyVcb = voucherRows.length || cashRows.length || bulkRows.length;
+
     cont.innerHTML = `
       ${renderFilterBarHtml(cfg, isAdmin, isOwner)}
 
+      ${hasAnyVcb ? `
       <div class="panel">
         <div class="print-only-hdr" style="display:none; text-align:center; margin-bottom:10px;">
           <h2 style="margin:0;">${gs.office} — ${gs.addr}</h2>
@@ -682,13 +686,14 @@
         </div>
 
         <div class="panel-title">
-          <span>📑 १. भौचर / रसिद विवरण (${getPeriodLabel()})</span>
+          <span>📑 भौचर / रसिद विवरण (${getPeriodLabel()})</span>
           <div class="no-print" style="display:flex; gap:8px;">
             <button type="button" onclick="RajaswoApp.exportExcel()" class="btn btn-green">📥 Excel Export</button>
             <button type="button" onclick="window.print()" class="btn btn-blue">🖨️ रिपोर्ट Print</button>
           </div>
         </div>
 
+        ${(voucherRows.length || cashRows.length) ? `
         <table class="doc-table">
           ${voucherRows.length ? `
             <thead><tr><th>क्र.सं.</th><th>भौचर नं.</th><th>मिति</th><th>बुझाउनेको नाम</th><th>विषय</th>${activeHeads.map(h => `<th>${h.name}</th>`).join('')}<th>कुल रकम</th></tr></thead>
@@ -698,8 +703,7 @@
             <thead><tr><th>क्र.सं.</th><th>रसिद नं. (नगद)</th><th>मिति</th><th>बुझाउनेको नाम</th><th>विषय</th>${activeHeads.map(h => `<th>${h.name}</th>`).join('')}<th>कुल रकम</th></tr></thead>
             <tbody>${renderLineRows(cashRows)}${sumHeadsRow(cashRows, 'नगद रसिद जम्मा:', 5)}</tbody>
           ` : ''}
-          ${(!voucherRows.length && !cashRows.length) ? '<tr><td>व्यक्तिगत भौचर/रसिद ईन्ट्री छैन ।</td></tr>' : ''}
-        </table>
+        </table>` : ''}
 
         ${bulkRows.length ? `
           <div style="font-weight:700; margin:12px 0 6px 0;">एकमुष्ठ (Bulk) प्रविष्टि विवरण:</div>
@@ -713,10 +717,11 @@
               }).join('')}
             </tbody>
           </table>` : ''}
-      </div>
+      </div>` : ''}
 
+      ${deps.length ? `
       <div class="panel">
-        <div class="panel-title"><span>🏦 २. कार्यालय / फाँटबाट नगद बैङ्क दाखिला रिपोर्ट</span></div>
+        <div class="panel-title"><span>🏦 कार्यालय / फाँटबाट नगद बैङ्क दाखिला रिपोर्ट</span></div>
         <table class="doc-table">
           <thead><tr><th>क्र.सं.</th><th>भौचर नं.</th><th>मिति</th><th>फाँट / दाखिला गर्ने</th>${depHeads.map(h => `<th>${h.name}</th>`).join('')}<th>कुल रकम</th></tr></thead>
           <tbody>
@@ -724,13 +729,14 @@
               const amts = d.amountsByHead || {};
               const rowTot = depHeads.reduce((a, h) => a + Number(amts[h.id] || 0), 0);
               return `<tr><td>${NepaliUtils.toNepNum(i + 1)}</td><td>${d.voucherNo || '-'}</td><td>${d.dateBS || '-'}</td><td>${d.fantName || '-'} (${d.depositorName || '-'})</td>${depHeads.map(h => `<td style="text-align:right;">${amts[h.id] ? NepaliUtils.toNepNum(amts[h.id]) : '-'}</td>`).join('')}<td style="text-align:right; font-weight:700;">${NepaliUtils.toNepNum(rowTot)}</td></tr>`;
-            }).join('') || `<tr><td colspan="${5 + depHeads.length}">कुनै बैङ्क दाखिला विवरण छैन ।</td></tr>`}
+            }).join('')}
           </tbody>
         </table>
-      </div>
+      </div>` : ''}
 
+      ${Object.keys(matrix).length ? `
       <div class="panel">
-        <div class="panel-title"><span>🏘️ ३. स्थानीय तह × राजस्व शीर्षक सारांश (Matrix)</span></div>
+        <div class="panel-title"><span>🏘️ स्थानीय तह × राजस्व शीर्षक सारांश (Matrix)</span></div>
         <table class="doc-table">
           <thead><tr><th>स्थानीय तह</th>${activeHeads.map(h => `<th>${h.name}</th>`).join('')}<th>जम्मा रकम (रू.)</th></tr></thead>
           <tbody>
@@ -738,13 +744,14 @@
               let rowTot = 0;
               const cells = activeHeads.map(h => { const v = matrix[loc][h.id] || 0; rowTot += v; return `<td style="text-align:right;">${NepaliUtils.toNepNum(v)}</td>`; }).join('');
               return `<tr><td style="text-align:left; font-weight:700;">${loc}</td>${cells}<td style="text-align:right; font-weight:700;">${NepaliUtils.toNepNum(rowTot)}</td></tr>`;
-            }).join('') || `<tr><td colspan="${2 + activeHeads.length}">डाटा छैन ।</td></tr>`}
+            }).join('')}
           </tbody>
         </table>
-      </div>
+      </div>` : ''}
 
+      ${Object.keys(topicSummary).length ? `
       <div class="panel">
-        <div class="panel-title"><span>📊 ४. विषयगत लिखत/फाइल संख्या र राजस्व शीर्षक सारांश</span></div>
+        <div class="panel-title"><span>📊 विषयगत लिखत/फाइल संख्या र राजस्व शीर्षक सारांश</span></div>
         <table class="doc-table">
           <thead><tr><th>क्र.सं.</th><th>विषय</th><th>जम्मा संख्या</th>${activeHeads.map(h => `<th>${h.name}</th>`).join('')}<th>कुल राजस्व (रू.)</th></tr></thead>
           <tbody>
@@ -752,12 +759,12 @@
               let rowTot = 0;
               const cells = activeHeads.map(h => { const v = d.heads[h.id] || 0; rowTot += v; return `<td style="text-align:right;">${NepaliUtils.toNepNum(v)}</td>`; }).join('');
               return `<tr><td>${NepaliUtils.toNepNum(ti + 1)}</td><td style="text-align:left; font-weight:700;">${tp}</td><td><b>${NepaliUtils.toNepNum(d.count)}</b></td>${cells}<td style="text-align:right; font-weight:700;">${NepaliUtils.toNepNum(rowTot)}</td></tr>`;
-            }).join('') || `<tr><td colspan="${4 + activeHeads.length}">डाटा छैन ।</td></tr>`}
+            }).join('')}
           </tbody>
         </table>
-      </div>
+      </div>` : ''}
     `;
-    bindFilterEvents();
+        bindFilterEvents();
   }
 
   // ==================== ३. सेटिङ ट्याब ====================
@@ -1662,6 +1669,40 @@
   }
 
   // ==================== ६(क). Trash / Recover Modal ====================
+
+  function openDeleteMonthModal() {
+    if (!RajaswoBridge.isRajaswoAdmin()) return alert('Admin अधिकार आवश्यक छ ।');
+    const todayBS = NepaliDateTool.getTodayBS() || { year: 2083, month: 9 };
+    const ms = NepaliDateTool.NEP_MONTHS || [];
+    const cfg = RajaswoBridge.getOfficeConfig();
+    const body = document.getElementById('rDepBody');
+    body.innerHTML = `
+      <div style="font-weight:700; font-size:15px; color:#991b1b; margin-bottom:10px;">🗑️ जुनसुकै महिनाको पुरानो/इम्पोर्ट भएको राजस्व डाटा मेटाउनुहोस् (Trash मा सर्नेछ)</div>
+      <div class="row-3">
+        <div><label>साल:</label><select id="dm_y" class="input-box">${[todayBS.year-2,todayBS.year-1,todayBS.year,todayBS.year+1].map(y=>`<option value="${y}" ${Number(filterState.year)===y?'selected':''}>${NepaliUtils.toNepNum(y)}</option>`).join('')}</select></div>
+        <div><label>महिना:</label><select id="dm_m" class="input-box">${ms.map((m,i)=>`<option value="${i+1}" ${Number(filterState.month)===(i+1)?'selected':''}>${m}</option>`).join('')}</select></div>
+        <div><label>फाँट:</label><select id="dm_f" class="input-box"><option value="ALL">सबै फाँट</option>${cfg.fants.map(f=>`<option value="${f}">${f}</option>`).join('')}</select></div>
+      </div>
+      <div style="text-align:right; margin-top:10px;"><button type="button" id="dm_go" class="btn btn-red">🗑️ छानिएको महिनाको डाटा मेटाउनुहोस्</button></div>
+    `;
+    document.getElementById('rDepOverlay').style.display = 'block';
+    document.getElementById('rDepModal').style.display = 'flex';
+    body.querySelector('#dm_go').onclick = async () => {
+      const y = Number(body.querySelector('#dm_y').value), m = Number(body.querySelector('#dm_m').value), f = body.querySelector('#dm_f').value;
+      const list = RajaswoBridge.listRecords(RajaswoBridge.getOfficeCode()).filter(rec => {
+        const dp = parseBSDate(rec.lines?.[0]?.reportDateBS || rec.lines?.[0]?.dateBS || rec.dateBS || '');
+        if (!dp || dp.year !== y || dp.month !== m) return false;
+        return f === 'ALL' || rec.fantName === f;
+      });
+      if (!list.length) return alert('छानिएको महिनामा कुनै डाटा भेटिएन ।');
+      if (!confirm(`${NepaliUtils.toNepNum(y)} ${ms[m-1]} को ${NepaliUtils.toNepNum(list.length)} वटा विवरण Trash मा सार्दै मेटाउने?`)) return;
+      for (const r of list) await RajaswoBridge.trashRecordObj(r, 'month-delete');
+      closeDepositModal();
+      alert('✅ छानिएको महिनाको डाटा Trash मा सर्यो !');
+    };
+  }
+
+
   async function openTrashModal() {
     if (!RajaswoBridge.isRajaswoAdmin()) return alert('Trash हेर्न Admin अधिकार आवश्यक छ ।');
     const modalEl = document.getElementById('rEntryModal');
@@ -1751,32 +1792,57 @@
     XLSX.writeFile(wb, 'rajaswo_import_sample.xlsx');
   }
 
+function normKey(s) {
+    return NepaliUtils.toEngStr(String(s || ''))
+      .replace(/[\s\-_./\\:।()]/g, '')
+      .replace(/ष्ट्र/g, 'स्ट')
+      .replace(/शं/g, 'सं')
+      .replace(/पूँ|पुँ|पू|पूं/g, 'पु')
+      .replace(/ी/g, 'ि')
+      .replace(/ू/g, 'ु')
+      .replace(/ई/g, 'इ')
+      .replace(/ङ्/g, 'ं')
+      .replace(/स्रे/g, 'श्रे')
+      .toLowerCase();
+  }
+
+  function canonicalFant(name) {
+    return normKey(String(name || '').replace(/फाँट|शाखा|विभाग/g, ''));
+  }
+
+  function resolveFantDisplay(rawFant, fantList) {
+    const cf = canonicalFant(rawFant);
+    if (!cf) return fantList[0] || '';
+    const exact = fantList.find(f => canonicalFant(f) === cf);
+    if (exact) return exact;
+    return fantList.find(f => canonicalFant(f).includes(cf) || cf.includes(canonicalFant(f))) || String(rawFant).trim();
+  }
+
   function mapTopicToHeadId(topicName, heads) {
-    const t = String(topicName || '').trim();
-    if (t.includes('रजिष्ट्रेशन') || t.includes('रजिस्ट्रेशन')) return 'reg';
-    if (t.includes('दृ.ब') || t.includes('रोक्का')) return 'rokka';
-    if (t.includes('लाभकर')) return 'labh';
-    if (t.includes('अदालती') || t.includes('न्यायिक')) return 'adalati';
-    if (t.includes('डोर')) return 'dor';
-    if (t.includes('जरिवाना') || t.includes('विलम्ब')) return 'late';
-    if (['प्रतिलिपी', 'संशोधन', 'श्रेस्ता', 'घर कायम', 'नामसारी', 'दाखिला', 'कित्ता', 'जग्गा दर्ता'].some(k => t.includes(k))) return 'sewa';
-    const match = heads.find(h => h.name === t || t.includes(h.name) || h.name.includes(t));
+    const nt = normKey(topicName);
+    if (nt.includes(normKey('रजिष्ट्रेशन')) || nt.includes(normKey('रजिस्ट्रेशन'))) return 'reg';
+    if (nt.includes(normKey('दृ.ब')) || nt.includes(normKey('रोक्का'))) return 'rokka';
+    if (nt.includes(normKey('लाभकर'))) return 'labh';
+    if (nt.includes(normKey('अदालती')) || nt.includes(normKey('न्यायिक'))) return 'adalati';
+    if (nt.includes(normKey('डोर'))) return 'dor';
+    if (nt.includes(normKey('जरिवाना')) || nt.includes(normKey('विलम्ब'))) return 'late';
+    if (['प्रतिलिपी', 'संशोधन', 'श्रेस्ता', 'घर कायम', 'नामसारी', 'दाखिला', 'कित्ता', 'जग्गा दर्ता'].some(k => nt.includes(normKey(k)))) return 'sewa';
+    const match = heads.find(h => normKey(h.name) === nt || nt.includes(normKey(h.name)) || normKey(h.name).includes(nt));
     return match ? match.id : 'other';
   }
 
   async function importFantMonthlyExcel(wb) {
-    const fantSheetName = wb.SheetNames.find(n => n.includes('फाँटगत')) || wb.SheetNames.find(n => {
+    const fantSheetName = wb.SheetNames.find(n => normKey(n).includes(normKey('फाँटगत'))) || wb.SheetNames.find(n => {
       const a = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1 });
-      return a[1] && a[1].some(c => String(c || '').includes('संख्या')) && a[1].some(c => String(c || '').includes('राजस्व'));
+      return a[1] && a[1].some(c => normKey(c).includes(normKey('संख्या'))) && a[1].some(c => normKey(c).includes(normKey('राजस्व')));
     });
     if (!fantSheetName) return false;
 
     const fantAoa = XLSX.utils.sheet_to_json(wb.Sheets[fantSheetName], { header: 1 });
     const r0 = fantAoa[0] || [], r1 = fantAoa[1] || [];
 
-    // महिना पत्ता लगाउने (मासिक विवरण सिटको C2 वा F2 बाट)
     let detectedMonth = Number(filterState.month || 6);
-    const masikSheetName = wb.SheetNames.find(n => n.includes('मासिक विवरण'));
+    const masikSheetName = wb.SheetNames.find(n => normKey(n).includes(normKey('मासिक विवरण')));
     if (masikSheetName) {
       const mAoa = XLSX.utils.sheet_to_json(wb.Sheets[masikSheetName], { header: 1 });
       const mHdr = (mAoa[1] || []).map(x => String(x || '').trim());
@@ -1785,29 +1851,28 @@
       }
     }
 
-    // फाँट कोलमहरू निकाल्ने (B1, D1, F1 ... 'जम्मा' भन्दा अगाडिसम्म)
+    const cfg = RajaswoBridge.getOfficeConfig();
     const fantCols = [];
     for (let c = 1; c < r0.length; c++) {
-      const fName = String(r0[c] || '').trim();
-      if (!fName) continue;
-      if (fName === 'जम्मा' || fName.includes('कुल')) break;
-      const sub0 = String(r1[c] || '').trim();
-      const sub1 = String(r1[c + 1] || '').trim();
-      if (sub0.includes('संख्या') || sub0.includes('सङख्या') || sub1.includes('राजस्व')) {
-        fantCols.push({ name: fName, cntCol: c, amtCol: c + 1 });
+      const rawF = String(r0[c] || '').trim();
+      if (!rawF) continue;
+      if (normKey(rawF) === normKey('जम्मा') || normKey(rawF).includes(normKey('कुल'))) break;
+      const sub0 = normKey(r1[c]);
+      const sub1 = normKey(r1[c + 1]);
+      if (sub0.includes(normKey('संख्या')) || sub0.includes(normKey('सङख्या')) || sub1.includes(normKey('राजस्व'))) {
+        fantCols.push({ name: resolveFantDisplay(rawF, cfg.fants), cntCol: c, amtCol: c + 1 });
         c++;
       }
     }
     if (!fantCols.length) return false;
 
-    const cfg = RajaswoBridge.getOfficeConfig();
     const parsedItems = [];
     let previewTotal = 0, previewCount = 0;
 
     for (let r = 2; r < fantAoa.length; r++) {
       const row = fantAoa[r] || [];
       const topic = String(row[0] || '').trim();
-      if (!topic || topic === 'जम्मा' || topic.startsWith('कुल')) break;
+      if (!topic || normKey(topic) === normKey('जम्मा') || normKey(topic).startsWith(normKey('कुल'))) break;
       const headId = mapTopicToHeadId(topic, cfg.heads);
 
       fantCols.forEach(fc => {
@@ -1823,7 +1888,6 @@
 
     if (!parsedItems.length) { alert('फाँटगत सिटमा कुनै डाटा भेटिएन ।'); return true; }
 
-    // साल र महिना कन्फर्म गर्ने Dialog (#rDepModal प्रयोग गरी)
     const todayBS = NepaliDateTool.getTodayBS() || { year: 2083, month: 9 };
     const ms = NepaliDateTool.NEP_MONTHS || [];
     const body = document.getElementById('rDepBody');
@@ -1860,24 +1924,32 @@
       const isAdmin = RajaswoBridge.isRajaswoAdmin();
       const myFant = RajaswoBridge.getMyFant();
 
-      // पुराना सोही महिनाका रेकर्ड Trash मा पठाउने (Replace)
       const conflicts = RajaswoBridge.listRecords(offCode).filter(rec => {
         const dp = parseBSDate(rec.lines?.[0]?.reportDateBS || rec.lines?.[0]?.dateBS || rec.dateBS || '');
         if (!dp || dp.year !== chosenY || dp.month !== chosenM) return false;
-        return isAdmin ? true : (!myFant || rec.fantName === myFant);
+        return isAdmin ? true : (!myFant || canonicalFant(rec.fantName) === canonicalFant(myFant));
       });
       for (const oldRec of conflicts) await RajaswoBridge.trashRecordObj(oldRec, 're-import');
 
-      // नयाँ फाँट र विषय यदि cfg मा नभए थपिदिने
       let cfgChanged = false;
-      fantCols.forEach(fc => { if (!cfg.fants.includes(fc.name)) { cfg.fants.push(fc.name); cfgChanged = true; } });
-      parsedItems.forEach(it => { if (!cfg.topics.includes(it.topic)) { cfg.topics.push(it.topic); cfgChanged = true; } });
+      fantCols.forEach(fc => {
+        if (!cfg.fants.some(f => canonicalFant(f) === canonicalFant(fc.name))) {
+          cfg.fants.push(fc.name);
+          cfgChanged = true;
+        }
+      });
+      parsedItems.forEach(it => {
+        if (!cfg.topics.some(t => normKey(t) === normKey(it.topic))) {
+          cfg.topics.push(it.topic);
+          cfgChanged = true;
+        }
+      });
       if (cfgChanged) await RajaswoBridge.saveOfficeConfig(cfg);
 
       const dtStr = NepaliUtils.toNep(`${chosenY}।${String(chosenM).padStart(2, '0')}।28`);
       let savedCnt = 0;
       for (const it of parsedItems) {
-        if (!isAdmin && myFant && it.fantName !== myFant) continue;
+        if (!isAdmin && myFant && canonicalFant(it.fantName) !== canonicalFant(myFant)) continue;
         await RajaswoBridge.saveRecord({
           entryType: 'bulk',
           dateBS: dtStr,
@@ -2038,6 +2110,7 @@
     openDepositModal,
     closeDepositModal,
     openTrashModal,
+    openDeleteMonthModal,
     exportExcel,
     downloadSampleExcel,
     triggerExcelImport

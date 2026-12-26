@@ -571,6 +571,7 @@ const dt = p.meta?.misil_date || NepaliDateTool.getTodayBS()?.formatted || '';
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" id="gvNewBtn" class="btn btn-blue" style="width:auto; margin:0; padding:9px 18px; font-size:14px;">➕ नयाँ निवेदन प्रविष्टि (Data Entry)</button>
+          <button type="button" id="gvScanBtn" class="btn btn-dark" style="width:auto; margin:0; padding:9px 16px; font-size:14px; background:#0d9488;">📷 फोटो / PDF स्क्यान</button>
           <button type="button" id="gvEditBtn" class="btn btn-green" style="width:auto; margin:0; padding:9px 16px; font-size:14px;">✏️ सक्रिय फाइल सच्याउनुहोस्</button>
           <button type="button" id="gvSubmitBtn" class="btn btn-amber" style="width:auto; margin:0; padding:9px 18px; font-size:14px;">📤 कार्यालयमा पेश गर्नुहोस्</button>
         </div>
@@ -611,6 +612,8 @@ const dt = p.meta?.misil_date || NepaliDateTool.getTodayBS()?.formatted || '';
     `;
 
     document.getElementById('gvNewBtn').onclick = () => { CaseStore.startNewCase(); DataEntryModal.open('nivedak'); };
+    const gvScan = document.getElementById('gvScanBtn');
+    if (gvScan) gvScan.onclick = () => { if (typeof NamsariOCRScanner !== 'undefined') NamsariOCRScanner.open(); };
     document.getElementById('gvEditBtn').onclick = () => DataEntryModal.open('nivedak');
     document.getElementById('gvSubmitBtn').onclick = () => { if (typeof global.openPublicSubmitModal === 'function') global.openPublicSubmitModal(); };
     preview.querySelectorAll('.gv-select-btn').forEach(b => { b.onclick = () => CaseStore.loadCaseByUniqueId(b.dataset.uid); });
@@ -720,6 +723,7 @@ const dt = p.meta?.misil_date || NepaliDateTool.getTodayBS()?.formatted || '';
             </select>
           ` : ''}
           <button type="button" id="dashNewBtn" class="btn btn-blue" style="width:auto; margin:0; padding:8px 16px; font-size:14px;">➕ नयाँ दर्ता (Popup)</button>
+          <button type="button" onclick="if(window.NamsariOCRScanner) NamsariOCRScanner.open()" class="btn btn-dark" style="width:auto; margin:0; padding:9px 16px; font-size:14px; background:#0d9488;">📷 फोटो / PDF स्क्यान</button>
           <button type="button" id="dashEditBtn" class="btn btn-green" style="width:auto; margin:0; padding:8px 16px; font-size:14px;">✏️ सक्रिय फाइल</button>
           <button type="button" id="dashPendingRajaswoBtn" class="btn btn-amber" style="width:auto; margin:0; padding:8px 14px; font-size:14px;">💰 राजस्व ईन्ट्री बाँकी (${NepaliUtils.toNepNum(pendingRajaswoCases.length)})</button>
           <button type="button" id="dashExportJsonBtn" class="btn btn-dark" style="width:auto; margin:0; padding:8px 12px; font-size:13px;">⬇️ Backup</button>

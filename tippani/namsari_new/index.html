@@ -6,6 +6,9 @@
   <title>नामसारी प्रणाली - दर्ता, सूचना, सर्जमिन र टिप्पणी</title>
   <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@300;400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/style.css?v=5.1">
+  <link rel="manifest" href="../../manifest.json">
+  <meta name="theme-color" content="#0056b3">
+<meta name="mobile-web-app-capable" content="yes">
   <style>
     @media print {
       .common-office-header, .common-office-header * {
@@ -33,6 +36,8 @@
       <input type="search" id="search_uid_input" name="uid_search_box" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" class="no-nepali" placeholder="ID खोज्नुहोस् (105-8384)" style="padding:4px 8px; border-radius:4px; border:1px solid #475569; width:155px; font-size:13px;">
       <button type="button" onclick="searchCaseById()" id="btn_search_uid" class="top-btn" style="background:#0284c7;">🔍 खोज्नुहोस्</button>
       <button type="button" onclick="DataEntryModal.open('nivedak')" class="top-btn" style="background:#7c3aed;">📝 Data Entry (नयाँ / पुरानो)</button>
+      <button type="button" id="btn_ocr_scan" onclick="if(window.NamsariOCRScanner) NamsariOCRScanner.open()" class="top-btn" style="background:#0d9488;">📷 फोटो / PDF स्क्यान</button>
+      <button type="button" id="btn_pwa_install" class="top-btn" style="background:#4f46e5; display:none;">📲 App इन्स्टल</button>
       <button type="button" onclick="saveCurrentQuick()" class="top-btn" style="background:#16a34a;">💾 Save</button>
       <button type="button" onclick="printActiveDocument()" id="btn_print_doc" class="top-btn" style="background:#2563eb;">🖨️ Print</button>
       <button type="button" onclick="exportWord()" class="top-btn" id="btn_export_word" style="background:#d97706;">📄 Word</button>
@@ -183,6 +188,13 @@
   <script src="../../reuse/letterhead.js?v=5.1"></script>
   <script src="../../reuse/nepali_utils.js?v=5.1"></script>
   <script src="../../reuse/component_loader.js?v=5.1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib && pdfjsLib.GlobalWorkerOptions) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    }
+  </script>
+  <script src="../../reuse/namsari_ocr_scanner.js?v=1.0"></script>
   <script src="./js/state.js?v=5.1"></script>
   <script src="./js/data_entry_modal.js?v=5.1"></script>
   <script src="./js/darta_dashboard.js?v=5.1"></script>
@@ -607,6 +619,25 @@ async function openPublicSubmitModal() {
       NepaliUtils.FloatingTipot.init('नामसारी', {
         getTipot: () => { const s = CaseStore.get(); s.tipot = s.tipot || { missingDocs: [], notes: '' }; return s.tipot; },
         onSaveTipot: (data) => { CaseStore.get().tipot = data; CaseStore.notifyChange(); }
+      });
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      }
+      let deferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const instBtn = document.getElementById('btn_pwa_install');
+        if (instBtn) {
+          instBtn.style.display = 'inline-block';
+          instBtn.onclick = async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            instBtn.style.display = 'none';
+          };
+        }
       });
       ComponentLoader.renderTodayDateBanner('todayDateBanner');
       DataEntryModal.bindEvents();

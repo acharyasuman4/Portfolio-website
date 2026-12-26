@@ -253,7 +253,7 @@
     try { sessionStorage.removeItem("bhumi_active_session_case_v1"); } catch {}
   }
 
-  async function saveNamsariRecord(record) {
+async function saveNamsariRecord(record) {
     if (!tDb || !currentUser || !currentProfile) return;
     if (currentProfile.role === "group_viewer") return;
     const officeCode = currentProfile.officeCode || (typeof DualOfficeAdmin !== "undefined" ? DualOfficeAdmin.getCurrentOfficeCode() : "DEFAULT");
@@ -266,19 +266,6 @@
       updatedBy: currentUser.email,
       _deleted: false
     };
-    const prevLoadedMs = Number(record.updatedAtMs || 0);
-    if (prevLoadedMs > 0) {
-      try {
-        const srv = await tDb.collection("namsari_records").doc(docId).get();
-        if (srv.exists) {
-          const sData = srv.data();
-          if ((sData.updatedAtMs || 0) > prevLoadedMs && sData.updatedBy && sData.updatedBy !== currentUser.email) {
-            const ok = confirm(`⚠️ सावधान! यो फाइल भर्खरै अर्को कर्मचारी (${sData.updatedBy}) द्वारा अपडेट भइसकेको छ।\n\nके तपाईं आफ्नो परिवर्तन सेभ गरी अघिल्लो अपडेट प्रतिस्थापन गर्न चाहनुहुन्छ?`);
-            if (!ok) return sData;
-          }
-        }
-      } catch {}
-    }
     await tDb.collection("namsari_records").doc(docId).set(payload, { merge: true });
   }
 
